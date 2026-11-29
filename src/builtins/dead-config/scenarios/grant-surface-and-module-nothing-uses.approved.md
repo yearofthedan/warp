@@ -24,12 +24,12 @@ warp check
 ```
 
 ```text stdout
-warp.yaml:6 [unused-declaration] root.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
-warp.yaml:6 [unused-declaration] root.ports exposes: all, but nothing outside src/ports imports it. Remove it, or use the module where it is needed.
-warp.yaml:7 [unused-declaration] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
+warp.yaml:6 [dead-config] root.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
+warp.yaml:6 [dead-config] root.ports exposes: all, but nothing outside src/ports imports it. Remove it, or use the module where it is needed.
+warp.yaml:7 [dead-config] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
 
 By rule and module:
-  unused-declaration  warp.yaml  3
+  dead-config  warp.yaml  3
 
 3 findings
 ```

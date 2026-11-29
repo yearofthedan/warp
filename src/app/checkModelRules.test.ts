@@ -9,7 +9,7 @@ import { loadConfigData } from './load.ts';
 
 import { type Folders, type Model, resolveModel } from '../domain/model/resolve.ts';
 
-const importRules = builtinRules.filter((rule) => rule.id !== 'unused-declaration' && rule.id !== 'unclaimed-file');
+const importRules = builtinRules.filter((rule) => rule.id !== 'dead-config' && rule.id !== 'unclaimed-file');
 const builtin = (id: string) => builtinRules.find((rule) => rule.id === id)!;
 const surfaceOverlap = builtin('surface-overlap');
 const packageOutsideReach = builtin('package-outside-reach');

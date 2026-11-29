@@ -18,7 +18,7 @@ import { surfaceOverlap } from './surface-overlap/rule.ts';
 import { packageSpread } from './package-spread/rule.ts';
 import { unclaimedFile } from './unclaimed-file/rule.ts';
 import { unresolvedImport } from './unresolved-import/rule.ts';
-import { unusedDeclaration } from './unused-declaration/rule.ts';
+import { deadConfig } from './dead-config/rule.ts';
 import { unusedExport } from './unused-export/rule.ts';
 
 const ruleClasses = {
@@ -31,7 +31,7 @@ const ruleClasses = {
     crossModuleReexport,
     fileCycle,
     moduleCycle,
-    unusedDeclaration,
+    deadConfig,
     unusedExport,
   ],
   cohesion: [functionCohesion, cognitiveComplexity, classCohesion, fileCohesion, moduleSize],

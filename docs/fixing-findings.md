@@ -46,7 +46,7 @@ takes the value it needs as a parameter, and `api` passes it in.
 | [`cross-module-reexport`](../src/builtins/cross-module-reexport/README.md) | Have importers import the other module directly. | Move the other module inside the one that re-exports it. |
 | [`file-cohesion`](../src/builtins/file-cohesion/README.md), [`class-cohesion`](../src/builtins/class-cohesion/README.md), [`function-cohesion`](../src/builtins/function-cohesion/README.md) | Split along the groups the message names. | Raise `maxLines` for the module. |
 | [`cognitive-complexity`](../src/builtins/cognitive-complexity/README.md) | Return early, or extract the increments the message names. | Raise `max` for the module. |
-| [`unused-declaration`](../src/builtins/unused-declaration/README.md) | Nothing: the config holds more than the code uses. | Remove the declaration. |
+| [`dead-config`](../src/builtins/dead-config/README.md) | Nothing: the config holds more than the code uses. | Remove the declaration. |
 
 ## Turn a rule off where it doesn't apply
 
