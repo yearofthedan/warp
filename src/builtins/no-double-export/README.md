@@ -1,8 +1,5 @@
 # no-double-export
 
-**Audience:** anyone reading a `no-double-export` finding, or setting the rule.
-**Purpose:** what `no-double-export` reports, why, and how to fix it.
-
 Report each re-export, in a file on its module's surface, of another file on the same surface.
 
 ## Why

@@ -1,8 +1,5 @@
 # unused-export
 
-**Audience:** anyone reading an `unused-export` finding, or setting the rule.
-**Purpose:** what `unused-export` reports, why, and how to fix it.
-
 Report a name a module offers on its surface that no other module imports.
 
 ## Why

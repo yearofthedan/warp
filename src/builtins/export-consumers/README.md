@@ -1,8 +1,5 @@
 # export-consumers
 
-**Audience:** anyone reading an `export-consumers` finding, or setting the rule.
-**Purpose:** what `export-consumers` reports, why, and how to fix it.
-
 Report an exported value used across more boundaries than its module allows.
 
 ## Why
