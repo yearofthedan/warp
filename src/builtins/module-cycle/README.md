@@ -1,8 +1,5 @@
 # module-cycle
 
-**Audience:** anyone reading a `module-cycle` finding, or setting the rule.
-**Purpose:** what `module-cycle` reports, why, and how to fix it.
-
 Report each loop among sibling modules.
 
 ## Why

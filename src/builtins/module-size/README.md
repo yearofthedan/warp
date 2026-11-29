@@ -1,8 +1,5 @@
 # module-size
 
-**Audience:** anyone reading a `module-size` finding, or setting the rule.
-**Purpose:** what `module-size` reports, why, and how to fix it.
-
 Report a module whose own files hold more lines than its limit.
 
 ## Why

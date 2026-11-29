@@ -1,8 +1,5 @@
 # unused-declaration
 
-**Audience:** anyone reading an `unused-declaration` finding, or setting the rule.
-**Purpose:** what `unused-declaration` reports, why, and how to fix it.
-
 Report a dependency, a surface or a module that the code doesn't use.
 
 ## Why

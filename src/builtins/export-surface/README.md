@@ -1,8 +1,5 @@
 # export-surface
 
-**Audience:** anyone reading an `export-surface` finding, or setting the rule.
-**Purpose:** what `export-surface` reports, why, and how to fix it.
-
 Report a module whose interface, as other modules use it, is wider than its limit.
 
 ## Why
