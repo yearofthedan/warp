@@ -18,7 +18,7 @@ plugins: see [custom-rules.md](custom-rules.md).
 | [`unresolved-import`](../src/builtins/unresolved-import/README.md) | A relative import that resolves to no file. | |
 | [`import-outside-reach`](../src/builtins/import-outside-reach/README.md) | An import outside the importer's reach. | |
 | [`package-outside-reach`](../src/builtins/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
-| [`no-double-export`](../src/builtins/no-double-export/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
+| [`surface-overlap`](../src/builtins/surface-overlap/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
 | [`module-cycle`](../src/builtins/module-cycle/README.md) | A loop among sibling modules. | `types` |
 | [`no-cycle`](../src/builtins/no-cycle/README.md) | A loop among files. | `types` |
 | [`no-cross-module-reexport`](../src/builtins/no-cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
