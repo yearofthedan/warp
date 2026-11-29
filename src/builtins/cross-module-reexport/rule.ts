@@ -3,9 +3,9 @@ import type { Model, ModuleView } from '../../domain/model/resolve.ts';
 import type { ImportEdge, Project } from '../../domain/facts/facts.ts';
 import { type Finding, noOptions, type ProjectRule } from '../../domain/rules/rule.ts';
 
-const id = 'no-cross-module-reexport';
+const id = 'cross-module-reexport';
 
-export const noCrossModuleReexport: ProjectRule = {
+export const crossModuleReexport: ProjectRule = {
   id,
   scope: 'project',
   parseOptions: noOptions,

@@ -5,7 +5,7 @@ root:
   ruleset:
     extends: [warp:boundaries]
     rules:
-      no-cycle: { types: ignore }
+      file-cycle: { types: ignore }
   modules:
     src: { dir: src }
 ```

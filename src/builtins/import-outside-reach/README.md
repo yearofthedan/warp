@@ -76,5 +76,5 @@ None. The config's `dependencies` and `exposes` set what the rule allows.
 For code with no direction to keep, such as scripts. Give its module `dependencies` that list what it may reach, or turn
 the rule off for that module.
 
-[`no-cross-module-reexport`](../no-cross-module-reexport/README.md) reports the file that re-exports another module's
+[`cross-module-reexport`](../cross-module-reexport/README.md) reports the file that re-exports another module's
 file, where this rule reports each importer.

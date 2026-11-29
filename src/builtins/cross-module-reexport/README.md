@@ -1,4 +1,4 @@
-# no-cross-module-reexport
+# cross-module-reexport
 
 Report each re-export of another module's file.
 
@@ -19,7 +19,7 @@ passes. A package's public entry is a barrel of this kind: declare it with `.ent
 that holds what it re-exports. A re-export of a sibling's, an ancestor's or a provided module's file is a finding.
 
 There is one finding per pair of files, keyed
-`no-cross-module-reexport:src/application/project.ts->src/ports/projects-folder.ts`. Its value is the number of names
+`cross-module-reexport:src/application/project.ts->src/ports/projects-folder.ts`. Its value is the number of names
 re-exported, 1 for `export *`. Its `details` gives both files' modules, the names and the edges.
 
 ## Example
@@ -46,7 +46,7 @@ export * from '../domain/order.ts';
 ```
 
 ```text
-src/application/index.ts:1 [no-cross-module-reexport] src/application/index.ts (root.application src/application) re-exports everything from src/domain/order.ts (root.domain src/domain), so its importers reach src/domain through src/application. Have importers that need it use src/domain directly, give src/application its own type that hides it, or move it into src/application if src/application owns it.
+src/application/index.ts:1 [cross-module-reexport] src/application/index.ts (root.application src/application) re-exports everything from src/domain/order.ts (root.domain src/domain), so its importers reach src/domain through src/application. Have importers that need it use src/domain directly, give src/application its own type that hides it, or move it into src/application if src/application owns it.
 ```
 
 Correct code:
@@ -75,5 +75,5 @@ None.
 ## When not to use it
 
 When an archetype exists to present its siblings as one API and the structure can't change yet. Turn the rule off in
-that archetype's or module's ruleset, `ruleset: { rules: { no-cross-module-reexport: off } }`, so it stays on
+that archetype's or module's ruleset, `ruleset: { rules: { cross-module-reexport: off } }`, so it stays on
 everywhere else.

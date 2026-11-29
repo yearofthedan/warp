@@ -5,9 +5,9 @@ import { checkModel } from '../../app/checkModel.ts';
 import { loadConfigData } from '../../app/load.ts';
 import { type Folders, resolveModel } from '../../domain/model/resolve.ts';
 import type { ImportEdge, FileFacts } from '../../domain/facts/facts.ts';
-import { noCrossModuleReexport } from './rule.ts';
+import { crossModuleReexport } from './rule.ts';
 
-const rule = 'no-cross-module-reexport';
+const rule = 'cross-module-reexport';
 
 const folders = (paths: readonly string[]): Folders => {
   const dirs = new Set(
@@ -94,14 +94,14 @@ const check = (analyzed: FileFacts[], { child = 'ui', edit = (yaml: string) => y
   const raw = parse(edit(structure(child)));
   const { config } = loadConfigData({
     ...raw,
-    root: { ruleset: { rules: { 'no-cross-module-reexport': 'on' } }, ...raw.root },
+    root: { ruleset: { rules: { 'cross-module-reexport': 'on' } }, ...raw.root },
   });
   const all = [
     ...analyzed,
     ...paths.filter((file) => !analyzed.some((m) => m.path === file)).map((file) => facts(file)),
   ];
   const model = resolveModel(config, folders(paths), paths);
-  return checkModel(config, model, { files: all }, [noCrossModuleReexport]).filter(
+  return checkModel(config, model, { files: all }, [crossModuleReexport]).filter(
     (finding) => finding.rule !== 'unclaimed-file',
   );
 };
@@ -226,6 +226,6 @@ describe(rule, () => {
       ),
       [],
     );
-    assert.throws(() => noCrossModuleReexport.parseOptions!({ allow: [] }, 'at'), /at: unknown key allow/);
+    assert.throws(() => crossModuleReexport.parseOptions!({ allow: [] }, 'at'), /at: unknown key allow/);
   });
 });

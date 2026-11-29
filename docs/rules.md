@@ -20,8 +20,8 @@ plugins: see [custom-rules.md](custom-rules.md).
 | [`package-outside-reach`](../src/builtins/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
 | [`surface-overlap`](../src/builtins/surface-overlap/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
 | [`module-cycle`](../src/builtins/module-cycle/README.md) | A loop among sibling modules. | `types` |
-| [`no-cycle`](../src/builtins/no-cycle/README.md) | A loop among files. | `types` |
-| [`no-cross-module-reexport`](../src/builtins/no-cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
+| [`file-cycle`](../src/builtins/file-cycle/README.md) | A loop among files. | `types` |
+| [`cross-module-reexport`](../src/builtins/cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
 | [`unused-declaration`](../src/builtins/unused-declaration/README.md) | A `dependencies` entry, a surface or a module the code doesn't use. | |
 | [`unused-export`](../src/builtins/unused-export/README.md) | A name on a module's entry or exposed files that no other module imports. | |
 
