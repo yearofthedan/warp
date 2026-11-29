@@ -79,7 +79,7 @@ root:
   ending after its last `*` (`*.dom.ts` beats `*.ts`), with `**` last. A tie fails to load and names both modules.
 - A file belongs to its deepest folder module, then to the files module there that matches it. A file in a folder
   module that has modules, which none of them matches, is loose. A folder module's entry is never loose.
-  [`unclassified`](../src/builtins/unclassified/README.md) reports loose files, and `warp model` lists them.
+  [`unclaimed-file`](../src/builtins/unclaimed-file/README.md) reports loose files, and `warp model` lists them.
 - Each module names its own `dependencies`: nothing passes down from the module that holds it. `db` above names
   `domain` itself.
 - [`warp model`](cli.md) shows how warp reads the config. A folder module's id is its folder (`(root)` for the root),
@@ -170,7 +170,7 @@ An archetype takes a module's keys except `dir`, `files`, `archetype` and `depen
 ## Reach
 
 `check` and `diff` judge every import between project files against the importer's reach, and report each one
-outside it as [`dependency-direction`](../src/builtins/dependency-direction/README.md):
+outside it as [`import-outside-reach`](../src/builtins/import-outside-reach/README.md):
 
 - A file reaches the rest of its own module, and what its module's `dependencies` name.
 - A module's surface is what it exposes, and is empty until it says. `exposes: all` opens its own files and what its
@@ -206,7 +206,7 @@ src/core/order.ts  src/core, reached from outside src only through index.ts
 ```
 
 A package import is judged against the packages in the file's reach, and one outside it is reported as
-[`module-externals`](../src/builtins/module-externals/README.md). A bare specifier that resolves to no project file
+[`package-outside-reach`](../src/builtins/package-outside-reach/README.md). A bare specifier that resolves to no project file
 is a package import. Its package is the specifier's first segment, or two for a scoped package, so
 `@aws-sdk/client-s3/commands` is `npm:@aws-sdk/client-s3`. A Node built-in is `node:` and its name, so `fs/promises`
 is `node:fs`.
@@ -286,14 +286,14 @@ e2e/checkout.test.ts               e2e                         reaches the journ
   ```
 - Only test code reaches a test module: through a test module's `dependencies`, a `provides`, or a test surface.
   Naming a test module in production `dependencies` or `exposes` fails to load, and a production file that imports
-  one is a [`dependency-direction`](../src/builtins/dependency-direction/README.md) finding.
+  one is a [`import-outside-reach`](../src/builtins/import-outside-reach/README.md) finding.
 - A test surface passes up one module at a time. Had `pages` sat inside a `ui` module, `ui` would pass the drivers on
   with `test: { exposes: [pages.driver] }`, since `exposes: all` carries production files alone.
 - A test module's `files` claim ahead of any production module. Where several match, the deepest module's wins, then
   the more specific pattern, as for files modules. A `dir` test module's folder is its own, so `journeys` sits inside
   `e2e` rather than beside it.
 - A file is test code only when a test module claims it. A test file nothing claims is production code of its module,
-  or loose and reported by [`unclassified`](../src/builtins/unclassified/README.md).
+  or loose and reported by [`unclaimed-file`](../src/builtins/unclaimed-file/README.md).
 - [`module-cycle`](../src/builtins/module-cycle/README.md) leaves test modules' imports out.
 
 ## Rulesets

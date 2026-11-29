@@ -24,10 +24,10 @@ cd src/ui && warp check
 ```
 
 ```text stdout
-src/ui/a.ts:1 [dependency-direction] src/ui/a.ts (root.ui src/ui) imports src/domain/order.ts (root.domain src/domain), which is outside ui's reach. Add domain to root.ui.dependencies (warp.yaml:5), or move the code.
+src/ui/a.ts:1 [import-outside-reach] src/ui/a.ts (root.ui src/ui) imports src/domain/order.ts (root.domain src/domain), which is outside ui's reach. Add domain to root.ui.dependencies (warp.yaml:5), or move the code.
 
 By rule and module:
-  dependency-direction  src/ui  1
+  import-outside-reach  src/ui  1
 
 1 finding
 ```

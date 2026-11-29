@@ -75,13 +75,13 @@ pnpm exec warp check
 ```
 
 ```text
-src/index.ts:1 [unclassified] src/index.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
-src/lib/format.ts:1 [unclassified] src/lib/format.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
-src/api/orders.ts:3 [dependency-direction] src/api/orders.ts (root.api src/api) imports src/lib/format.ts (loose in root (root)), which is in no module yet. Add a module that holds src/lib/format.ts, then add it to the importer's dependencies if the dependency is intended.
+src/index.ts:1 [unclaimed-file] src/index.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
+src/lib/format.ts:1 [unclaimed-file] src/lib/format.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
+src/api/orders.ts:3 [import-outside-reach] src/api/orders.ts (root.api src/api) imports src/lib/format.ts (loose in root (root)), which is in no module yet. Add a module that holds src/lib/format.ts, then add it to the importer's dependencies if the dependency is intended.
 
 By rule and module:
-  unclassified          (root)   2
-  dependency-direction  src/api  1
+  unclaimed-file          (root)   2
+  import-outside-reach  src/api  1
 
 3 findings
 ```
@@ -114,7 +114,7 @@ pnpm exec warp check
 No findings.
 ```
 
-On a real codebase, findings remain once nothing is `unclassified`. Each one says the config and the code disagree,
+On a real codebase, findings remain once nothing is `unclaimed-file`. Each one says the config and the code disagree,
 and you choose which is wrong: change the config if the design allows what the code does, or fix the code if it
 doesn't. If `src/utils/slug.ts` imported `db` today, either add `db` to the dependencies of `utils`, or move the query
 out of `slug.ts`. [Fixing findings](fixing-findings.md) helps with the choice.
@@ -140,7 +140,7 @@ pnpm exec warp diff HEAD
 ```
 
 ```text
-new: src/utils/slug.ts:1 [dependency-direction] src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. Add db to root.utils.dependencies (warp.yaml:4), or move the code.
+new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. Add db to root.utils.dependencies (warp.yaml:4), or move the code.
 
 1 new finding, 0 worsened, 0 resolved.
 ```
@@ -153,7 +153,7 @@ Each narrower `dependencies` makes the config stricter. Replacing `'npm:*'` with
 package it uses, so a new package becomes a decision. `warp check` then reports the test's import of vitest:
 
 ```text
-src/api/orders.test.ts:1 [module-externals] src/api/orders.test.ts (root.api src/api) imports vitest, a package outside api's reach. Add npm:vitest to root.api.dependencies (warp.yaml:6), or move the code. (+1 more in reach)
+src/api/orders.test.ts:1 [package-outside-reach] src/api/orders.test.ts (root.api src/api) imports vitest, a package outside api's reach. Add npm:vitest to root.api.dependencies (warp.yaml:6), or move the code. (+1 more in reach)
 ```
 
 ## 8. Tell warp which files are tests
