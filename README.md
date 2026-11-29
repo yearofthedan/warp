@@ -20,22 +20,22 @@ warp needs Node 26 or later. Add it to the project as a dev dependency:
 pnpm add -D @yearofthedan/warp
 ```
 
-Describe the codebase as it is, one module per folder under `src/`, in a `warp.yaml` next to the project's
-`tsconfig.json`:
+A simple example: one module per folder under `src/`, each exposing the files other modules may import, with a
+`test:` block claiming the test files. Put it in a `warp.yaml` next to the project's `tsconfig.json`:
 
 ```yaml
 root:
+  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    utils: { dir: src/utils, exposes: all }
-    db: { dir: src/db, exposes: all }
-    api: { dir: src/api, dependencies: [db, utils, 'npm:*'], exposes: all }
+    utils: { dir: src/utils, exposes: { files: [slug.ts] } }
+    db: { dir: src/db, exposes: { files: [client.ts] } }
+    lib: { dir: src/lib, exposes: { files: [format.ts] } }
+    api: { dir: src/api, dependencies: [db, lib, utils, npm:zod], exposes: { files: [orders.ts] } }
     main: { files: src/index.ts, dependencies: [api] }
   test:
     provides: [npm:vitest]
     modules:
-      tests: { files: 'src/**/*.test.ts' }
-    ruleset: [warp:test]
-  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
+      tests: { files: 'src/**/*.test.ts', ruleset: [warp:test] }
 ```
 
 Then check it, and after an edit, see what the edit broke:
@@ -46,7 +46,7 @@ pnpm exec warp diff HEAD  # what changed since the last commit made new or worse
 ```
 
 ```text
-new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. Add db to root.utils.dependencies (warp.yaml:3), or move the code.
+new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. Add db to root.utils.dependencies (warp.yaml:4), or move the code.
 ```
 
 ## Read next
