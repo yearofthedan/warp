@@ -25,10 +25,10 @@ warp check
 ```
 
 ```text stdout
-src/domain/order.ts:1 [module-externals] src/domain/order.ts (root.domain src/domain) imports pg, a package outside domain's reach. Add npm:pg to root.domain.dependencies (warp.yaml:5), or move the code.
+src/domain/order.ts:1 [package-outside-reach] src/domain/order.ts (root.domain src/domain) imports pg, a package outside domain's reach. Add npm:pg to root.domain.dependencies (warp.yaml:5), or move the code.
 
 By rule and module:
-  module-externals  src/domain  1
+  package-outside-reach  src/domain  1
 
 1 finding
 ```

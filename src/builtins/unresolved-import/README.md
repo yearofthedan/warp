@@ -11,7 +11,7 @@ them, so a typo in a path would pass warp without a word. Reporting it keeps the
 
 An import is judged when its specifier starts with `.` or `/`. It passes when TypeScript resolves it, or when a file
 sits at the path it names, such as a stylesheet: `import './card.css'`. A package import is never judged here;
-[`module-externals`](../module-externals/README.md) covers packages.
+[`package-outside-reach`](../package-outside-reach/README.md) covers packages.
 
 The rule reports one finding per file and specifier, keyed `unresolved-import:src/ui/card.test.ts->./crad.ts`. Its
 value is 1.

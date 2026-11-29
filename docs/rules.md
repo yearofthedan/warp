@@ -14,11 +14,11 @@ plugins: see [custom-rules.md](custom-rules.md).
 
 | Rule | Reports | Options |
 | --- | --- | --- |
-| [`unclassified`](../src/builtins/unclassified/README.md) | A loose file. | |
+| [`unclaimed-file`](../src/builtins/unclaimed-file/README.md) | A loose file. | |
 | [`unresolved-import`](../src/builtins/unresolved-import/README.md) | A relative import that resolves to no file. | |
-| [`dependency-direction`](../src/builtins/dependency-direction/README.md) | An import outside the importer's reach. | |
-| [`module-externals`](../src/builtins/module-externals/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
-| [`no-double-export`](../src/builtins/no-double-export/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
+| [`import-outside-reach`](../src/builtins/import-outside-reach/README.md) | An import outside the importer's reach. | |
+| [`package-outside-reach`](../src/builtins/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
+| [`surface-overlap`](../src/builtins/surface-overlap/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
 | [`module-cycle`](../src/builtins/module-cycle/README.md) | A loop among sibling modules. | `types` |
 | [`no-cycle`](../src/builtins/no-cycle/README.md) | A loop among files. | `types` |
 | [`no-cross-module-reexport`](../src/builtins/no-cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
@@ -56,14 +56,14 @@ gives every field:
 
 ```json
 {
-  "rule": "dependency-direction",
-  "key": "dependency-direction:src/utils/slug.ts->src/db/client.ts",
+  "rule": "import-outside-reach",
+  "key": "import-outside-reach:src/utils/slug.ts->src/db/client.ts",
   "file": "src/utils/slug.ts",
   "line": 1,
   "value": 1,
   "message": "src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. ...",
   "details": { "from": "src/utils", "to": "src/db", "reason": "not-in-dependencies", "edges": ["..."] },
-  "docs": "https://github.com/yearofthedan/warp/blob/main/src/builtins/dependency-direction/README.md",
+  "docs": "https://github.com/yearofthedan/warp/blob/main/src/builtins/import-outside-reach/README.md",
   "module": "src/utils"
 }
 ```

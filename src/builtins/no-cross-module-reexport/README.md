@@ -6,7 +6,7 @@ Report each re-export of another module's file.
 
 A file that re-exports another module's names turns its module into a door to that module. Importers then reach the
 other module through it, so the dependency is hidden from anyone reading their imports.
-[`dependency-direction`](../dependency-direction/README.md) reports a re-export the module may not import. This rule
+[`import-outside-reach`](../import-outside-reach/README.md) reports a re-export the module may not import. This rule
 reports passing on what the module may use, in the one file where the leak starts.
 
 ## Rule details

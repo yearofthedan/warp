@@ -114,11 +114,11 @@ warp check
 ```
 
 ```text stdout
-src/stray.ts:1 [unclassified] src/stray.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
-src/domain/order.ts:1 [dependency-direction] src/domain/order.ts (root.domain src/domain) imports src/adapters/index.ts (root.adapters src/adapters), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.
-src/domain/pricing.ts:1 [dependency-direction] src/domain/pricing.ts (root.domain src/domain) imports types from src/adapters/db/orderRepo.ts (root.adapters src/adapters), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.
-src/adapters/index.ts:1 [no-double-export] src/adapters/index.ts (root.adapters src/adapters) re-exports src/adapters/db/orderRepo.ts (root.adapters src/adapters), and src/adapters exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
-src/app/index.ts:1 [no-double-export] src/app/index.ts (root.app src/app) re-exports src/app/handle.ts (root.app src/app), and src/app exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
+src/stray.ts:1 [unclaimed-file] src/stray.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
+src/domain/order.ts:1 [import-outside-reach] src/domain/order.ts (root.domain src/domain) imports src/adapters/index.ts (root.adapters src/adapters), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.
+src/domain/pricing.ts:1 [import-outside-reach] src/domain/pricing.ts (root.domain src/domain) imports types from src/adapters/db/orderRepo.ts (root.adapters src/adapters), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.
+src/adapters/index.ts:1 [surface-overlap] src/adapters/index.ts (root.adapters src/adapters) re-exports src/adapters/db/orderRepo.ts (root.adapters src/adapters), and src/adapters exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
+src/app/index.ts:1 [surface-overlap] src/app/index.ts (root.app src/app) re-exports src/app/handle.ts (root.app src/app), and src/app exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
 src/app/index.ts:2 [no-cross-module-reexport] src/app/index.ts (root.app src/app) re-exports Order from src/domain/order.ts (root.domain src/domain), so its importers reach src/domain through src/app. Have importers that need it use src/domain directly, give src/app its own type that hides it, or move it into src/app if src/app owns it.
 src/adapters/db/orderRepo.ts:1 [no-cycle] src/adapters/db/orderRepo.ts, src/adapters/index.ts and src/domain/order.ts import each other in a loop: src/adapters/db/orderRepo.ts:1 imports src/domain/order.ts, src/adapters/index.ts:1 imports src/adapters/db/orderRepo.ts, src/domain/order.ts:1 imports src/adapters/index.ts. Break it at one of these imports: move what both need into a file they both import, or invert one import.
 src/adapters/db/orderRepo.ts:1 [module-cycle] src/adapters and src/domain import each other in a loop: src/adapters -> src/domain (src/adapters/db/orderRepo.ts:1 imports src/domain/order.ts), src/domain -> src/adapters (src/domain/order.ts:1 imports src/adapters/index.ts, and 1 other import). Break it at one of these imports: move what both sides need into a module they both use, or turn module-cycle off on the module that holds them if they are meant to use each other.
@@ -129,7 +129,7 @@ src/app/handle.ts:1 [file-cohesion] src/app/handle.ts is 23 lines (tripwire 10) 
 src/domain/pricing.ts:1 [file-cohesion] src/domain/pricing.ts is 17 lines (tripwire 15) and its top-level code falls into 3 groups that share no calls, top-level state or types: [rate, tax, gross] (lines 3-7); [label] (lines 9-11); [shout, banner] (lines 13-17). Each group can move to its own file.
 
 By rule and module:
-  dependency-direction      src/domain    2
+  import-outside-reach      src/domain    2
   unused-declaration        warp.yaml     2
   cognitive-complexity      src/app       1
   file-cohesion             src/app       1
@@ -137,9 +137,9 @@ By rule and module:
   module-cycle              src/adapters  1
   no-cross-module-reexport  src/app       1
   no-cycle                  src/adapters  1
-  no-double-export          src/adapters  1
-  no-double-export          src/app       1
-  unclassified              (root)        1
+  surface-overlap           src/adapters  1
+  surface-overlap           src/app       1
+  unclaimed-file            (root)        1
 
 13 findings
 ```

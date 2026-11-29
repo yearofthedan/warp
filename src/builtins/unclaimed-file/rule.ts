@@ -1,14 +1,14 @@
 import type { Finding, ProjectRule } from '../../domain/rules/rule.ts';
 
-export const unclassified: ProjectRule = {
-  id: 'unclassified',
+export const unclaimedFile: ProjectRule = {
+  id: 'unclaimed-file',
   scope: 'project',
   check: ({ model, atModule }) =>
     model.modules.flatMap((module) =>
       atModule(module).on
         ? module.looseFiles.map((file): Finding => ({
-            rule: 'unclassified',
-            key: `unclassified:${file}`,
+            rule: 'unclaimed-file',
+            key: `unclaimed-file:${file}`,
             file,
             line: 1,
             value: 1,

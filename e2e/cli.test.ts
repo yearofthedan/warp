@@ -39,7 +39,7 @@ describe('warp diff', () => {
     type Seen = { key: string; file: string; line: number; was: number; value: number };
     assert.deepEqual(
       delta.added.map((f: Seen) => f.key),
-      ['dependency-direction:src/domain/audit.ts->src/app/handle.ts'],
+      ['import-outside-reach:src/domain/audit.ts->src/app/handle.ts'],
     );
     assert.deepEqual(
       delta.worsened.map((f: Seen) => [f.key, `${f.file}:${f.line}`, f.was, f.value]),
@@ -139,7 +139,7 @@ describe('warp diff --since-last-run', () => {
 
   it('reports each new finding once, at the run after the edit that made it', () => {
     write('src/domain/audit.ts', "import { handle } from '../app/handle.ts';\n\nexport const audit = handle;\n");
-    assert.ok(added().includes('dependency-direction:src/domain/audit.ts->src/app/handle.ts'));
+    assert.ok(added().includes('import-outside-reach:src/domain/audit.ts->src/app/handle.ts'));
     write('src/domain/other.ts', 'export const other = 1;\n');
     assert.deepEqual(added(), []);
   });
@@ -147,7 +147,7 @@ describe('warp diff --since-last-run', () => {
   it('starts again from HEAD when HEAD moves, so a pulled finding is not put on the next edit', () => {
     const audit = readFileSync(join(dir, 'src/domain/audit.ts'), 'utf8');
     rmSync(join(dir, 'src/domain/audit.ts'));
-    assert.ok(!added().includes('dependency-direction:src/domain/audit.ts->src/app/handle.ts'));
+    assert.ok(!added().includes('import-outside-reach:src/domain/audit.ts->src/app/handle.ts'));
     write('src/domain/audit.ts', audit);
     commit('add', '.');
     commit('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'audit');
@@ -310,8 +310,8 @@ describe('a warp.yaml with archetypes', () => {
     assert.deepEqual(
       delta.added.map((finding: { key: string }) => finding.key),
       [
-        'unclassified:src/loose.ts',
-        'dependency-direction:src/domain/order.test.ts->src/main.ts',
+        'unclaimed-file:src/loose.ts',
+        'import-outside-reach:src/domain/order.test.ts->src/main.ts',
         'unused-declaration:grant:root.test.provides->node:*',
       ],
     );

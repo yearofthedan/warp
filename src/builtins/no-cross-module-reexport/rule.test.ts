@@ -102,12 +102,12 @@ const check = (analyzed: FileFacts[], { child = 'ui', edit = (yaml: string) => y
   ];
   const model = resolveModel(config, folders(paths), paths);
   return checkModel(config, model, { files: all }, [noCrossModuleReexport]).filter(
-    (finding) => finding.rule !== 'unclassified',
+    (finding) => finding.rule !== 'unclaimed-file',
   );
 };
 
 const keys = (findings: readonly { rule: string; key: string }[]) =>
-  findings.filter((finding) => finding.rule !== 'unclassified').map((finding) => finding.key);
+  findings.filter((finding) => finding.rule !== 'unclaimed-file').map((finding) => finding.key);
 
 describe(rule, () => {
   it('flags a re-export of another module, even one the module may use', () => {

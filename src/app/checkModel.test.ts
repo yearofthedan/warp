@@ -81,14 +81,14 @@ describe('rule settings', () => {
 root:
   ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { no-cycle: { types: count, z: 3 }, module-cycle: off } }
   modules:
-    mid: { dir: mid, archetype: mid, ruleset: { rules: { dependency-direction: { y: 2 } } } }
+    mid: { dir: mid, archetype: mid, ruleset: { rules: { import-outside-reach: { y: 2 } } } }
     top: { files: '*.ts' }
 archetypes:
   mid:
-    ruleset: { rules: { dependency-direction: { x: 1 } } }
+    ruleset: { rules: { import-outside-reach: { x: 1 } } }
     modules:
       leaves: { dir: '*', archetype: leaf, ruleset: { rules: { no-cycle: off, module-cycle: on } } }
-      plain: { dir: plain, ruleset: { rules: { dependency-direction: off } } }
+      plain: { dir: plain, ruleset: { rules: { import-outside-reach: off } } }
       own: { files: '*.ts' }
   leaf:
     ruleset: { rules: { no-cycle: { types: ignore, depth: 2 }, module-cycle: off } }
@@ -107,20 +107,20 @@ archetypes:
   it("turns every rule off in a files module with 'off', and '*': off turns off every rule not listed beside it", () => {
     const { rules } = ruleTree();
     assert.equal(rules.atFile('mid/a/quiet.ts', 'no-cycle').on, false);
-    assert.equal(rules.atFile('mid/a/quiet.ts', 'dependency-direction').on, false);
+    assert.equal(rules.atFile('mid/a/quiet.ts', 'import-outside-reach').on, false);
     assert.deepEqual(rules.atFile('mid/a/loud.ts', 'no-cycle'), {
       on: true,
       options: { types: 'count', z: 3, depth: 2 },
     });
-    assert.equal(rules.atFile('mid/a/loud.ts', 'dependency-direction').on, false);
+    assert.equal(rules.atFile('mid/a/loud.ts', 'import-outside-reach').on, false);
   });
 
   it('cascades from the root down: each module takes its archetype, then its own ruleset, onto what is above', () => {
     const { rules } = ruleTree();
     assert.equal(rules.atFile('mid/a/rest.ts', 'no-cycle').on, false);
-    assert.deepEqual(rules.atFile('mid/a/rest.ts', 'dependency-direction'), { on: true, options: { x: 1, y: 2 } });
-    assert.equal(rules.atFile('mid/plain/p.ts', 'dependency-direction').on, false);
-    assert.equal(rules.atFile('mid/own.ts', 'dependency-direction').on, true);
+    assert.deepEqual(rules.atFile('mid/a/rest.ts', 'import-outside-reach'), { on: true, options: { x: 1, y: 2 } });
+    assert.equal(rules.atFile('mid/plain/p.ts', 'import-outside-reach').on, false);
+    assert.equal(rules.atFile('mid/own.ts', 'import-outside-reach').on, true);
   });
 
   it("resets nothing: off and '*': off are settings, and a module below turns a rule back on with its options", () => {
@@ -187,7 +187,7 @@ root:
   modules:
     domain: { dir: domain }
     generated: { dir: generated, ruleset: { rules: off } }
-    main: { files: main.ts, ruleset: { rules: { dependency-direction: off } } }
+    main: { files: main.ts, ruleset: { rules: { import-outside-reach: off } } }
 `,
       {
         'main.ts': ['domain/order.ts'],
@@ -196,7 +196,7 @@ root:
       },
     );
     assert.deepEqual(keys(findings), [
-      'dependency-direction:domain/order.ts->generated/api.ts',
+      'import-outside-reach:domain/order.ts->generated/api.ts',
       'no-cycle:domain/order.ts+generated/api.ts',
       'module-cycle:domain+generated',
     ]);
@@ -337,7 +337,7 @@ archetypes:
     const { app } = loopingApp();
     const ruleset = `\n  ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { ${rules} } }`;
     return check(app.replace('root:', `root:${ruleset}`), imports).filter(
-      (finding) => finding.rule !== 'dependency-direction',
+      (finding) => finding.rule !== 'import-outside-reach',
     );
   };
 
