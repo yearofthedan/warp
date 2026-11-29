@@ -43,11 +43,11 @@ describe('diff by parts', () => {
   });
 
   it('matches parts within a rule only, and resolves a base finding nothing matched', () => {
-    const other = { ...loop('no-cycle:x', 1, ['a->b']), rule: 'no-cycle' };
+    const other = { ...loop('file-cycle:x', 1, ['a->b']), rule: 'file-cycle' };
     const delta = diff([other, loop('module-cycle:c+d', 1, ['c->d'])], [loop('module-cycle:a+b', 1, ['a->b'])]);
     assert.deepEqual(
       [delta.added.map((f) => f.key), delta.resolved.map((f) => f.key)],
-      [['module-cycle:a+b'], ['no-cycle:x', 'module-cycle:c+d']],
+      [['module-cycle:a+b'], ['file-cycle:x', 'module-cycle:c+d']],
     );
   });
 });

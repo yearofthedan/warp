@@ -634,7 +634,7 @@ archetypes:
 root:
   ruleset:
     extends: [shared]
-    rules: { no-cycle: { types: count, depth: 1, width: 2 }, module-cycle: { types: ignore } }
+    rules: { file-cycle: { types: count, depth: 1, width: 2 }, module-cycle: { types: ignore } }
   modules:
     src: { files: '**', ruleset: { rules: { module-cycle: { types: sometimes } } } }
     test: { files: '*.test.ts', ruleset: { rules: { '*': off, no-such-rule: off } } }
@@ -648,7 +648,7 @@ rulesets:
       [
         'rulesets.shared.rules.import-outside-reach: unknown key strict',
         'rulesets.shared.rules.file-cohesion.maxLines: expected a whole number of at least 1',
-        'root.ruleset.rules.no-cycle: unknown key depth, width',
+        'root.ruleset.rules.file-cycle: unknown key depth, width',
         "root.src.ruleset.rules.module-cycle.types: expected 'count' or 'ignore'",
         'root.test.ruleset.rules: no rule called no-such-rule',
       ],
@@ -657,7 +657,7 @@ rulesets:
       builtins: {
         rules: [
           {
-            id: 'no-cycle',
+            id: 'file-cycle',
             parseOptions: () => {
               throw new TypeError('not a config problem');
             },
@@ -667,7 +667,7 @@ rulesets:
       },
     };
     assert.throws(
-      () => load('root: { modules: {}, ruleset: { rules: { no-cycle: { types: count } } } }\n', thrower),
+      () => load('root: { modules: {}, ruleset: { rules: { file-cycle: { types: count } } } }\n', thrower),
       TypeError,
     );
   });

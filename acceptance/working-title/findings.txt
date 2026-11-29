@@ -9,6 +9,7 @@ cognitive-complexity:src/ui/project/graph/graph.dom.ts:keysOn
 cognitive-complexity:src/ui/project/graph/graph.dsl.ts:seesOn
 cognitive-complexity:src/ui/your-projects/project-list/start-a-project/start-a-project.component.test.ts:<callback to describe("starting a project")>
 cognitive-complexity:src/ui/your-projects/project-list/start-a-project/start-a-project.dom.ts:renderStartAProject
+cross-module-reexport:src/application/project.ts->src/ports/projects-folder.ts
 export-spread:src/ui/project:src/ui/strings/strings.ts#strings
 file-cohesion:src/test-helpers/driver.ts
 file-cohesion:src/ui/project/graph/graph.dsl.ts
@@ -65,7 +66,6 @@ module-dependencies:(root):app
 module-dependencies:src/ui/project
 module-dependencies:src/ui/project/graph/card:dom
 module-dependencies:src/ui/project:dom
-no-cross-module-reexport:src/application/project.ts->src/ports/projects-folder.ts
 surface-overlap:src/test-helpers/driver.ts->src/test-helpers/narrowing.ts
 unused-declaration:empty:root.shell
 unused-declaration:empty:root.styles

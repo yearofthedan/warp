@@ -23,10 +23,10 @@ warp check
 ```
 
 ```text stdout
-src/order.ts:1 [no-cycle] src/order.ts and src/price.ts import each other in a loop: src/order.ts:1 imports src/price.ts, src/price.ts:1 imports src/order.ts. Break it at one of these imports: move what both need into a file they both import, or invert one import.
+src/order.ts:1 [file-cycle] src/order.ts and src/price.ts import each other in a loop: src/order.ts:1 imports src/price.ts, src/price.ts:1 imports src/order.ts. Break it at one of these imports: move what both need into a file they both import, or invert one import.
 
 By rule and module:
-  no-cycle  src  1
+  file-cycle  src  1
 
 1 finding
 ```

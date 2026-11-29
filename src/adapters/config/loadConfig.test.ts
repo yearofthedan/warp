@@ -18,7 +18,7 @@ archetypes:
     requires: [log]
 rulesets:
   strict:
-    rules: { no-cycle: off }
+    rules: { file-cycle: off }
 `;
 
 describe('parseConfig', () => {
