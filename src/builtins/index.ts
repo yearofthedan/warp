@@ -12,8 +12,8 @@ import { moduleDependencies } from './module-dependencies/rule.ts';
 import { moduleSize } from './module-size/rule.ts';
 import { moduleCycle } from './module-cycle/rule.ts';
 import { packageOutsideReach } from './package-outside-reach/rule.ts';
-import { noCrossModuleReexport } from './no-cross-module-reexport/rule.ts';
-import { noCycle } from './no-cycle/rule.ts';
+import { crossModuleReexport } from './cross-module-reexport/rule.ts';
+import { fileCycle } from './file-cycle/rule.ts';
 import { surfaceOverlap } from './surface-overlap/rule.ts';
 import { packageSpread } from './package-spread/rule.ts';
 import { unclaimedFile } from './unclaimed-file/rule.ts';
@@ -28,8 +28,8 @@ const ruleClasses = {
     importOutsideReach,
     packageOutsideReach,
     surfaceOverlap,
-    noCrossModuleReexport,
-    noCycle,
+    crossModuleReexport,
+    fileCycle,
     moduleCycle,
     unusedDeclaration,
     unusedExport,

@@ -1,4 +1,4 @@
-# no-cycle
+# file-cycle
 
 Report each loop among files.
 
@@ -10,7 +10,7 @@ it is read. A loop also ties the files together: each changes and moves with the
 ## Rule details
 
 The rule builds the graph of imports between the project's files and reports each loop once: a set of files that all
-reach each other, keyed by them, `no-cycle:src/order.ts+src/price.ts`. An import is followed to the file its
+reach each other, keyed by them, `file-cycle:src/order.ts+src/price.ts`. An import is followed to the file its
 specifier names. The message lists each import on the loop, and each is a site, a place to break it. `check` shows
 the finding at the first, and [`diff`](../../../docs/diff.md#new-and-worse) at the import the change added. The value
 is the number of imports on the loop.
@@ -32,7 +32,7 @@ export const price = (id: string) => (order(id).id === '' ? 0 : 1);
 ```
 
 ```text
-src/order.ts:1 [no-cycle] src/order.ts and src/price.ts import each other in a loop: src/order.ts:1 imports src/price.ts, src/price.ts:1 imports src/order.ts. Break it at one of these imports: move what both need into a file they both import, or invert one import.
+src/order.ts:1 [file-cycle] src/order.ts and src/price.ts import each other in a loop: src/order.ts:1 imports src/price.ts, src/price.ts:1 imports src/order.ts. Break it at one of these imports: move what both need into a file they both import, or invert one import.
 ```
 
 Correct code: `price.ts` works from the id alone.

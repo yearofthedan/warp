@@ -61,7 +61,7 @@ describe('rulesets', () => {
 root:
   ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { module-cycle: off } }
   modules:
-    leaves: { dir: '*', archetype: leaf, ruleset: { rules: { no-cycle: off } } }
+    leaves: { dir: '*', archetype: leaf, ruleset: { rules: { file-cycle: off } } }
   test: { ruleset: { rules: { function-cohesion: off } } }
 archetypes:
   leaf:
@@ -70,9 +70,9 @@ archetypes:
       src: { files: '*.ts', ruleset: { rules: off } }
 `);
     assert.deepEqual(config.archetypes.root!.ruleset!.at(-1), { 'module-cycle': false });
-    assert.equal(config.archetypes.root!.ruleset![0]!['no-cycle'], true);
+    assert.equal(config.archetypes.root!.ruleset![0]!['file-cycle'], true);
     assert.deepEqual(config.archetypes.root!.testRuleset, [{ 'function-cohesion': false }]);
-    assert.deepEqual(config.archetypes.root!.modules[0]!.ruleset, [{ 'no-cycle': false }]);
+    assert.deepEqual(config.archetypes.root!.modules[0]!.ruleset, [{ 'file-cycle': false }]);
     assert.deepEqual(config.archetypes.leaf!.ruleset, [{ 'file-cohesion': { maxLines: 300 } }]);
     assert.deepEqual(config.archetypes.leaf!.modules[0]!.ruleset, [{ '*': false }]);
   });
@@ -90,16 +90,16 @@ archetypes:
 root:
   ruleset:
     extends: [loose, strict]
-    rules: { file-cohesion: on, no-cycle: off, cognitive-complexity: { max: 12 } }
+    rules: { file-cohesion: on, file-cycle: off, cognitive-complexity: { max: 12 } }
   modules: {}
 rulesets:
-  loose: { rules: { file-cohesion: { maxLines: 300 }, no-cycle: on, cognitive-complexity: { max: 20 } } }
+  loose: { rules: { file-cohesion: { maxLines: 300 }, file-cycle: on, cognitive-complexity: { max: 20 } } }
   strict: { rules: { file-cohesion: { maxLines: 100 } } }
 `);
     assert.deepEqual(config.archetypes.root!.ruleset, [
-      { 'file-cohesion': { maxLines: 300 }, 'no-cycle': true, 'cognitive-complexity': { max: 20 } },
+      { 'file-cohesion': { maxLines: 300 }, 'file-cycle': true, 'cognitive-complexity': { max: 20 } },
       { 'file-cohesion': { maxLines: 100 } },
-      { 'file-cohesion': true, 'no-cycle': false, 'cognitive-complexity': { max: 12 } },
+      { 'file-cohesion': true, 'file-cycle': false, 'cognitive-complexity': { max: 12 } },
     ]);
   });
 
@@ -156,9 +156,9 @@ rulesets:
   });
 
   it('refuse a rule warp does not have, and a setting that is not on, off or options', () => {
-    assert.deepEqual(failures('root: { modules: {}, ruleset: { rules: { no-such-rule: on, no-cycle: 3 } } }'), [
+    assert.deepEqual(failures('root: { modules: {}, ruleset: { rules: { no-such-rule: on, file-cycle: 3 } } }'), [
       'root.ruleset.rules: no rule called no-such-rule',
-      'root.ruleset.rules.no-cycle: expected on, off or options',
+      'root.ruleset.rules.file-cycle: expected on, off or options',
     ]);
   });
 
@@ -168,7 +168,7 @@ rulesets:
     assert.equal(anyRuleOn(load(structure)), false);
     assert.equal(at('{ rules: { module-cycle: off } }'), false);
     assert.equal(at('{ rules: { module-cycle: on } }'), true);
-    assert.equal(at('{ rules: { module-cycle: off, no-cycle: on } }'), true);
+    assert.equal(at('{ rules: { module-cycle: off, file-cycle: on } }'), true);
     assert.equal(at('{ extends: [warp:boundaries, warp:cohesion, warp:coupling] }'), true);
   });
 });
@@ -177,7 +177,7 @@ describe('the cascade', () => {
   const files = ['a.ts', 'cart/x.ts', 'cart/x.test.ts', 'core/ports.ts', 'core/other.ts'];
 
   it('runs nothing where no ruleset reaches', () => {
-    assert.deepEqual(settingsAt(structure, files, 'no-cycle'), {
+    assert.deepEqual(settingsAt(structure, files, 'file-cycle'), {
       'a.ts': 'off',
       'cart/x.ts': 'off',
       'cart/x.test.ts': 'off',
@@ -203,9 +203,9 @@ describe('the cascade', () => {
 
   it('applies a use of an archetype after the archetype itself', () => {
     const yaml = structure
-      .replace('archetype: leaf }', 'archetype: leaf, ruleset: { rules: { no-cycle: off } } }')
-      .replace('  leaf:\n', '  leaf:\n    ruleset: { rules: { no-cycle: on } }\n');
-    assert.equal(settingsAt(yaml, files, 'no-cycle')['cart/x.ts'], 'off');
+      .replace('archetype: leaf }', 'archetype: leaf, ruleset: { rules: { file-cycle: off } } }')
+      .replace('  leaf:\n', '  leaf:\n    ruleset: { rules: { file-cycle: on } }\n');
+    assert.equal(settingsAt(yaml, files, 'file-cycle')['cart/x.ts'], 'off');
   });
 
   it('gives a test file every production ruleset down to its module, then every test ruleset down to it', () => {
@@ -241,14 +241,14 @@ root:
   modules:
     f:
       files: 'f*.ts'
-      ruleset: { rules: { no-cycle: on, file-cohesion: on } }
-      test: { ruleset: { rules: { no-cycle: off } }, modules: { u: { files: '*.test.ts' } } }
+      ruleset: { rules: { file-cycle: on, file-cohesion: on } }
+      test: { ruleset: { rules: { file-cycle: off } }, modules: { u: { files: '*.test.ts' } } }
 `;
     const config = load(yaml);
     const paths = ['f.ts', 'f.test.ts'];
     const settled = settings(config, resolveModel(config, folders(paths), paths));
     assert.deepEqual(
-      paths.map((file) => [settled.atFile(file, 'no-cycle').on, settled.atFile(file, 'file-cohesion').on]),
+      paths.map((file) => [settled.atFile(file, 'file-cycle').on, settled.atFile(file, 'file-cohesion').on]),
       [
         [true, true],
         [false, true],

@@ -9,7 +9,7 @@ root:
 
 rulesets:
   strickt:
-    rules: { no-cycle: on }
+    rules: { file-cycle: on }
 ```
 
 ```ts src/a.ts

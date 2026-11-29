@@ -32,7 +32,7 @@ describe('reporters', () => {
   it('text counts findings by rule and module, most first, then by name', () => {
     const at = (rule: string, module: string): Finding => ({ ...finding, rule, module });
     const findings = [
-      at('no-cycle', 'domain'),
+      at('file-cycle', 'domain'),
       at('function-cohesion', 'domain:tests'),
       at('function-cohesion', 'domain:tests'),
       at('cognitive-complexity', 'infra'),
@@ -46,7 +46,7 @@ describe('reporters', () => {
       '  function-cohesion     domain:tests   2',
       '  cognitive-complexity  domain         1',
       '  cognitive-complexity  infra          1',
-      '  no-cycle              domain         1',
+      '  file-cycle            domain         1',
       '',
       '15 findings',
     ]);
