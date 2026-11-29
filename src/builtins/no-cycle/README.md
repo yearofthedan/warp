@@ -1,8 +1,5 @@
 # no-cycle
 
-**Audience:** anyone reading a `no-cycle` finding, or setting the rule.
-**Purpose:** what `no-cycle` reports, why, and how to fix it.
-
 Report each loop among files.
 
 ## Why

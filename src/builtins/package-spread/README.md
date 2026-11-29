@@ -1,8 +1,5 @@
 # package-spread
 
-**Audience:** anyone reading a `package-spread` finding, or setting the rule.
-**Purpose:** what `package-spread` reports, why, and how to fix it.
-
 Report a module more of whose children import one package than its limit.
 
 ## Why

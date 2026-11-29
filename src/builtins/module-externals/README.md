@@ -1,8 +1,5 @@
 # module-externals
 
-**Audience:** anyone reading a `module-externals` finding, or setting the rule.
-**Purpose:** what `module-externals` reports, why, and how to fix it.
-
 Report each package a file imports that no `dependencies` in its reach lists.
 
 ## Why

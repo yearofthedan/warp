@@ -1,8 +1,5 @@
 # Architecture decision records
 
-**Audience:** anyone who needs to know why warp is the way it is, before changing it.
-**Purpose:** records why each architectural decision was chosen over its alternatives, one record per decision.
-
 A decision gets a record when it is architecturally significant: it shapes warp's structure, its non-functional
 characteristics such as performance or security, its dependencies, its interfaces, or how warp is built
 ([Nygard](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions)). What warp does for its

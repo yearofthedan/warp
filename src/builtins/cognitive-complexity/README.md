@@ -1,8 +1,5 @@
 # cognitive-complexity
 
-**Audience:** anyone reading a `cognitive-complexity` finding, or setting the rule.
-**Purpose:** what `cognitive-complexity` reports, why, and how to fix it.
-
 Limit how hard a function is to follow.
 
 ## Why

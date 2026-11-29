@@ -1,8 +1,5 @@
 # function-cohesion
 
-**Audience:** anyone reading a `function-cohesion` finding, or setting the rule.
-**Purpose:** what `function-cohesion` reports, why, and how to fix it.
-
 Flag a long function whose statements fall into unrelated groups.
 
 ## Why

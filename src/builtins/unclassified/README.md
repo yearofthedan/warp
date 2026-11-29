@@ -1,8 +1,5 @@
 # unclassified
 
-**Audience:** anyone reading an `unclassified` finding, or setting the rule.
-**Purpose:** what `unclassified` reports, why, and how to fix it.
-
 Report a [loose file](../../../docs/concepts.md#loose-file), one that no files module of its folder module matches.
 
 ## Why

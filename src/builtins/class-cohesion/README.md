@@ -1,8 +1,5 @@
 # class-cohesion
 
-**Audience:** anyone reading a `class-cohesion` finding, or setting the rule.
-**Purpose:** what `class-cohesion` reports, why, and how to fix it.
-
 Flag a large class whose methods fall into unrelated groups.
 
 ## Why

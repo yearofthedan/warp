@@ -1,8 +1,5 @@
 # module-dependencies
 
-**Audience:** anyone reading a `module-dependencies` finding, or setting the rule.
-**Purpose:** what `module-dependencies` reports, why, and how to fix it.
-
 Report a module whose imports cross more boundaries than its limit.
 
 ## Why
