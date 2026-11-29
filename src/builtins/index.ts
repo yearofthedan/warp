@@ -5,28 +5,28 @@ import { cognitiveComplexity } from './cognitive-complexity/rule.ts';
 import { exportConsumers } from './export-consumers/rule.ts';
 import { exportSpread } from './export-spread/rule.ts';
 import { exportSurface } from './export-surface/rule.ts';
-import { dependencyDirection } from './dependency-direction/rule.ts';
+import { importOutsideReach } from './import-outside-reach/rule.ts';
 import { fileCohesion } from './file-cohesion/rule.ts';
 import { functionCohesion } from './function-cohesion/rule.ts';
 import { moduleDependencies } from './module-dependencies/rule.ts';
 import { moduleSize } from './module-size/rule.ts';
 import { moduleCycle } from './module-cycle/rule.ts';
-import { moduleExternals } from './module-externals/rule.ts';
+import { packageOutsideReach } from './package-outside-reach/rule.ts';
 import { noCrossModuleReexport } from './no-cross-module-reexport/rule.ts';
 import { noCycle } from './no-cycle/rule.ts';
 import { noDoubleExport } from './no-double-export/rule.ts';
 import { packageSpread } from './package-spread/rule.ts';
-import { unclassified } from './unclassified/rule.ts';
+import { unclaimedFile } from './unclaimed-file/rule.ts';
 import { unresolvedImport } from './unresolved-import/rule.ts';
 import { unusedDeclaration } from './unused-declaration/rule.ts';
 import { unusedExport } from './unused-export/rule.ts';
 
 const ruleClasses = {
   boundaries: [
-    unclassified,
+    unclaimedFile,
     unresolvedImport,
-    dependencyDirection,
-    moduleExternals,
+    importOutsideReach,
+    packageOutsideReach,
     noDoubleExport,
     noCrossModuleReexport,
     noCycle,

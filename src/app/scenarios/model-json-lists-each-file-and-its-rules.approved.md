@@ -45,10 +45,10 @@ warp model --json
         "src/stray.ts"
       ],
       "rules": {
-        "unclassified": {},
+        "unclaimed-file": {},
         "unresolved-import": {},
-        "dependency-direction": {},
-        "module-externals": {},
+        "import-outside-reach": {},
+        "package-outside-reach": {},
         "no-double-export": {},
         "no-cross-module-reexport": {},
         "no-cycle": {
@@ -107,10 +107,10 @@ warp model --json
       ],
       "looseFiles": [],
       "rules": {
-        "unclassified": {},
+        "unclaimed-file": {},
         "unresolved-import": {},
-        "dependency-direction": {},
-        "module-externals": {},
+        "import-outside-reach": {},
+        "package-outside-reach": {},
         "no-double-export": {},
         "no-cross-module-reexport": {},
         "no-cycle": {
@@ -169,10 +169,10 @@ warp model --json
       ],
       "looseFiles": [],
       "rules": {
-        "unclassified": {},
+        "unclaimed-file": {},
         "unresolved-import": {},
-        "dependency-direction": {},
-        "module-externals": {},
+        "import-outside-reach": {},
+        "package-outside-reach": {},
         "no-double-export": {},
         "no-cross-module-reexport": {},
         "no-cycle": {

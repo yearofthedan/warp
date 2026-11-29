@@ -37,10 +37,10 @@ warp check
 ```
 
 ```text stdout
-src/ui/helpers.ts:1 [unclassified] src/ui/helpers.ts is in no module of src/ui (ui), so nothing says what it may import. Add a files module to ui that matches it, or move it into a module's folder.
+src/ui/helpers.ts:1 [unclaimed-file] src/ui/helpers.ts is in no module of src/ui (ui), so nothing says what it may import. Add a files module to ui that matches it, or move it into a module's folder.
 
 By rule and module:
-  unclassified  src/ui  1
+  unclaimed-file  src/ui  1
 
 1 finding
 ```

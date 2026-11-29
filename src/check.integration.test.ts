@@ -26,17 +26,17 @@ describe('check', () => {
   it('reports every rule once per subject', () => {
     assert.deepEqual(findings.map((finding) => finding.key).sort(), [
       'cognitive-complexity:src/app/handle.ts:grade',
-      'dependency-direction:src/domain/order.ts->src/adapters/index.ts',
-      'dependency-direction:src/domain/pricing.ts->src/adapters/db/orderRepo.ts',
       'file-cohesion:src/app/handle.ts',
       'file-cohesion:src/domain/pricing.ts',
       'function-cohesion:src/app/handle.ts:handle',
+      'import-outside-reach:src/domain/order.ts->src/adapters/index.ts',
+      'import-outside-reach:src/domain/pricing.ts->src/adapters/db/orderRepo.ts',
       'module-cycle:src/adapters+src/domain',
       'no-cross-module-reexport:src/app/index.ts->src/domain/order.ts',
       'no-cycle:src/adapters/db/orderRepo.ts+src/adapters/index.ts+src/domain/order.ts',
       'no-double-export:src/adapters/index.ts->src/adapters/db/orderRepo.ts',
       'no-double-export:src/app/index.ts->src/app/handle.ts',
-      'unclassified:src/stray.ts',
+      'unclaimed-file:src/stray.ts',
       'unused-declaration:grant:root.adapters.dependencies->app',
       'unused-declaration:surface:root.app:exposes: all',
     ]);
@@ -49,10 +49,10 @@ describe('check', () => {
     );
   });
 
-  it('links a loose file to the unclassified page', () => {
+  it('links a loose file to the unclaimed-file page', () => {
     assert.equal(
-      byKey('unclassified:src/stray.ts')?.docs,
-      'https://github.com/yearofthedan/warp/blob/main/src/builtins/unclassified/README.md',
+      byKey('unclaimed-file:src/stray.ts')?.docs,
+      'https://github.com/yearofthedan/warp/blob/main/src/builtins/unclaimed-file/README.md',
     );
   });
 
