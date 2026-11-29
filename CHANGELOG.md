@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.0](https://github.com/yearofthedan/warp/compare/warp-v0.6.0...warp-v0.7.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **rules:** a config naming unused-declaration must use dead-config, and warp diff baselines keyed on the old id read as new findings once.
+* **rules:** a config naming no-cycle or no-cross-module-reexport must use the new ids, and warp diff baselines keyed on the old ids read as new findings once.
+* **rules:** a config naming no-double-export must use surface-overlap, and warp diff baselines keyed on the old id read as new findings once.
+* **rules:** a config naming unclassified, dependency-direction or module-externals must use the new ids, and warp diff baselines keyed on the old ids read as new findings once.
+
+### Code Refactoring
+
+* **rules:** rename no-cycle and no-cross-module-reexport ([007328d](https://github.com/yearofthedan/warp/commit/007328d428aff54a006686187234ed5ea109fdcd))
+* **rules:** rename no-double-export to surface-overlap ([e092f6e](https://github.com/yearofthedan/warp/commit/e092f6ed945bce498e75f60123a4c4639d324471))
+* **rules:** rename three rule ids to name the finding ([ee6f28d](https://github.com/yearofthedan/warp/commit/ee6f28d5b151f8c5c0776f9597737142a60bdc65))
+* **rules:** rename unused-declaration to dead-config ([79dac56](https://github.com/yearofthedan/warp/commit/79dac5656309cc89f2c59bec64857797ea5f684b))
+
 ## [0.6.0](https://github.com/yearofthedan/warp/compare/warp-v0.5.1...warp-v0.6.0) (2026-11-29)
 
 
