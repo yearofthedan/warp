@@ -8,7 +8,7 @@ import { loadConfigData } from './load.ts';
 import { grantText, verdicts } from '../domain/model/reach.ts';
 import { type Folders, resolveModel } from '../domain/model/resolve.ts';
 
-const importRules = builtinRules.filter((rule) => rule.id !== 'unused-declaration');
+const importRules = builtinRules.filter((rule) => rule.id !== 'dead-config');
 
 const folders = (paths: readonly string[]): Folders => {
   const dirs = new Set(

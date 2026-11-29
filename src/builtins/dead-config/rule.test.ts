@@ -5,9 +5,9 @@ import { checkModel } from '../../app/checkModel.ts';
 import { loadConfigData } from '../../app/load.ts';
 import { type Folders, resolveModel } from '../../domain/model/resolve.ts';
 import type { FileFacts } from '../../domain/facts/facts.ts';
-import { unusedDeclaration } from './rule.ts';
+import { deadConfig } from './rule.ts';
 
-const rule = 'unused-declaration';
+const rule = 'dead-config';
 
 const paths = [
   'domain/order.ts',
@@ -98,12 +98,12 @@ const check = (
 ) => {
   const all = options.files ?? paths;
   const raw = parse(structure);
-  const ruleset = { rules: { 'unused-declaration': 'on', ...options.rules } };
+  const ruleset = { rules: { 'dead-config': 'on', ...options.rules } };
   const { config } = loadConfigData({ ...raw, root: { ruleset, ...raw.root } });
   const project = {
     files: [...analyzed, ...all.filter((file) => !analyzed.some((f) => f.path === file)).map((file) => facts(file))],
   };
-  return checkModel(config, resolveModel(config, folders(all), all), project, [unusedDeclaration]).filter(
+  return checkModel(config, resolveModel(config, folders(all), all), project, [deadConfig]).filter(
     (finding) => finding.rule === rule,
   );
 };

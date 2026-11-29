@@ -10,6 +10,18 @@ cognitive-complexity:src/ui/project/graph/graph.dsl.ts:seesOn
 cognitive-complexity:src/ui/your-projects/project-list/start-a-project/start-a-project.component.test.ts:<callback to describe("starting a project")>
 cognitive-complexity:src/ui/your-projects/project-list/start-a-project/start-a-project.dom.ts:renderStartAProject
 cross-module-reexport:src/application/project.ts->src/ports/projects-folder.ts
+dead-config:empty:root.shell
+dead-config:empty:root.styles
+dead-config:grant:component.requires->ports
+dead-config:grant:component.test.provides->npm:@playwright/*
+dead-config:grant:component.test.provides->ports
+dead-config:grant:root.app.dependencies->shell
+dead-config:grant:root.app.dependencies->styles
+dead-config:grant:root.domain.test.provides->methods
+dead-config:grant:root.lint.test.provides->methods
+dead-config:grant:root.test.provides->shell
+dead-config:grant:ui.requires->ports
+dead-config:surface:ui:test.exposes testPage
 export-spread:src/ui/project:src/ui/strings/strings.ts#strings
 file-cohesion:src/test-helpers/driver.ts
 file-cohesion:src/ui/project/graph/graph.dsl.ts
@@ -67,15 +79,3 @@ module-dependencies:src/ui/project
 module-dependencies:src/ui/project/graph/card:dom
 module-dependencies:src/ui/project:dom
 surface-overlap:src/test-helpers/driver.ts->src/test-helpers/narrowing.ts
-unused-declaration:empty:root.shell
-unused-declaration:empty:root.styles
-unused-declaration:grant:component.requires->ports
-unused-declaration:grant:component.test.provides->npm:@playwright/*
-unused-declaration:grant:component.test.provides->ports
-unused-declaration:grant:root.app.dependencies->shell
-unused-declaration:grant:root.app.dependencies->styles
-unused-declaration:grant:root.domain.test.provides->methods
-unused-declaration:grant:root.lint.test.provides->methods
-unused-declaration:grant:root.test.provides->shell
-unused-declaration:grant:ui.requires->ports
-unused-declaration:surface:ui:test.exposes testPage

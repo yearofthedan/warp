@@ -27,6 +27,8 @@ describe('check', () => {
     assert.deepEqual(findings.map((finding) => finding.key).sort(), [
       'cognitive-complexity:src/app/handle.ts:grade',
       'cross-module-reexport:src/app/index.ts->src/domain/order.ts',
+      'dead-config:grant:root.adapters.dependencies->app',
+      'dead-config:surface:root.app:exposes: all',
       'file-cohesion:src/app/handle.ts',
       'file-cohesion:src/domain/pricing.ts',
       'file-cycle:src/adapters/db/orderRepo.ts+src/adapters/index.ts+src/domain/order.ts',
@@ -37,8 +39,6 @@ describe('check', () => {
       'surface-overlap:src/adapters/index.ts->src/adapters/db/orderRepo.ts',
       'surface-overlap:src/app/index.ts->src/app/handle.ts',
       'unclaimed-file:src/stray.ts',
-      'unused-declaration:grant:root.adapters.dependencies->app',
-      'unused-declaration:surface:root.app:exposes: all',
     ]);
   });
 
