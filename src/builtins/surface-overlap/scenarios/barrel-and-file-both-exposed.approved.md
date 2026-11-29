@@ -28,10 +28,10 @@ warp check
 ```
 
 ```text stdout
-src/domain/index.ts:1 [no-double-export] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
+src/domain/index.ts:1 [surface-overlap] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
 
 By rule and module:
-  no-double-export  src/domain  1
+  surface-overlap  src/domain  1
 
 1 finding
 ```
