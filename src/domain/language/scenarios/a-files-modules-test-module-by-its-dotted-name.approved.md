@@ -8,7 +8,7 @@ root:
     help:
       files: 'src/help/*.ts'
       exposes: all
-      test: { modules: { t: { files: 'src/help/*.test.ts', ruleset: { rules: { unused-declaration: off } } } } }
+      test: { modules: { t: { files: 'src/help/*.test.ts', ruleset: { rules: { dead-config: off } } } } }
   test:
     modules:
       e2e: { dir: src/e2e, dependencies: [help.t] }

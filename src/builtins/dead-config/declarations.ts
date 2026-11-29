@@ -2,7 +2,7 @@ import type { ConfigData } from '../../domain/model/data.ts';
 import type { ModuleView } from '../../domain/model/resolve.ts';
 import type { Finding, ProjectContext } from '../../domain/rules/rule.ts';
 
-export const id = 'unused-declaration';
+export const id = 'dead-config';
 
 export type Layer = 'production' | 'test';
 

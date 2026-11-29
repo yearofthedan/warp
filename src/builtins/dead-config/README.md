@@ -1,4 +1,4 @@
-# unused-declaration
+# dead-config
 
 Report a dependency, a surface or a module that the code doesn't use.
 
@@ -50,13 +50,13 @@ src/ports/store.ts     imports ../domain/order.ts
 the rule reports:
 
 ```text
-warp.yaml:4 [unused-declaration] root.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
-warp.yaml:4 [unused-declaration] root.ports exposes: all, but nothing outside src/ports imports it. Remove it, or use the module where it is needed.
-warp.yaml:5 [unused-declaration] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
+warp.yaml:4 [dead-config] root.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
+warp.yaml:4 [dead-config] root.ports exposes: all, but nothing outside src/ports imports it. Remove it, or use the module where it is needed.
+warp.yaml:5 [dead-config] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
 ```
 
-keyed `unused-declaration:grant:root.ports.dependencies->npm:zod`, `unused-declaration:surface:root.ports:exposes: all`
-and `unused-declaration:empty:root.styles`. Each has value 1.
+keyed `dead-config:grant:root.ports.dependencies->npm:zod`, `dead-config:surface:root.ports:exposes: all`
+and `dead-config:empty:root.styles`. Each has value 1.
 
 ## How to fix
 
@@ -69,4 +69,4 @@ None.
 ## When not to use it
 
 When a config is being written ahead of the code it describes. Turn the rule off in that archetype's or module's
-ruleset, `ruleset: { rules: { unused-declaration: off } }`, so it stays on everywhere else.
+ruleset, `ruleset: { rules: { dead-config: off } }`, so it stays on everywhere else.
