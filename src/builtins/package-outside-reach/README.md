@@ -1,4 +1,4 @@
-# module-externals
+# package-outside-reach
 
 Report each package a file imports that no `dependencies` in its reach lists.
 
@@ -13,7 +13,7 @@ that a checked fact, so a module imports exactly the packages it lists.
 A file's packages come from its module's `dependencies`. [config.md](../../../docs/config.md#reach) says what
 counts as a package import, and [Names](../../../docs/config.md#names) how `npm:x` and `*` match.
 
-The rule reports one finding per file and package, keyed `module-externals:src/domain/order.ts->pg`, on the first
+The rule reports one finding per file and package, keyed `package-outside-reach:src/domain/order.ts->pg`, on the first
 import of it. Its value is the number of names imported.
 
 ## Example
@@ -34,7 +34,7 @@ import { Pool } from 'pg';
 ```
 
 ```text
-src/domain/order.ts:1 [module-externals] src/domain/order.ts (root.domain src/domain) imports pg, a package outside domain's reach. Add npm:pg to root.domain.dependencies (warp.yaml:3), or move the code.
+src/domain/order.ts:1 [package-outside-reach] src/domain/order.ts (root.domain src/domain) imports pg, a package outside domain's reach. Add npm:pg to root.domain.dependencies (warp.yaml:3), or move the code.
 ```
 
 Correct code:

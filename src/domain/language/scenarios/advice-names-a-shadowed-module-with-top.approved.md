@@ -33,10 +33,10 @@ warp check
 ```
 
 ```text stdout
-src/feat/leaf.ts:1 [dependency-direction] src/feat/leaf.ts (leaf of root.feat src/feat) imports src/core/a.ts (root.core src/core), which is outside leaf's reach. Add top.core to root.feat.leaf.dependencies (warp.yaml:10), or move the code. (+1 more in reach)
+src/feat/leaf.ts:1 [import-outside-reach] src/feat/leaf.ts (leaf of root.feat src/feat) imports src/core/a.ts (root.core src/core), which is outside leaf's reach. Add top.core to root.feat.leaf.dependencies (warp.yaml:10), or move the code. (+1 more in reach)
 
 By rule and module:
-  dependency-direction  src/feat:leaf  1
+  import-outside-reach  src/feat:leaf  1
 
 1 finding
 ```

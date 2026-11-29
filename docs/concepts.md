@@ -75,7 +75,7 @@ it with `archetype:` is one of its instances, and with `dir: 'src/*'` each match
 ### Loose file
 
 A file in a folder module that none of its files modules matches. Before `lib` had a module, `src/lib/format.ts` was
-loose, and [`unclassified`](../src/builtins/unclassified/README.md) reported it.
+loose, and [`unclaimed-file`](../src/builtins/unclaimed-file/README.md) reported it.
 
 ### Model
 
@@ -93,14 +93,14 @@ module names its own: `lib` names none, so its files import nothing outside it.
 
 An `npm:` or `node:` entry in `dependencies`, for imports of npm or Node packages. `'npm:*'` lets `api` import any
 package, and `npm:zod` only zod. A package import outside the importer's reach is a
-[`module-externals`](../src/builtins/module-externals/README.md) finding.
+[`package-outside-reach`](../src/builtins/package-outside-reach/README.md) finding.
 
 ### Reach
 
 Everything one file may import: the rest of its module, and what its module's `dependencies` name.
 `src/api/orders.ts` reaches `src/db`, `src/lib`, `src/utils` and any package. `src/utils/slug.ts` reaches its own
 module's files alone, so an import of `src/lib/format.ts` there is a
-[`dependency-direction`](../src/builtins/dependency-direction/README.md) finding. See [config.md](config.md#reach).
+[`import-outside-reach`](../src/builtins/import-outside-reach/README.md) finding. See [config.md](config.md#reach).
 
 ### Exposes and surface
 
@@ -132,7 +132,7 @@ A module of test code: test files and the drivers, fixtures and DSLs they share,
 `(root):tests` holds `src/api/orders.test.ts`. A test module reaches what the module that declares it reaches, and
 that module's own files. A test module with `dir` is a folder and may hold test modules of its own, so a folder of
 shared helpers keeps its shape. Only test code may import it: a production file that does is a
-[`dependency-direction`](../src/builtins/dependency-direction/README.md) finding. See [config.md](config.md#tests).
+[`import-outside-reach`](../src/builtins/import-outside-reach/README.md) finding. See [config.md](config.md#tests).
 
 ### Test surface
 
@@ -163,10 +163,10 @@ its defaults, and its test block's ruleset turns `function-cohesion` off for the
 One thing a rule reports, at a file and line:
 
 ```text
-src/utils/slug.ts:1 [dependency-direction] src/utils/slug.ts (root.utils src/utils) imports src/lib/format.ts (root.lib src/lib), which is outside utils's reach. Add lib to root.utils.dependencies (warp.yaml:4), or move the code.
+src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/utils) imports src/lib/format.ts (root.lib src/lib), which is outside utils's reach. Add lib to root.utils.dependencies (warp.yaml:4), or move the code.
 ```
 
-Its **key**, `dependency-direction:src/utils/slug.ts->src/lib/format.ts`, identifies it across commits, and its
+Its **key**, `import-outside-reach:src/utils/slug.ts->src/lib/format.ts`, identifies it across commits, and its
 **value**, here the number of names imported, measures it. [rules.md](rules.md#findings) lists every field.
 
 ### Diff and baseline
