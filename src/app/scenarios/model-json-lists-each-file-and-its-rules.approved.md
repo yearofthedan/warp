@@ -49,7 +49,7 @@ warp model --json
         "unresolved-import": {},
         "import-outside-reach": {},
         "package-outside-reach": {},
-        "no-double-export": {},
+        "surface-overlap": {},
         "no-cross-module-reexport": {},
         "no-cycle": {
           "types": "count"
@@ -111,7 +111,7 @@ warp model --json
         "unresolved-import": {},
         "import-outside-reach": {},
         "package-outside-reach": {},
-        "no-double-export": {},
+        "surface-overlap": {},
         "no-cross-module-reexport": {},
         "no-cycle": {
           "types": "count"
@@ -173,7 +173,7 @@ warp model --json
         "unresolved-import": {},
         "import-outside-reach": {},
         "package-outside-reach": {},
-        "no-double-export": {},
+        "surface-overlap": {},
         "no-cross-module-reexport": {},
         "no-cycle": {
           "types": "count"

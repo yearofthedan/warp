@@ -1,4 +1,4 @@
-# no-double-export
+# surface-overlap
 
 Report each re-export, in a file on its module's surface, of another file on the same surface.
 
@@ -15,7 +15,7 @@ of its re-exports, `export ... from` or an imported name exported again, is judg
 if the module exposes that file too, it is a finding. A re-export of a private file passes, since the barrel is then
 the one way to it.
 
-The rule reports one finding per pair of files, keyed `no-double-export:src/domain/index.ts->src/domain/order.ts`, on
+The rule reports one finding per pair of files, keyed `surface-overlap:src/domain/index.ts->src/domain/order.ts`, on
 the first re-export. Its value is the number of names re-exported.
 
 ## Example
@@ -38,7 +38,7 @@ export { order } from './order.ts';
 ```
 
 ```text
-src/domain/index.ts:1 [no-double-export] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
+src/domain/index.ts:1 [surface-overlap] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
 ```
 
 Correct config: `domain` exposes `{ files: [index.ts] }`, so the barrel is the one way in. Or it keeps exposing both

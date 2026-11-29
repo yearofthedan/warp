@@ -4,7 +4,7 @@ import type { Model, ModuleView } from '../../domain/model/resolve.ts';
 import type { ImportEdge } from '../../domain/facts/facts.ts';
 import { type Finding, noOptions, type ProjectRule } from '../../domain/rules/rule.ts';
 
-const id = 'no-double-export';
+const id = 'surface-overlap';
 
 const exposingBoth = (verdicts: Verdicts, module: ModuleView, from: string, to: string): ModuleView | undefined => {
   for (let at: ModuleView | undefined = module; at; at = at.parent)
@@ -12,7 +12,7 @@ const exposingBoth = (verdicts: Verdicts, module: ModuleView, from: string, to: 
   return undefined;
 };
 
-export const noDoubleExport: ProjectRule = {
+export const surfaceOverlap: ProjectRule = {
   id,
   scope: 'project',
   parseOptions: noOptions,
