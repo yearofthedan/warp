@@ -1,8 +1,5 @@
 # unresolved-import
 
-**Audience:** anyone reading an `unresolved-import` finding, or setting the rule.
-**Purpose:** what `unresolved-import` reports, why, and how to fix it.
-
 Report each relative import that resolves to no file.
 
 ## Why

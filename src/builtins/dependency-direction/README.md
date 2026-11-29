@@ -1,8 +1,5 @@
 # dependency-direction
 
-**Audience:** anyone reading a `dependency-direction` finding, or setting the rule.
-**Purpose:** what `dependency-direction` reports, why, and how to fix it.
-
 Report each import outside the importer's [reach](../../../docs/concepts.md#reach).
 
 ## Why

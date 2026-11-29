@@ -1,8 +1,5 @@
 # export-spread
 
-**Audience:** anyone reading an `export-spread` finding, or setting the rule.
-**Purpose:** what `export-spread` reports, why, and how to fix it.
-
 Report a module more of whose children use one outside value than its limit.
 
 ## Why

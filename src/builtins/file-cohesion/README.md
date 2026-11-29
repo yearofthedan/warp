@@ -1,8 +1,5 @@
 # file-cohesion
 
-**Audience:** anyone reading a `file-cohesion` finding, or setting the rule.
-**Purpose:** what `file-cohesion` reports, why, and how to fix it.
-
 Flag a large file whose code falls into unrelated groups.
 
 ## Why

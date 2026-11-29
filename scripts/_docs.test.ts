@@ -21,11 +21,13 @@ describe('headerProblems', () => {
 
   it('leaves conventional root files to their convention', () => {
     assert.deepEqual(headerProblems('CHANGELOG.md', '# Changelog\n\n## [0.2.0]\n'), []);
+    assert.deepEqual(headerProblems('CONTRIBUTING.md', '# Contributing\n'), []);
+  });
+
+  it('leaves a README, at any depth, to its own shape', () => {
     assert.deepEqual(headerProblems('README.md', '# warp\n\nBody.\n'), []);
-    assert.deepEqual(headerProblems('docs/README.md', '# Docs\n'), [
-      'has an **Audience:** line after its title',
-      'has a **Purpose:** line after its Audience',
-    ]);
+    assert.deepEqual(headerProblems('docs/README.md', '# Docs\n'), []);
+    assert.deepEqual(headerProblems('src/builtins/type-cohesion/README.md', '# type-cohesion\n\nFlag it.\n'), []);
   });
 });
 

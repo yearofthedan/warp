@@ -1,8 +1,5 @@
 # no-cross-module-reexport
 
-**Audience:** anyone reading a `no-cross-module-reexport` finding, or setting the rule.
-**Purpose:** what `no-cross-module-reexport` reports, why, and how to fix it.
-
 Report each re-export of another module's file.
 
 ## Why
