@@ -19,7 +19,7 @@ const resolved = () => {
   const config = compileConfig(
     parse(`
 root:
-  ruleset: { rules: { no-cycle: on, max-lines: { max: 200 } } }
+  ruleset: { rules: { file-cycle: on, max-lines: { max: 200 } } }
   modules:
     strings: { dir: src/strings }
     features: { dir: 'lib/orders/*' }
@@ -30,7 +30,7 @@ archetypes:
     marker: '{name}.dom.ts'
     modules:
       logic: { files: '*.ts' }
-      dom: { files: '{name}.dom.ts', ruleset: { rules: { no-cycle: off } } }
+      dom: { files: '{name}.dom.ts', ruleset: { rules: { file-cycle: off } } }
 `),
   );
   const model = resolveModel(
@@ -70,7 +70,7 @@ describe('modelText', () => {
 describe('modelText with rules', () => {
   it('lists what each module changes from the one above', () => {
     const { config, model } = resolved();
-    const rules = rulesOf(config, model, [{ id: 'max-lines', defaults: { max: 100 } }, { id: 'no-cycle' }]);
+    const rules = rulesOf(config, model, [{ id: 'max-lines', defaults: { max: 100 } }, { id: 'file-cycle' }]);
     assert.equal(
       modelText(model, rules),
       [
@@ -83,7 +83,7 @@ describe('modelText with rules', () => {
         '    rules: max-lines {"max":300}',
         '    src/card:logic  1 file',
         '    src/card:dom  1 file',
-        '      rules: no-cycle off',
+        '      rules: file-cycle off',
         '  src/empty  components: component {name=empty}',
         '    rules: max-lines {"max":300}',
         '  (root):main  1 file',
@@ -97,11 +97,11 @@ describe('modelText with rules', () => {
 describe('modelJson', () => {
   it("gives each module's resolved rules when asked", () => {
     const { config, model } = resolved();
-    const rules = rulesOf(config, model, [{ id: 'no-cycle' }]);
+    const rules = rulesOf(config, model, [{ id: 'file-cycle' }]);
     const { modules } = JSON.parse(modelJson(model, rules));
     const rulesOfModule = (id: string) => modules.find((module: { id: string }) => module.id === id).rules;
-    assert.deepEqual(rulesOfModule('src/card'), { 'no-cycle': {} });
-    assert.deepEqual(rulesOfModule('src/card:dom'), { 'no-cycle': false });
+    assert.deepEqual(rulesOfModule('src/card'), { 'file-cycle': {} });
+    assert.deepEqual(rulesOfModule('src/card:dom'), { 'file-cycle': false });
   });
 
   it('lists every module with its kind, parent and children by id', () => {

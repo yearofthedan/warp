@@ -26,14 +26,14 @@ describe('check', () => {
   it('reports every rule once per subject', () => {
     assert.deepEqual(findings.map((finding) => finding.key).sort(), [
       'cognitive-complexity:src/app/handle.ts:grade',
+      'cross-module-reexport:src/app/index.ts->src/domain/order.ts',
       'file-cohesion:src/app/handle.ts',
       'file-cohesion:src/domain/pricing.ts',
+      'file-cycle:src/adapters/db/orderRepo.ts+src/adapters/index.ts+src/domain/order.ts',
       'function-cohesion:src/app/handle.ts:handle',
       'import-outside-reach:src/domain/order.ts->src/adapters/index.ts',
       'import-outside-reach:src/domain/pricing.ts->src/adapters/db/orderRepo.ts',
       'module-cycle:src/adapters+src/domain',
-      'no-cross-module-reexport:src/app/index.ts->src/domain/order.ts',
-      'no-cycle:src/adapters/db/orderRepo.ts+src/adapters/index.ts+src/domain/order.ts',
       'surface-overlap:src/adapters/index.ts->src/adapters/db/orderRepo.ts',
       'surface-overlap:src/app/index.ts->src/app/handle.ts',
       'unclaimed-file:src/stray.ts',
@@ -44,8 +44,8 @@ describe('check', () => {
 
   it('links each finding to its rule page', () => {
     assert.equal(
-      byKey('no-cross-module-reexport:src/app/index.ts->src/domain/order.ts')?.docs,
-      'https://github.com/yearofthedan/warp/blob/main/src/builtins/no-cross-module-reexport/README.md',
+      byKey('cross-module-reexport:src/app/index.ts->src/domain/order.ts')?.docs,
+      'https://github.com/yearofthedan/warp/blob/main/src/builtins/cross-module-reexport/README.md',
     );
   });
 

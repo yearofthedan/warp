@@ -14,9 +14,9 @@ import {
   uniqueSites,
 } from '../loops.ts';
 
-const id = 'no-cycle';
+const id = 'file-cycle';
 
-export const noCycle: ProjectRule<CycleOptions> = {
+export const fileCycle: ProjectRule<CycleOptions> = {
   id,
   scope: 'project',
   defaults: cycleDefaults,

@@ -79,7 +79,7 @@ describe('rule settings', () => {
   const ruleTree = () => {
     const root = `
 root:
-  ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { no-cycle: { types: count, z: 3 }, module-cycle: off } }
+  ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { file-cycle: { types: count, z: 3 }, module-cycle: off } }
   modules:
     mid: { dir: mid, archetype: mid, ruleset: { rules: { import-outside-reach: { y: 2 } } } }
     top: { files: '*.ts' }
@@ -87,14 +87,14 @@ archetypes:
   mid:
     ruleset: { rules: { import-outside-reach: { x: 1 } } }
     modules:
-      leaves: { dir: '*', archetype: leaf, ruleset: { rules: { no-cycle: off, module-cycle: on } } }
+      leaves: { dir: '*', archetype: leaf, ruleset: { rules: { file-cycle: off, module-cycle: on } } }
       plain: { dir: plain, ruleset: { rules: { import-outside-reach: off } } }
       own: { files: '*.ts' }
   leaf:
-    ruleset: { rules: { no-cycle: { types: ignore, depth: 2 }, module-cycle: off } }
+    ruleset: { rules: { file-cycle: { types: ignore, depth: 2 }, module-cycle: off } }
     modules:
       quiet: { files: quiet.ts, ruleset: { rules: off } }
-      loud: { files: loud.ts, ruleset: { rules: { '*': off, no-cycle: { types: count } } } }
+      loud: { files: loud.ts, ruleset: { rules: { '*': off, file-cycle: { types: count } } } }
       rest: { files: '*.ts' }
 `;
     const paths = ['top.ts', 'mid/own.ts', 'mid/plain/p.ts', 'mid/a/quiet.ts', 'mid/a/loud.ts', 'mid/a/rest.ts'];
@@ -106,9 +106,9 @@ archetypes:
 
   it("turns every rule off in a files module with 'off', and '*': off turns off every rule not listed beside it", () => {
     const { rules } = ruleTree();
-    assert.equal(rules.atFile('mid/a/quiet.ts', 'no-cycle').on, false);
+    assert.equal(rules.atFile('mid/a/quiet.ts', 'file-cycle').on, false);
     assert.equal(rules.atFile('mid/a/quiet.ts', 'import-outside-reach').on, false);
-    assert.deepEqual(rules.atFile('mid/a/loud.ts', 'no-cycle'), {
+    assert.deepEqual(rules.atFile('mid/a/loud.ts', 'file-cycle'), {
       on: true,
       options: { types: 'count', z: 3, depth: 2 },
     });
@@ -117,7 +117,7 @@ archetypes:
 
   it('cascades from the root down: each module takes its archetype, then its own ruleset, onto what is above', () => {
     const { rules } = ruleTree();
-    assert.equal(rules.atFile('mid/a/rest.ts', 'no-cycle').on, false);
+    assert.equal(rules.atFile('mid/a/rest.ts', 'file-cycle').on, false);
     assert.deepEqual(rules.atFile('mid/a/rest.ts', 'import-outside-reach'), { on: true, options: { x: 1, y: 2 } });
     assert.equal(rules.atFile('mid/plain/p.ts', 'import-outside-reach').on, false);
     assert.equal(rules.atFile('mid/own.ts', 'import-outside-reach').on, true);
@@ -127,34 +127,34 @@ archetypes:
     const { config, model } = modelOf(
       `
 root:
-  ruleset: { rules: { no-cycle: { types: count }, file-cohesion: { maxLines: 50 } } }
+  ruleset: { rules: { file-cycle: { types: count }, file-cohesion: { maxLines: 50 } } }
   modules:
     legacy:
       dir: legacy
       ruleset: { rules: { '*': off } }
       modules:
-        kept: { dir: kept, ruleset: { rules: { no-cycle: on } } }
-    paused: { dir: paused, ruleset: { rules: { no-cycle: off } }, modules: { back: { dir: back, ruleset: { rules: { no-cycle: on } } } } }
+        kept: { dir: kept, ruleset: { rules: { file-cycle: on } } }
+    paused: { dir: paused, ruleset: { rules: { file-cycle: off } }, modules: { back: { dir: back, ruleset: { rules: { file-cycle: on } } } } }
 `,
       { 'legacy/a.ts': [], 'legacy/kept/a.ts': [], 'paused/back/a.ts': [] },
     );
     const rules = settings(config, model);
-    assert.equal(rules.atFile('legacy/a.ts', 'no-cycle').on, false);
-    assert.deepEqual(rules.atFile('legacy/kept/a.ts', 'no-cycle'), { on: true, options: { types: 'count' } });
+    assert.equal(rules.atFile('legacy/a.ts', 'file-cycle').on, false);
+    assert.deepEqual(rules.atFile('legacy/kept/a.ts', 'file-cycle'), { on: true, options: { types: 'count' } });
     assert.equal(rules.atFile('legacy/kept/a.ts', 'file-cohesion').on, false);
-    assert.deepEqual(rules.atFile('paused/back/a.ts', 'no-cycle'), { on: true, options: { types: 'count' } });
+    assert.deepEqual(rules.atFile('paused/back/a.ts', 'file-cycle'), { on: true, options: { types: 'count' } });
   });
 
   it('settles a module the same way as its files', () => {
     const { rules, module } = ruleTree();
     assert.equal(rules.atModule(module('mid/a'), 'module-cycle').on, true);
     assert.equal(rules.atModule(module('mid'), 'module-cycle').on, false);
-    assert.equal(rules.atModule(module('mid/plain'), 'no-cycle').on, true);
+    assert.equal(rules.atModule(module('mid/plain'), 'file-cycle').on, true);
   });
 
   it("lays the settings over the rule's defaults, and leaves a file outside the model with nothing on", () => {
     const { rules } = ruleTree();
-    assert.deepEqual(rules.atFile('top.ts', 'no-cycle', { types: 'ignore', w: 4 }), {
+    assert.deepEqual(rules.atFile('top.ts', 'file-cycle', { types: 'ignore', w: 4 }), {
       on: true,
       options: { types: 'count', w: 4, z: 3 },
     });
@@ -162,22 +162,22 @@ root:
       on: true,
       options: { maxLines: 300 },
     });
-    assert.equal(rules.atFile('elsewhere.ts', 'no-cycle').on, false);
+    assert.equal(rules.atFile('elsewhere.ts', 'file-cycle').on, false);
   });
 
   it("resolves every rule for each module, a rule that's off as false", () => {
     const { config, model, rules, module } = ruleTree();
     const resolved = rulesOf(config, model, [
-      { id: 'no-cycle', defaults: { types: 'ignore' } },
+      { id: 'file-cycle', defaults: { types: 'ignore' } },
       { id: 'module-cycle' },
     ]);
-    assert.deepEqual(resolved.defaults, { 'no-cycle': { types: 'ignore' }, 'module-cycle': {} });
-    assert.deepEqual(resolved.module(module('mid/a')), { 'no-cycle': false, 'module-cycle': {} });
+    assert.deepEqual(resolved.defaults, { 'file-cycle': { types: 'ignore' }, 'module-cycle': {} });
+    assert.deepEqual(resolved.module(module('mid/a')), { 'file-cycle': false, 'module-cycle': {} });
     assert.deepEqual(resolved.module(module('mid/a:loud')), {
-      'no-cycle': { types: 'count', z: 3, depth: 2 },
+      'file-cycle': { types: 'count', z: 3, depth: 2 },
       'module-cycle': false,
     });
-    assert.deepEqual(rules.atModule(module('mid/a:quiet'), 'no-cycle').on, false);
+    assert.deepEqual(rules.atModule(module('mid/a:quiet'), 'file-cycle').on, false);
   });
 
   it('silences the findings located where a rule is off', () => {
@@ -197,7 +197,7 @@ root:
     );
     assert.deepEqual(keys(findings), [
       'import-outside-reach:domain/order.ts->generated/api.ts',
-      'no-cycle:domain/order.ts+generated/api.ts',
+      'file-cycle:domain/order.ts+generated/api.ts',
       'module-cycle:domain+generated',
     ]);
   });
@@ -344,25 +344,25 @@ archetypes:
   it('reports each loop between files once, counting type-only imports and ignoring imports of the file itself', () => {
     assert.deepEqual(
       cycles()
-        .filter((finding) => finding.rule === 'no-cycle')
+        .filter((finding) => finding.rule === 'file-cycle')
         .map(({ key, value }) => [key, value]),
       [
-        ['no-cycle:domain/u.ts+main.ts', 2],
-        ['no-cycle:domain/x.ts+infra/y.ts', 2],
-        ['no-cycle:domain/m.ts+infra/w.ts', 2],
-        ['no-cycle:domain/t.ts+infra/z.ts', 2],
-        ['no-cycle:domain/p.ts+domain/q.ts+domain/r.ts', 3],
-        ['no-cycle:a/a.ts+b/b.ts', 2],
-        ['no-cycle:loop/p.ts+loop/q.ts+loop/r.ts+loop/s.ts+loop/x.ts', 6],
+        ['file-cycle:domain/u.ts+main.ts', 2],
+        ['file-cycle:domain/x.ts+infra/y.ts', 2],
+        ['file-cycle:domain/m.ts+infra/w.ts', 2],
+        ['file-cycle:domain/t.ts+infra/z.ts', 2],
+        ['file-cycle:domain/p.ts+domain/q.ts+domain/r.ts', 3],
+        ['file-cycle:a/a.ts+b/b.ts', 2],
+        ['file-cycle:loop/p.ts+loop/q.ts+loop/r.ts+loop/s.ts+loop/x.ts', 6],
       ],
     );
   });
 
   it('names every import on a file loop, and each is a site', () => {
-    const finding = cycles().find((candidate) => candidate.key === 'no-cycle:domain/m.ts+infra/w.ts');
+    const finding = cycles().find((candidate) => candidate.key === 'file-cycle:domain/m.ts+infra/w.ts');
     assert.deepEqual(finding, {
-      rule: 'no-cycle',
-      key: 'no-cycle:domain/m.ts+infra/w.ts',
+      rule: 'file-cycle',
+      key: 'file-cycle:domain/m.ts+infra/w.ts',
       file: 'domain/m.ts',
       line: 2,
       module: 'domain',
@@ -383,9 +383,9 @@ archetypes:
         ],
       },
     });
-    const three = cycles().find((candidate) => candidate.key.startsWith('no-cycle:domain/p.ts'))!;
+    const three = cycles().find((candidate) => candidate.key.startsWith('file-cycle:domain/p.ts'))!;
     assert.match(three.message, /^domain\/p.ts, domain\/q.ts and domain\/r.ts import each other/);
-    const large = cycles().find((candidate) => candidate.key.startsWith('no-cycle:loop/'))!;
+    const large = cycles().find((candidate) => candidate.key.startsWith('file-cycle:loop/'))!;
     assert.match(
       large.message,
       /^5 files import each other in a loop: loop\/p.ts:2 imports loop\/x.ts, .*, and 1 more\./,
@@ -446,16 +446,19 @@ archetypes:
     );
   });
 
-  it('leaves out the imports of a file where no-cycle is off, and the loop when all of them are', () => {
+  it('leaves out the imports of a file where file-cycle is off, and the loop when all of them are', () => {
     const app = (rules: string, a = '') => `
 root:
   ruleset: { rules: { ${rules} } }
   modules: { a: { dir: a, exposes: all${a} }, b: { dir: b } }
 `;
     const looping = { 'a/a.ts': ['b/b.ts'], 'b/b.ts': ['a/a.ts'] };
-    const [loop] = check(app('no-cycle: on', ', ruleset: { rules: { no-cycle: off } }'), looping);
-    assert.deepEqual([loop!.rule, loop!.file, loop!.value, loop!.parts], ['no-cycle', 'b/b.ts', 1, ['b/b.ts->a/a.ts']]);
-    assert.deepEqual(check(app('no-cycle: off'), looping), []);
+    const [loop] = check(app('file-cycle: on', ', ruleset: { rules: { file-cycle: off } }'), looping);
+    assert.deepEqual(
+      [loop!.rule, loop!.file, loop!.value, loop!.parts],
+      ['file-cycle', 'b/b.ts', 1, ['b/b.ts->a/a.ts']],
+    );
+    assert.deepEqual(check(app('file-cycle: off'), looping), []);
   });
 
   it('leaves out the imports of a module where the rule is off, and the loop when all of them are', () => {
@@ -478,8 +481,8 @@ root:
   });
 
   it("leaves type-only imports out where types is 'ignore'", () => {
-    const ignored = cycles('no-cycle: { types: ignore }, module-cycle: { types: ignore }');
-    assert.ok(!keys(ignored).includes('no-cycle:domain/t.ts+infra/z.ts'));
+    const ignored = cycles('file-cycle: { types: ignore }, module-cycle: { types: ignore }');
+    assert.ok(!keys(ignored).includes('file-cycle:domain/t.ts+infra/z.ts'));
     const loop = ignored.find((finding) => finding.key === 'module-cycle:(root):main+domain+infra')!;
     assert.equal(loop.value, 8);
   });
@@ -489,7 +492,7 @@ root:
     const { config, model, project: facts } = modelOf(app, imports);
     const rules = builtinRules.map((rule) => ({ ...rule, docs: `https://${rule.id}` }));
     const docs = checkModel(config, model, facts, rules);
-    assert.equal(docs.find((finding) => finding.rule === 'no-cycle')?.docs, 'https://no-cycle');
+    assert.equal(docs.find((finding) => finding.rule === 'file-cycle')?.docs, 'https://file-cycle');
     assert.equal(docs.find((finding) => finding.rule === 'module-cycle')?.docs, 'https://module-cycle');
     assert.ok(cycles().every((finding) => !('docs' in finding)));
   });
