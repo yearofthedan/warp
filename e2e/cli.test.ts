@@ -312,7 +312,7 @@ describe('a warp.yaml with archetypes', () => {
       [
         'unclaimed-file:src/loose.ts',
         'import-outside-reach:src/domain/order.test.ts->src/main.ts',
-        'unused-declaration:grant:root.test.provides->node:*',
+        'dead-config:grant:root.test.provides->node:*',
       ],
     );
   });

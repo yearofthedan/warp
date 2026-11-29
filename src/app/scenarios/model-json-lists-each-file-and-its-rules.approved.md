@@ -57,7 +57,7 @@ warp model --json
         "module-cycle": {
           "types": "count"
         },
-        "unused-declaration": {},
+        "dead-config": {},
         "unused-export": {},
         "function-cohesion": {
           "maxLines": 40
@@ -119,7 +119,7 @@ warp model --json
         "module-cycle": {
           "types": "count"
         },
-        "unused-declaration": {},
+        "dead-config": {},
         "unused-export": {},
         "function-cohesion": {
           "maxLines": 40
@@ -181,7 +181,7 @@ warp model --json
         "module-cycle": {
           "types": "count"
         },
-        "unused-declaration": {},
+        "dead-config": {},
         "unused-export": {},
         "function-cohesion": {
           "maxLines": 40

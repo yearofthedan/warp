@@ -42,10 +42,10 @@ warp check
 ```
 
 ```text stdout
-warp.yaml:11 [unused-declaration] card.requires names log, but nothing in src/cards/a, src/cards/a/b imports through it. Remove it, with its binding at each use.
+warp.yaml:11 [dead-config] card.requires names log, but nothing in src/cards/a, src/cards/a/b imports through it. Remove it, with its binding at each use.
 
 By rule and module:
-  unused-declaration  warp.yaml  1
+  dead-config  warp.yaml  1
 
 1 finding
 ```

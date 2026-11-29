@@ -4,7 +4,7 @@ import { emptyModules } from './empty.ts';
 import { unusedGrants } from './grants.ts';
 import { unusedSurfaces } from './surfaces.ts';
 
-export const unusedDeclaration: ProjectRule = {
+export const deadConfig: ProjectRule = {
   id,
   scope: 'project',
   parseOptions: noOptions,
