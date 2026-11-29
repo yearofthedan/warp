@@ -11,7 +11,7 @@ import { type Folders, type Model, resolveModel } from '../domain/model/resolve.
 
 const importRules = builtinRules.filter((rule) => rule.id !== 'unused-declaration' && rule.id !== 'unclaimed-file');
 const builtin = (id: string) => builtinRules.find((rule) => rule.id === id)!;
-const noDoubleExport = builtin('no-double-export');
+const surfaceOverlap = builtin('surface-overlap');
 const packageOutsideReach = builtin('package-outside-reach');
 
 const folders = (paths: readonly string[]): Folders => {
@@ -379,9 +379,9 @@ archetypes:
   });
 });
 
-describe('no-double-export', () => {
+describe('surface-overlap', () => {
   const check = (files: FileFacts[], docs = {}) =>
-    checkModel(config, model, { files }, documented(docs)).filter((finding) => finding.rule === 'no-double-export');
+    checkModel(config, model, { files }, documented(docs)).filter((finding) => finding.rule === 'surface-overlap');
   const reExport = (from: string, to: string, extra: Partial<ImportEdge> = {}) =>
     edge(from, to, { reExport: true, ...extra });
 
@@ -392,8 +392,8 @@ describe('no-double-export', () => {
     ];
     assert.deepEqual(check([facts('src/ui/a/a.page.ts', edges)]), [
       {
-        rule: 'no-double-export',
-        key: 'no-double-export:src/ui/a/a.page.ts->src/ui/a/a.dom.ts',
+        rule: 'surface-overlap',
+        key: 'surface-overlap:src/ui/a/a.page.ts->src/ui/a/a.dom.ts',
         file: 'src/ui/a/a.page.ts',
         line: 2,
         module: 'src/ui/a:page',
@@ -415,8 +415,8 @@ describe('no-double-export', () => {
         ]),
       ]).map((finding) => [finding.key, finding.value]),
       [
-        ['no-double-export:src/ui/shared.ts->src/ui/a/a.dom.ts', 2],
-        ['no-double-export:src/ui/a/a.page.ts->src/ui/a/a.dom.ts', 1],
+        ['surface-overlap:src/ui/shared.ts->src/ui/a/a.dom.ts', 2],
+        ['surface-overlap:src/ui/a/a.page.ts->src/ui/a/a.dom.ts', 1],
       ],
     );
   });
@@ -438,17 +438,17 @@ describe('no-double-export', () => {
             facts('src/ui/a/a.ts', [reExport('src/ui/a/a.ts', 'src/ui/a/a.dom.ts')]),
           ],
         },
-        [noDoubleExport],
+        [surfaceOverlap],
       ),
       [],
     );
     const outside = [facts('elsewhere.ts', [reExport('elsewhere.ts', 'src/ui/a/a.dom.ts')])];
-    assert.deepEqual(checkModel(config, model, { files: outside }, [noDoubleExport]), []);
+    assert.deepEqual(checkModel(config, model, { files: outside }, [surfaceOverlap]), []);
   });
 
   it('attaches docs when given', () => {
     const files = [facts('src/ui/a/a.page.ts', [reExport('src/ui/a/a.page.ts', 'src/ui/a/a.dom.ts')])];
-    assert.equal(check(files, { 'no-double-export': 'https://docs' })[0]?.docs, 'https://docs');
+    assert.equal(check(files, { 'surface-overlap': 'https://docs' })[0]?.docs, 'https://docs');
     assert.ok(!('docs' in check(files)[0]!));
   });
 });

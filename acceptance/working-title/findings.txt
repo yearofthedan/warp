@@ -66,7 +66,7 @@ module-dependencies:src/ui/project
 module-dependencies:src/ui/project/graph/card:dom
 module-dependencies:src/ui/project:dom
 no-cross-module-reexport:src/application/project.ts->src/ports/projects-folder.ts
-no-double-export:src/test-helpers/driver.ts->src/test-helpers/narrowing.ts
+surface-overlap:src/test-helpers/driver.ts->src/test-helpers/narrowing.ts
 unused-declaration:empty:root.shell
 unused-declaration:empty:root.styles
 unused-declaration:grant:component.requires->ports
