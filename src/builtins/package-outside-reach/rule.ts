@@ -8,9 +8,9 @@ import type { Model } from '../../domain/model/resolve.ts';
 import type { ExternalImport } from '../../domain/facts/facts.ts';
 import { type Finding, noOptions, type ProjectRule } from '../../domain/rules/rule.ts';
 
-const id = 'module-externals';
+const id = 'package-outside-reach';
 
-export const moduleExternals: ProjectRule = {
+export const packageOutsideReach: ProjectRule = {
   id,
   scope: 'project',
   parseOptions: noOptions,

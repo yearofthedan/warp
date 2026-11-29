@@ -9,10 +9,10 @@ import { loadConfigData } from './load.ts';
 
 import { type Folders, type Model, resolveModel } from '../domain/model/resolve.ts';
 
-const importRules = builtinRules.filter((rule) => rule.id !== 'unused-declaration' && rule.id !== 'unclassified');
+const importRules = builtinRules.filter((rule) => rule.id !== 'unused-declaration' && rule.id !== 'unclaimed-file');
 const builtin = (id: string) => builtinRules.find((rule) => rule.id === id)!;
-const noDoubleExport = builtin('no-double-export');
-const moduleExternals = builtin('module-externals');
+const surfaceOverlap = builtin('surface-overlap');
+const packageOutsideReach = builtin('package-outside-reach');
 
 const folders = (paths: readonly string[]): Folders => {
   const dirs = new Set(
@@ -147,7 +147,7 @@ const documented = (docs: Record<string, string>) =>
 describe('checkModel', () => {
   const check = (files: FileFacts[], docs = {}) => checkModel(config, model, { files }, documented(docs));
 
-  it('reports one dependency-direction finding per file pair outside reach, valued by the names imported', () => {
+  it('reports one import-outside-reach finding per file pair outside reach, valued by the names imported', () => {
     const findings = check([
       facts('src/ui/a/a.ts', [
         edge('src/ui/a/a.ts', 'src/ui/a/a.dom.ts', { names: ['render'], line: 3, typeOnly: true }),
@@ -157,8 +157,8 @@ describe('checkModel', () => {
     ]);
     assert.deepEqual(findings, [
       {
-        rule: 'dependency-direction',
-        key: 'dependency-direction:src/ui/a/a.ts->src/ui/a/a.dom.ts',
+        rule: 'import-outside-reach',
+        key: 'import-outside-reach:src/ui/a/a.ts->src/ui/a/a.dom.ts',
         file: 'src/ui/a/a.ts',
         line: 3,
         module: 'src/ui/a:logic',
@@ -243,7 +243,7 @@ describe('checkModel', () => {
     ]);
     assert.deepEqual(
       findings.map((finding) => finding.key),
-      ['dependency-direction:src/main.ts->src/ui/a/b/b.ts'],
+      ['import-outside-reach:src/main.ts->src/ui/a/b/b.ts'],
     );
   });
 
@@ -254,20 +254,22 @@ describe('checkModel', () => {
         facts('src/ui/a/a.ts', [edge('src/ui/a/a.ts', 'src/ui/a/a.ts'), edge('src/ui/a/a.ts', 'elsewhere.ts')]),
         facts('src/ui/a/b/b.ts', [edge('src/ui/a/b/b.ts', 'src/ui/a/b/b.ts', { via: 'src/ui/a/b/b.dom.ts' })]),
       ]).map((finding) => finding.key),
-      ['dependency-direction:src/ui/a/b/b.ts->src/ui/a/b/b.dom.ts'],
+      ['import-outside-reach:src/ui/a/b/b.ts->src/ui/a/b/b.dom.ts'],
     );
   });
 
   it("attaches each rule's docs when given, and leaves the key out otherwise", () => {
     const imports = [facts('src/ui/a/a.ts', [edge('src/ui/a/a.ts', 'src/ui/a/a.dom.ts')])];
-    assert.equal(check(imports, { 'dependency-direction': 'https://docs' })[0]?.docs, 'https://docs');
+    assert.equal(check(imports, { 'import-outside-reach': 'https://docs' })[0]?.docs, 'https://docs');
     assert.ok(!('docs' in check(imports)[0]!));
   });
 });
 
-describe('module-externals', () => {
+describe('package-outside-reach', () => {
   const check = (files: FileFacts[], docs = {}) =>
-    checkModel(config, model, { files }, documented(docs)).filter((finding) => finding.rule === 'module-externals');
+    checkModel(config, model, { files }, documented(docs)).filter(
+      (finding) => finding.rule === 'package-outside-reach',
+    );
   const keys = (files: FileFacts[]) => check(files).map((finding) => finding.key);
 
   it('passes a package a using in reach lists, by name or by specifier, and its subpaths', () => {
@@ -298,8 +300,8 @@ describe('module-externals', () => {
     ];
     assert.deepEqual(check([facts('src/ui/a/a.test.ts', [], [external('src/ui/a/a.test.ts', 'vitest'), ...edges])]), [
       {
-        rule: 'module-externals',
-        key: 'module-externals:src/ui/a/a.test.ts->react',
+        rule: 'package-outside-reach',
+        key: 'package-outside-reach:src/ui/a/a.test.ts->react',
         file: 'src/ui/a/a.test.ts',
         line: 2,
         module: 'src/ui/a:spec',
@@ -340,7 +342,7 @@ archetypes:
     const paths = ['leaf/a.ts'];
     const edges = [external('leaf/a.ts', 'vite-plus/test'), external('leaf/a.ts', 'vite-plus', { line: 2 })];
     const leafModel = resolveModel(data, folders(paths), paths);
-    const [finding] = checkModel(data, leafModel, { files: [facts('leaf/a.ts', [], edges)] }, [moduleExternals]);
+    const [finding] = checkModel(data, leafModel, { files: [facts('leaf/a.ts', [], edges)] }, [packageOutsideReach]);
     assert.deepEqual(finding?.details, {
       from: 'leaf:src',
       package: 'vite-plus',
@@ -360,7 +362,7 @@ archetypes:
         {
           files: [facts('src/ui/a/a.test.ts', [], [external('src/ui/a/a.test.ts', 'vitest')])],
         },
-        [moduleExternals],
+        [packageOutsideReach],
       ),
       [],
     );
@@ -372,14 +374,14 @@ archetypes:
       [],
     );
     const files = [facts('src/main.ts', [], [external('src/main.ts', 'react')])];
-    assert.equal(check(files, { 'module-externals': 'https://docs' })[0]?.docs, 'https://docs');
+    assert.equal(check(files, { 'package-outside-reach': 'https://docs' })[0]?.docs, 'https://docs');
     assert.ok(!('docs' in check(files)[0]!));
   });
 });
 
-describe('no-double-export', () => {
+describe('surface-overlap', () => {
   const check = (files: FileFacts[], docs = {}) =>
-    checkModel(config, model, { files }, documented(docs)).filter((finding) => finding.rule === 'no-double-export');
+    checkModel(config, model, { files }, documented(docs)).filter((finding) => finding.rule === 'surface-overlap');
   const reExport = (from: string, to: string, extra: Partial<ImportEdge> = {}) =>
     edge(from, to, { reExport: true, ...extra });
 
@@ -390,8 +392,8 @@ describe('no-double-export', () => {
     ];
     assert.deepEqual(check([facts('src/ui/a/a.page.ts', edges)]), [
       {
-        rule: 'no-double-export',
-        key: 'no-double-export:src/ui/a/a.page.ts->src/ui/a/a.dom.ts',
+        rule: 'surface-overlap',
+        key: 'surface-overlap:src/ui/a/a.page.ts->src/ui/a/a.dom.ts',
         file: 'src/ui/a/a.page.ts',
         line: 2,
         module: 'src/ui/a:page',
@@ -413,8 +415,8 @@ describe('no-double-export', () => {
         ]),
       ]).map((finding) => [finding.key, finding.value]),
       [
-        ['no-double-export:src/ui/shared.ts->src/ui/a/a.dom.ts', 2],
-        ['no-double-export:src/ui/a/a.page.ts->src/ui/a/a.dom.ts', 1],
+        ['surface-overlap:src/ui/shared.ts->src/ui/a/a.dom.ts', 2],
+        ['surface-overlap:src/ui/a/a.page.ts->src/ui/a/a.dom.ts', 1],
       ],
     );
   });
@@ -436,17 +438,17 @@ describe('no-double-export', () => {
             facts('src/ui/a/a.ts', [reExport('src/ui/a/a.ts', 'src/ui/a/a.dom.ts')]),
           ],
         },
-        [noDoubleExport],
+        [surfaceOverlap],
       ),
       [],
     );
     const outside = [facts('elsewhere.ts', [reExport('elsewhere.ts', 'src/ui/a/a.dom.ts')])];
-    assert.deepEqual(checkModel(config, model, { files: outside }, [noDoubleExport]), []);
+    assert.deepEqual(checkModel(config, model, { files: outside }, [surfaceOverlap]), []);
   });
 
   it('attaches docs when given', () => {
     const files = [facts('src/ui/a/a.page.ts', [reExport('src/ui/a/a.page.ts', 'src/ui/a/a.dom.ts')])];
-    assert.equal(check(files, { 'no-double-export': 'https://docs' })[0]?.docs, 'https://docs');
+    assert.equal(check(files, { 'surface-overlap': 'https://docs' })[0]?.docs, 'https://docs');
     assert.ok(!('docs' in check(files)[0]!));
   });
 });

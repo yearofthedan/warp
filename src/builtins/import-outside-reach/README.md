@@ -1,4 +1,4 @@
-# dependency-direction
+# import-outside-reach
 
 Report each import outside the importer's [reach](../../../docs/concepts.md#reach).
 
@@ -11,7 +11,7 @@ cheap to keep and expensive to recover, so it is checked on every import.
 ## Rule details
 
 `dependencies` are the only permission. A file may import the rest of its own module, and what its module's
-`dependencies` name. Every other import of a project file is a finding, one per pair of files, keyed `dependency-direction:src/api/orders.ts->src/db/orders.ts`. Its value is the number of
+`dependencies` name. Every other import of a project file is a finding, one per pair of files, keyed `import-outside-reach:src/api/orders.ts->src/db/orders.ts`. Its value is the number of
 names imported, so importing more across the same boundary is worse. Type-only imports count.
 
 [config.md](../../../docs/config.md#reach) says how an import is judged, barrels included. The message says why the
@@ -20,7 +20,7 @@ the importer. Then it gives the smallest change to the config that would load an
 `dependencies` to extend, or importing what the target's module exposes instead. When no change to `dependencies`,
 `test.provides`, `exposes` or `requires` allows it without a loop between modules, the message says so: the import or
 the structure is wrong. Package imports
-are [`module-externals`](../module-externals/README.md)'s.
+are [`package-outside-reach`](../package-outside-reach/README.md)'s.
 
 ## Example
 
@@ -51,8 +51,8 @@ import { save } from '../db/orders.ts'; // api's dependencies list only domain
 ```
 
 ```text
-src/api/orders.ts:2 [dependency-direction] src/api/orders.ts (root.api src/api) imports src/domain/pricing.ts (root.domain src/domain), which src/domain keeps private (it exposes { files: [order.ts] }). Import what src/domain exposes instead.
-src/api/orders.ts:3 [dependency-direction] src/api/orders.ts (root.api src/api) imports src/db/orders.ts (root.db src/db), which is outside api's reach. Add db to root.api.dependencies (warp.yaml:5), or move the code. (+1 more in reach)
+src/api/orders.ts:2 [import-outside-reach] src/api/orders.ts (root.api src/api) imports src/domain/pricing.ts (root.domain src/domain), which src/domain keeps private (it exposes { files: [order.ts] }). Import what src/domain exposes instead.
+src/api/orders.ts:3 [import-outside-reach] src/api/orders.ts (root.api src/api) imports src/db/orders.ts (root.db src/db), which is outside api's reach. Add db to root.api.dependencies (warp.yaml:5), or move the code. (+1 more in reach)
 ```
 
 Correct code:

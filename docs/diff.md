@@ -29,7 +29,7 @@ branch.
 Every finding has a **key** that identifies it across commits, and a **value** that measures it:
 
 ```text
-key    dependency-direction:src/utils/slug.ts->src/db/client.ts
+key    import-outside-reach:src/utils/slug.ts->src/db/client.ts
 value  1   (the number of names imported)
 ```
 

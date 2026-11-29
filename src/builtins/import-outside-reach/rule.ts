@@ -9,9 +9,9 @@ import type { Model, ModuleView } from '../../domain/model/resolve.ts';
 import type { ImportEdge } from '../../domain/facts/facts.ts';
 import { type Finding, noOptions, type ProjectRule } from '../../domain/rules/rule.ts';
 
-const id = 'dependency-direction';
+const id = 'import-outside-reach';
 
-export const dependencyDirection: ProjectRule = {
+export const importOutsideReach: ProjectRule = {
   id,
   scope: 'project',
   parseOptions: noOptions,

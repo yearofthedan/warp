@@ -641,12 +641,12 @@ root:
 rulesets:
   shared:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
-    rules: { dependency-direction: { strict: true }, file-cohesion: { maxLines: 0 }, unclassified: off }
+    rules: { import-outside-reach: { strict: true }, file-cohesion: { maxLines: 0 }, unclaimed-file: off }
 `,
         { builtins: warp },
       ),
       [
-        'rulesets.shared.rules.dependency-direction: unknown key strict',
+        'rulesets.shared.rules.import-outside-reach: unknown key strict',
         'rulesets.shared.rules.file-cohesion.maxLines: expected a whole number of at least 1',
         'root.ruleset.rules.no-cycle: unknown key depth, width',
         "root.src.ruleset.rules.module-cycle.types: expected 'count' or 'ignore'",

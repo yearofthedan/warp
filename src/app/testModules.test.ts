@@ -141,9 +141,9 @@ describe('test modules', () => {
     assert.deepEqual(
       findings.map((finding) => finding.key),
       [
-        'dependency-direction:src/a/a.ts->src/a/a.dsl.ts',
-        'dependency-direction:src/domain/order.ts->src/main.ts',
-        'dependency-direction:src/domain/order.test.ts->src/main.ts',
+        'import-outside-reach:src/a/a.ts->src/a/a.dsl.ts',
+        'import-outside-reach:src/domain/order.ts->src/main.ts',
+        'import-outside-reach:src/domain/order.test.ts->src/main.ts',
       ],
     );
     assert.equal(
