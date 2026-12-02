@@ -57,13 +57,17 @@ const byPlace = (a: Site, b: Site): number => a.file.localeCompare(b.file) || a.
 const finding = (model: Model, module: ModuleView, boundaries: Map<ModuleView, Site[]>, max: number): Finding => {
   const named = [...boundaries.keys()].map((boundary) => boundary.id).sort();
   const sites = [...boundaries.values()].map(([first]) => first!).toSorted(byPlace);
-  const owned = [...boundaries.values()].flat().filter((site) => model.moduleOf(site.file) === module);
-  const anchor = owned.toSorted(byPlace)[0] ?? sites[0]!;
+  const depth = (site: Site): number => {
+    let count = 0;
+    for (let at = model.moduleOf(site.file); at !== module; at = at!.parent) count += 1;
+    return count;
+  };
+  const [anchor] = [...boundaries.values()].flat().toSorted((a, b) => depth(a) - depth(b) || byPlace(a, b));
   return {
     rule: id,
     key: `${id}:${module.id}`,
-    file: anchor.file,
-    line: anchor.line,
+    file: anchor!.file,
+    line: anchor!.line,
     value: boundaries.size,
     limit: max,
     message:
