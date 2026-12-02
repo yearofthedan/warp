@@ -18,9 +18,8 @@ a time.
 | `warp diff main...feature` | where `feature` left `main` | `feature` |
 | `warp diff HEAD --since-last-run` | the working tree at the last run with the flag | the working tree |
 
-Both sides are checked with the working tree's config, so a delta comes from code changes alone. A change to the
-config that loosens a rule is reported on its own, under [Loosened settings](#loosened-settings). A base where the
-project's tsconfig doesn't exist yet has no findings.
+Both sides are checked with the working tree's config, so a delta comes from code changes alone, apart from
+[loosened settings](#loosened-settings). A base where the project's tsconfig doesn't exist yet has no findings.
 
 `diff HEAD` measures uncommitted changes, so each commit starts a new baseline. `diff main...` measures the whole
 branch.
@@ -47,6 +46,9 @@ finding in a renamed file or function is new.
 
 ## Loosened settings
 
+Both sides are checked with the working tree's config, so a change that loosens a rule hides its findings at the base
+too, and they would never show as new. `diff` shows the loosened setting together with the findings it hides.
+
 A rule setting is **loosened** when the config at the base had it stricter for a module: the rule was on and is now
 off, a number such as `max` or `maxLines` went up, or a list such as `ignore` gained an entry. Modules are matched by
 id. `diff` checks the head again with each loosened setting as it was at the base, and reports each finding that
@@ -58,10 +60,10 @@ loosened: src/app/handle.ts:12 [cognitive-complexity] Function grade in src/app/
 0 new findings, 0 worsened, 0 resolved, 1 loosened.
 ```
 
-A loosened setting that hides no finding is not reported. Loosening is a config change a project may make, so `--fail`
-ignores loosened findings: who approves one is the project's choice.
-The base's config is read from the base commit, so a base without one, or with one this warp can't load, reports
-none. [Agents and CI](agents-and-ci.md#loosened-settings-in-review) shows ways to have a person approve them.
+- A loosened setting that hides no finding is not reported.
+- Loosening is a config change a project may make, so a loosened finding doesn't count for `--fail`.
+- The base's config is read from the base commit. A base without one, or with one this warp can't load, reports
+  none.
 
 ## Since the last run
 
