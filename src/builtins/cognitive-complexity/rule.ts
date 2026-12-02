@@ -10,7 +10,6 @@ export const cognitiveComplexity: FileRule<typeof defaults> = {
   check: ({ file, options }) =>
     withOrdinals(file.functions).flatMap(([fn, name]) => {
       if (!fn.complexity || fn.complexity.total <= options.max) return [];
-      const top = [...fn.complexity.increments].sort((a, b) => b.amount - a.amount || a.line - b.line).slice(0, 3);
       return [
         {
           rule: 'cognitive-complexity',
@@ -21,7 +20,8 @@ export const cognitiveComplexity: FileRule<typeof defaults> = {
           limit: options.max,
           message:
             `Function ${fn.name} in ${file.path}:${fn.line} has cognitive complexity ${fn.complexity.total} (limit ${options.max}). ` +
-            `The largest increments: ${top.map((i) => `${i.reason} at line ${i.line} (+${i.amount})`).join(', ')}.`,
+            'Find the separate ideas it holds and give each a function named for what it decides. ' +
+            'Moving code out only to lower the score hides the problem.',
           details: { increments: fn.complexity.increments },
         },
       ];
