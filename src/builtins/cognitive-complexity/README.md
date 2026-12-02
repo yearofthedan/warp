@@ -16,7 +16,7 @@ SonarSource's cognitive complexity for each outermost function, with nested func
 - `else`, `else if`, labelled jumps, each run of mixed `&&`/`||`/`??`, and direct recursion (a call that resolves to
   the function itself, `this.method()` included) add 1.
 
-The finding's value is the total, and the message names the largest increments with their lines.
+The finding's value is the total, and its `details` list each increment with its reason and line.
 
 ## Example
 
@@ -40,16 +40,17 @@ export function grade(score: number, strict: boolean) {
 ```
 
 ```text
-src/grade.ts:1 [cognitive-complexity] Function grade in src/grade.ts:1 has cognitive complexity 10 (limit 4). The largest increments: if at line 4 (+3), for at line 3 (+2), if at line 2 (+1).
+src/grade.ts:1 [cognitive-complexity] Function grade in src/grade.ts:1 has cognitive complexity 10 (limit 4). Find the separate ideas it holds and give each a function named for what it decides. Moving code out only to lower the score hides the problem.
 ```
 
-Correct code, a total of 3 for `grade` and 1 for `top`:
+Correct code: the grade within the top band is an idea of its own, so it gets a name. A total of 3 for `grade` and 1
+for `topGrade`:
 
 ```ts fragment
-const top = (strict: boolean) => (strict ? 'A+' : 'A');
+const topGrade = (strict: boolean) => (strict ? 'A+' : 'A');
 
 export function grade(score: number, strict: boolean) {
-  if (score > 90) return top(strict);
+  if (score > 90) return topGrade(strict);
   if (score > 50 || strict) return 'B';
   return 'C';
 }
@@ -57,8 +58,10 @@ export function grade(score: number, strict: boolean) {
 
 ## How to fix
 
-Return early, move a nested block into a function of its own, or replace branches with a lookup. Start with the
-increments the message names.
+Find the separate ideas the function holds, such as a rule, a lookup, or one case's handling, and give each a function
+whose name says what it decides. Returning early and replacing branches with a lookup help once the ideas are apart.
+Moving a block out only to lower the score leaves the same idea split across two places, which is harder to follow,
+not easier.
 
 ## Options
 
