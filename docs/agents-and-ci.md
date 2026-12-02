@@ -108,17 +108,19 @@ Once `main` has no findings, `pnpm exec warp check --fail` blocks on any finding
 ## Loosened settings in review
 
 `check` judges the code with the config as it is now, so a raised `max` or a rule turned off hides its findings from
-code scanning. [`diff`](diff.md#loosened-settings) reports them as `loosened`. To have a person approve each one,
-run it on pull requests:
+code scanning. [`diff`](diff.md#loosened-settings) reports them as `loosened`, and leaves the project to decide who
+approves one. Two ways to have a person do so:
 
-```yaml
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      # ...
-      - run: pnpm exec warp diff origin/${{ github.base_ref }}... --fail
-```
+- List who approves config changes for `warp.yaml` in `CODEOWNERS`, and run `diff` on pull requests so the reviewer
+  sees what each change hides:
 
-and list who approves config changes for `warp.yaml` in `CODEOWNERS`. An edit hook can ask before going on: a line
-that starts with `loosened:` in `warp diff HEAD --since-last-run` is a setting the agent loosened.
+  ```yaml
+        - uses: actions/checkout@v4
+          with:
+            fetch-depth: 0
+        # ...
+        - run: pnpm exec warp diff origin/${{ github.base_ref }}...
+  ```
 
+- Have an edit hook ask before going on when a line of `warp diff HEAD --since-last-run` starts with `loosened:`, a
+  setting the agent loosened.

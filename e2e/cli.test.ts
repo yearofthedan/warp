@@ -286,12 +286,12 @@ describe('rulesets', () => {
     assert.deepEqual([delta.added, delta.worsened, delta.resolved], [[], [], []]);
   });
 
-  it('reports each finding a loosened setting hides, beside what the setting was at the base', () => {
+  it('reports each finding a loosened setting hides, beside what the setting was at the base, without failing', () => {
     const config = join(dir, 'warp.yaml');
     const base = commit('show', 'HEAD:warp.yaml');
     writeFileSync(config, base.replace('cognitive-complexity: { max: 4 }', 'cognitive-complexity: { max: 20 }'));
     const text = run('diff', 'HEAD', '--fail');
-    assert.equal(text.status, 1, `${text.stdout}${text.stderr}`);
+    assert.equal(text.status, 0, `${text.stdout}${text.stderr}`);
     assert.match(
       text.stdout,
       /^loosened: src\/app\/handle\.ts:12 \[cognitive-complexity\] .* \(cognitive-complexity max 4 → 20 at src\/app\)$/m,
