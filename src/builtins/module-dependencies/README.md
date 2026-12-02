@@ -65,7 +65,7 @@ import { cancel } from '../strings/strings.ts';
 ```
 
 ```text
-src/ui/card.ts:1 [module-dependencies] src/ui imports across 3 boundaries: src/domain, src/icons and src/strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module. A module meant to wire everything together, such as a composition root, turns module-dependencies off or raises its max.
+src/ui/card.ts:1 [module-dependencies] src/ui imports across 3 boundaries: src/domain, src/icons and src/strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module. If src/ui is where the app is wired together, turn module-dependencies off here. If one of these modules is shared on purpose, add it to module-dependencies's ignore.
 ```
 
 `app` imports four areas, but it is the composition root, so the rule is off there.
@@ -93,5 +93,4 @@ utilities every module uses, name them in `ignore` high in the tree.
 
 ## When not to use it
 
-For a composition root, which wires everything together: write `module-dependencies: off`, or a higher `max`, in its
-ruleset.
+For a composition root, which wires everything together: write `module-dependencies: off` in its ruleset.

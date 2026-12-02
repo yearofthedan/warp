@@ -44,18 +44,36 @@ takes the value it needs as a parameter, and `api` passes it in.
 | [`module-cycle`](../src/builtins/module-cycle/README.md), [`file-cycle`](../src/builtins/file-cycle/README.md) | Move what both sides need into a module or file they both use, or invert one import. | Turn `module-cycle` off on the module that holds modules meant to use each other. |
 | [`surface-overlap`](../src/builtins/surface-overlap/README.md) | Delete the barrel's re-export. | Expose only the barrel. |
 | [`cross-module-reexport`](../src/builtins/cross-module-reexport/README.md) | Have importers import the other module directly. | Move the other module inside the one that re-exports it. |
-| [`file-cohesion`](../src/builtins/file-cohesion/README.md), [`class-cohesion`](../src/builtins/class-cohesion/README.md), [`function-cohesion`](../src/builtins/function-cohesion/README.md) | Split along the groups the message names. | Raise `maxLines` for the module. |
-| [`cognitive-complexity`](../src/builtins/cognitive-complexity/README.md) | Return early, or extract the increments the message names. | Raise `max` for the module. |
+| [`file-cohesion`](../src/builtins/file-cohesion/README.md), [`class-cohesion`](../src/builtins/class-cohesion/README.md), [`function-cohesion`](../src/builtins/function-cohesion/README.md) | Split along the groups the message names. | Turn the rule off on a module whose files are lists by design. |
+| [`cognitive-complexity`](../src/builtins/cognitive-complexity/README.md) | Find the separate ideas in the function and give each a name. | Turn the rule off on a module of generated code. |
 | [`dead-config`](../src/builtins/dead-config/README.md) | Nothing: the config holds more than the code uses. | Remove the declaration. |
 
-## Turn a rule off where it doesn't apply
+## Make an exception as narrow as its true reason
 
-A rule that doesn't fit one place, such as generated code, is turned off there with a [ruleset](config.md#rulesets)
-on that module, and stays on everywhere else:
+An exception to a rule goes where its reason is true, and no wider: a wider one hides findings the reason doesn't
+cover. From narrowest to widest:
 
-```yaml fragment
-generated: { dir: src/generated, ruleset: off }
-```
+1. **Fix the code.** No exception at all, and the answer for most findings.
+2. **Ignore one shared module.** `strings` is imported by every UI component on purpose, so the components' rule
+   ignores `strings` alone, and still counts every other module:
+
+   ```yaml fragment
+   component:
+     ruleset: { rules: { module-dependencies: { ignore: [strings] } } }
+   ```
+
+3. **Turn a rule off for a role.** A composition root imports every area because wiring them is its job, so
+   `module-dependencies` is off on that module alone:
+
+   ```yaml fragment
+   main: { files: src/main.ts, ruleset: { rules: { module-dependencies: off } } }
+   ```
+
+   Rulesets bundle the settings for common roles: `warp:wiring` for a composition root, `warp:toolkit` for shared
+   helpers, `warp:test` for tests. [config.md](config.md#rulesets) lists what each turns off.
+
+4. **Change a threshold at the root.** A project that judges every module by a different `max` sets it once, at the
+   root, for all of them.
 
 ## Work through existing findings one at a time
 

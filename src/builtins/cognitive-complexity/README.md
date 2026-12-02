@@ -71,5 +71,4 @@ not easier.
 
 ## When not to use it
 
-For generated code, or parsers and state machines whose shape follows a grammar. Raise `max` for that module rather
-than turning the rule off.
+For generated code, or parsers and state machines whose shape follows a grammar. Turn the rule off for that module.

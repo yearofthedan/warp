@@ -108,7 +108,7 @@ describe('module-dependencies', () => {
         value: 2,
         limit: 1,
         message:
-          'shell imports across 2 boundaries: domain and strings. Its limit here is 1. Split it along what each part depends on, or reach some of them through one module. A module meant to wire everything together, such as a composition root, turns module-dependencies off or raises its max.',
+          "shell imports across 2 boundaries: domain and strings. Its limit here is 1. Split it along what each part depends on, or reach some of them through one module. If shell is where the app is wired together, turn module-dependencies off here. If one of these modules is shared on purpose, add it to module-dependencies's ignore.",
         sites: [
           {
             file: 'shell/main.ts',
@@ -143,7 +143,7 @@ describe('module-dependencies', () => {
         value: 3,
         limit: 2,
         message:
-          'ui imports across 3 boundaries: domain, icons and strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module. A module meant to wire everything together, such as a composition root, turns module-dependencies off or raises its max.',
+          "ui imports across 3 boundaries: domain, icons and strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module. If ui is where the app is wired together, turn module-dependencies off here. If one of these modules is shared on purpose, add it to module-dependencies's ignore.",
         sites: [
           {
             file: 'ui/card/card.ts',
@@ -186,7 +186,7 @@ describe('module-dependencies', () => {
         value: 4,
         limit: 2,
         message:
-          'ui/card imports across 4 boundaries: domain, icons, strings and ui/theme. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module. A module meant to wire everything together, such as a composition root, turns module-dependencies off or raises its max.',
+          "ui/card imports across 4 boundaries: domain, icons, strings and ui/theme. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module. If ui/card is where the app is wired together, turn module-dependencies off here. If one of these modules is shared on purpose, add it to module-dependencies's ignore.",
         sites: [
           {
             file: 'ui/card/card.ts',

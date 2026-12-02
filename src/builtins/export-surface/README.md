@@ -32,8 +32,6 @@ stays inside `domain`.
   declares it.
 - A namespace import counts each member used through it, by the file that declares it: `orders.total()` counts
   `total`. A use in a type position isn't seen through a namespace.
-- [`warp:toolkit`](../../../docs/config.md#rulesets) turns the rule off on a module meant to be shared, where
-  offering many small helpers is the point.
 
 The finding sits on the file with the most of those names. Its value is the number of names, and its `details` give
 the module, the value and type counts, and the names by file.
@@ -78,4 +76,5 @@ Split the module along the groups of names its callers use together, or put a sm
 
 ## When not to use it
 
-For a module meant to be shared, such as strings or helpers. Put `ruleset: [warp:toolkit]` on it.
+For a module meant to be shared, such as strings or helpers, where offering many small names is the point. Turn the
+rule off on that module.
