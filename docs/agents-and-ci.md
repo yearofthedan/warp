@@ -104,3 +104,21 @@ Code scanning keeps the findings on `main` as alerts, and shows a pull request t
 `partialFingerprints` holds the finding's key, so code scanning tracks a finding across commits the same way `diff`
 does. To block a merge on new findings, add a code scanning rule to the branch's ruleset in the repository settings.
 Once `main` has no findings, `pnpm exec warp check --fail` blocks on any finding without code scanning.
+
+## Loosened settings in review
+
+`check` judges the code with the config as it is now, so a raised `max` or a rule turned off hides its findings from
+code scanning. [`diff`](diff.md#loosened-settings) reports them as `loosened`. To have a person approve each one,
+run it on pull requests:
+
+```yaml
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # ...
+      - run: pnpm exec warp diff origin/${{ github.base_ref }}... --fail
+```
+
+and list who approves config changes for `warp.yaml` in `CODEOWNERS`. An edit hook can ask before going on: a line
+that starts with `loosened:` in `warp diff HEAD --since-last-run` is a setting the agent loosened.
+

@@ -20,7 +20,7 @@ warp --help                # the usage, with every flag
 | --- | --- |
 | `--config <file>` | Config path. The project root is its directory. Default: the nearest `warp.yaml`, in the current directory or a directory above it. |
 | `--reporter <name>` | Output format, default `text`. |
-| `--fail` | Exit 1 when there are findings (`check`) or new or worse ones (`diff`). |
+| `--fail` | Exit 1 when there are findings (`check`), or new, worse or [loosened](diff.md#loosened-settings) ones (`diff`). |
 | `--since-last-run` | With `diff` and no head, compare the working tree with its findings at the last run with this flag. See [diff.md](diff.md#since-the-last-run). |
 | `--rules` | With `model`, list the rule settings each module changes. |
 | `--json` | With `model`, print the model as JSON, with every module's resolved rule settings. |

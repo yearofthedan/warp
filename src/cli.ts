@@ -10,7 +10,7 @@ import { factsStore } from './adapters/git/factsStore.ts';
 import { failures } from './app/failures.ts';
 import { diffProject, parseRange } from './app/diff.ts';
 import { warp } from './builtins/index.ts';
-import { findConfig, yamlConfig } from './adapters/config/loadConfig.ts';
+import { findConfig, parseConfig, yamlConfig } from './adapters/config/loadConfig.ts';
 import { toolDigest } from './adapters/git/toolDigest.ts';
 import { gitDirCache } from './adapters/git/cache.ts';
 import { gitRepository, projectPathOf } from './adapters/git/repository.ts';
@@ -29,7 +29,8 @@ const usage = `usage:
   warp model [--config <file>] [--rules] [--json]
 
 check   reports every finding in the working tree.
-diff    reports findings that are new or worse at <head> than at <base>. Without <head>, compares the working tree.
+diff    reports findings that are new or worse at <head> than at <base>, and those a loosened rule setting hides.
+        Without <head>, compares the working tree.
         <base>...<head> compares from where <head> left <base>, as git does.
         With --since-last-run, compares the working tree with the last such run, or with <base> if there is none.
 model   prints the modules the config finds, and which module each file is in.
@@ -37,12 +38,12 @@ model   prints the modules the config finds, and which module each file is in.
 --config          path to the config file (default: warp.yaml)
 --reporter        ${[...reporters.keys()].join(', ')} (default: text)
 --since-last-run  with diff, compare with the last diff run that had this flag
---fail            exit 1 when there are findings (check) or new or worse findings (diff)
+--fail            exit 1 when there are findings (check), or new, worse or loosened findings (diff)
 --rules           with model, list each module's rule settings that differ from the defaults
 --json            print the model as JSON, with every module's resolved rule settings`;
 
 type Options = { config?: string; reporter: string; fail: boolean; 'since-last-run': boolean };
-type Produce = (root: string, project: ProjectCheck, digest: string) => Report;
+type Produce = (root: string, project: ProjectCheck, resolved: Resolved) => Report;
 
 interface Resolved {
   root: string;
@@ -50,6 +51,7 @@ interface Resolved {
   rules: Rule[];
   lines: ConfigLines;
   digest: string;
+  compile(raw: unknown): ConfigData;
 }
 
 let toolHash: string | undefined;
@@ -83,9 +85,9 @@ const main = async (argv: string[]): Promise<number> => {
   if (command === 'check' && args.length === 0)
     return run(values, (root, project) => ({ mode: 'check', findings: project.check(root) }));
   if (command === 'diff' && args.length === 1)
-    return run(values, (root, project, digest) => ({
+    return run(values, (root, project, resolved) => ({
       mode: 'diff',
-      delta: delta(args[0], root, project, digest, values['since-last-run']),
+      delta: delta(args[0], root, project, resolved, values['since-last-run']),
     }));
   if (command === 'model' && args.length === 0) return printModel(values);
   return help(2);
@@ -122,7 +124,7 @@ const run = async (options: Options, produce: Produce): Promise<number> => {
   try {
     const resolved = await resolveConfig(options);
     if (!anyRuleOn(resolved.config)) console.error(nothingOn(resolved.config.file));
-    const report = placed(resolved, () => produce(resolved.root, checkOf(resolved), resolved.digest));
+    const report = placed(resolved, () => produce(resolved.root, checkOf(resolved), resolved));
     const output = reporter.render(report, { toolVersion: version(), projectPath: projectPathOf(resolved.root) });
     if (output) console.log(output);
     if (reporter.renderFailure) lastFailure().forget();
@@ -173,11 +175,30 @@ const printModel = async (options: ModelOptions): Promise<number> => {
   }
 };
 
-const delta = (range: string, root: string, project: ProjectCheck, configDigest: string, sinceLastRun: boolean) =>
+const delta = (range: string, root: string, project: ProjectCheck, resolved: Resolved, sinceLastRun: boolean) =>
   diffProject(
-    { range: parseRange(range), root, project, configDigest, toolDigest: tool(), sinceLastRun },
+    {
+      range: parseRange(range),
+      root,
+      project,
+      configDigest: resolved.digest,
+      toolDigest: tool(),
+      sinceLastRun,
+      baseConfig: baseConfigOf(resolved),
+    },
     { repository: gitRepository(root), cache: gitDirCache(root) },
   );
+
+const baseConfigOf = ({ config, compile }: Resolved) => ({
+  file: config.file,
+  parse: (text: string) => {
+    try {
+      return compile(parseConfig(text, config.file).raw);
+    } catch {
+      return undefined;
+    }
+  },
+});
 
 const version = (): string => JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 

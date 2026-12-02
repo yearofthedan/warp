@@ -17,7 +17,10 @@ const finding: Finding = {
 const documented: Finding = { ...finding, docs: 'https://example.test/cognitive-complexity.md' };
 const context = { toolVersion: '1.2.3', projectPath: 'app' };
 const render = (id: string, report: Report) => reporters.get(id)?.render(report, context) ?? '';
-const diff = (added: Finding[]): Report => ({ mode: 'diff', delta: { added, worsened: [], resolved: [] } });
+const diff = (added: Finding[]): Report => ({
+  mode: 'diff',
+  delta: { added, worsened: [], resolved: [], loosened: [] },
+});
 
 describe('reporters', () => {
   it('text prints each finding and a count', () => {
@@ -27,6 +30,28 @@ describe('reporters', () => {
     );
     assert.equal(render('text', { mode: 'check', findings: [] }), 'No findings.');
     assert.equal(render('text', diff([])), '0 new findings, 0 worsened, 0 resolved.');
+  });
+
+  it('text prints a loosened finding with the change that hides it, and counts it', () => {
+    const hidden = { ...finding, loosened: { rule: finding.rule, module: 'src', change: 'max 15 → 30' } };
+    const report: Report = {
+      mode: 'diff',
+      delta: { added: [finding], worsened: [{ ...finding, was: 18 }], resolved: [], loosened: [hidden] },
+    };
+    assert.equal(
+      render('text', report),
+      [
+        'new: src/a.ts:3 [cognitive-complexity] Too complex.',
+        'worse (was 18): src/a.ts:3 [cognitive-complexity] Too complex.',
+        'loosened: src/a.ts:3 [cognitive-complexity] Too complex. (cognitive-complexity max 15 → 30 at src)',
+        '',
+        '1 new finding, 1 worsened, 0 resolved, 1 loosened.',
+      ].join('\n'),
+    );
+    assert.match(
+      JSON.parse(render('omp', { ...report, delta: { ...report.delta, added: [], worsened: [] } })).additionalContext,
+      /loosened: src\/a.ts:3/,
+    );
   });
 
   it('text counts findings by rule and module, most first, then by name', () => {

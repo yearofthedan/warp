@@ -10,8 +10,8 @@ export const checkModel = (
   model: Model,
   project: Project,
   rules: readonly Rule[] = [],
+  settled: Settings = settings(config, model),
 ): Finding[] => {
-  const settled = settings(config, model);
   const judged = verdicts(config, model);
   const found = rules.flatMap((rule) => {
     const findings = run(rule, { project, config, model, verdicts: judged }, settled);

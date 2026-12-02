@@ -38,6 +38,24 @@ describe('changedLines', () => {
   });
 });
 
+describe('fileAt', () => {
+  it('reads a project file as a commit had it, and nothing for a file the commit lacks', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'warp-repository-'));
+    const project = join(repo, 'app');
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+    mkdirSync(project);
+    writeFileSync(join(project, 'warp.yaml'), 'root: {}\n');
+    git('init', '--quiet');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'base');
+    writeFileSync(join(project, 'warp.yaml'), 'root: { modules: {} }\n');
+    const repository = gitRepository(project);
+    const head = repository.commit('HEAD');
+    assert.equal(repository.fileAt(head, 'warp.yaml'), 'root: {}');
+    assert.equal(repository.fileAt(head, 'missing.yaml'), undefined);
+  });
+});
+
 describe('checkout', () => {
   it("writes the commit's files to a temporary folder, without a worktree or git hooks", () => {
     const repo = mkdtempSync(join(tmpdir(), 'warp-repository-'));

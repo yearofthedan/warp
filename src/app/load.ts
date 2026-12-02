@@ -35,6 +35,7 @@ export const loadConfigData = (raw: unknown, { builtins, file, plugins = {} }: L
 export interface LoadedConfig extends LoadedConfigData {
   lines: ConfigLines;
   digest: string;
+  compile(raw: unknown): ConfigData;
 }
 
 export const loadConfig = async (
@@ -43,7 +44,8 @@ export const loadConfig = async (
 ): Promise<LoadedConfig> => {
   const { raw, plugins, lines, digest } = await source.read();
   try {
-    return { ...loadConfigData(raw, { ...options, plugins, file: source.file }), lines, digest };
+    const load = (from: unknown) => loadConfigData(from, { ...options, plugins, file: source.file });
+    return { ...load(raw), lines, digest, compile: (from) => load(from).config };
   } catch (error) {
     if (error instanceof ConfigError) throw new ConfigError(placeProblems(lines, source.file, error.message));
     throw error;
