@@ -246,7 +246,7 @@ describe('module-dependencies', () => {
     );
   });
 
-  it('sits at the first crossing import in a file the module owns, else at the first one inside it', () => {
+  it('sits at the first crossing import in a file the module owns, else in its shallowest submodule', () => {
     const anchors = (files: FileFacts[]) =>
       run('', files)
         .filter(({ key }) => key === 'module-dependencies:ui')
@@ -256,5 +256,36 @@ describe('module-dependencies', () => {
       file.path === 'ui/page.ts' ? facts('ui/page.ts', [use('ui/card/card.ts', ['card'])]) : file,
     );
     assert.deepEqual(anchors(pageInside), ['ui/card/card.ts:2']);
+  });
+
+  it('prefers a shallow submodule to a deeper one that comes first by path', () => {
+    const config = loadConfigData(
+      parse(`
+root:
+  ruleset: { rules: { module-dependencies: { max: 1 } } }
+  modules:
+    domain: { dir: domain, exposes: all }
+    icons: { dir: icons, exposes: all }
+    ui:
+      dir: ui
+      dependencies: [domain, icons]
+      modules:
+        a: { dir: a, modules: { deep: { dir: deep } } }
+        z: { dir: z }
+`),
+      { builtins: { rules: [moduleDependencies] } },
+    ).config;
+    const files = [
+      facts('domain/order.ts'),
+      facts('icons/icons.ts'),
+      facts('ui/a/deep/deep.ts', [use('icons/icons.ts', ['icon'], 1)]),
+      facts('ui/z/z.ts', [use('domain/order.ts', ['Order'], 4)]),
+    ];
+    const paths = files.map((file) => file.path);
+    const found = checkModel(config, resolveModel(config, folders(paths), paths), { files }, [moduleDependencies]);
+    assert.deepEqual(
+      found.filter(({ key }) => key === 'module-dependencies:ui').map(({ file, line }) => `${file}:${line}`),
+      ['ui/z/z.ts:4'],
+    );
   });
 });
