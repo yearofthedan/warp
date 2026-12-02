@@ -65,5 +65,5 @@ Move each group the message names into a file of its own, or connect the groups 
 
 ## When not to use it
 
-For files that are lists by design, such as a set of independent helpers or a file of constants. Raise `maxLines` for
-that module, or turn the rule off there.
+For files that are lists by design, such as a set of independent helpers or a file of constants. Turn the rule off
+for that module.
