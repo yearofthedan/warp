@@ -11,11 +11,11 @@ import { functionCohesion } from './function-cohesion/rule.ts';
 import { moduleDependencies } from './module-dependencies/rule.ts';
 import { moduleSize } from './module-size/rule.ts';
 import { moduleCycle } from './module-cycle/rule.ts';
+import { packageGlob } from './package-glob/rule.ts';
 import { packageOutsideReach } from './package-outside-reach/rule.ts';
 import { crossModuleReexport } from './cross-module-reexport/rule.ts';
 import { fileCycle } from './file-cycle/rule.ts';
 import { surfaceOverlap } from './surface-overlap/rule.ts';
-import { packageSpread } from './package-spread/rule.ts';
 import { unclaimedFile } from './unclaimed-file/rule.ts';
 import { unresolvedImport } from './unresolved-import/rule.ts';
 import { deadConfig } from './dead-config/rule.ts';
@@ -27,6 +27,7 @@ const ruleClasses = {
     unresolvedImport,
     importOutsideReach,
     packageOutsideReach,
+    packageGlob,
     surfaceOverlap,
     crossModuleReexport,
     fileCycle,
@@ -35,7 +36,7 @@ const ruleClasses = {
     unusedExport,
   ],
   cohesion: [functionCohesion, cognitiveComplexity, classCohesion, fileCohesion, moduleSize],
-  coupling: [exportConsumers, exportSpread, exportSurface, moduleDependencies, packageSpread],
+  coupling: [exportConsumers, exportSpread, exportSurface, moduleDependencies],
 };
 
 export const builtinRules: readonly Rule[] = Object.values(ruleClasses).flat();

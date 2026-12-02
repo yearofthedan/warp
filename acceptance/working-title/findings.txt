@@ -78,4 +78,6 @@ module-dependencies:(root):app
 module-dependencies:src/ui/project
 module-dependencies:src/ui/project/graph/card:dom
 module-dependencies:src/ui/project:dom
+package-glob:root.lint.dependencies->npm:*
+package-glob:root.tooling.dependencies->npm:*
 surface-overlap:src/test-helpers/driver.ts->src/test-helpers/narrowing.ts

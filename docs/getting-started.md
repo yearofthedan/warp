@@ -111,10 +111,15 @@ pnpm exec warp check
 ```
 
 ```text
-No findings.
+warp.yaml:6 [package-glob] root.api.dependencies names npm:*, which grants any npm package. Name the ones its files import instead: npm:vitest, npm:zod.
+
+By rule and module:
+  package-glob  warp.yaml  1
+
+1 finding
 ```
 
-On a real codebase, findings remain once nothing is `unclaimed-file`. Each one says the config and the code disagree,
+Step 7 settles this one. On a real codebase, more findings remain once nothing is `unclaimed-file`. Each one says the config and the code disagree,
 and you choose which is wrong: change the config if the design allows what the code does, or fix the code if it
 doesn't. If `src/utils/slug.ts` imported `db` today, either add `db` to the dependencies of `utils`, or move the query
 out of `slug.ts`. [Fixing findings](fixing-findings.md) helps with the choice.
@@ -149,8 +154,9 @@ new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils sr
 
 ## 7. Tighten one module's dependencies at a time
 
-Each narrower `dependencies` makes the config stricter. Replacing `'npm:*'` with `npm:zod` limits `api` to the
-package it uses, so a new package becomes a decision. `warp check` then reports the test's import of vitest:
+Each narrower `dependencies` makes the config stricter. Replacing `'npm:*'` with the packages `package-glob` listed
+limits `api` to what it uses, so a new package becomes a decision. Only the test imports vitest, so name `npm:zod`
+alone. `warp check` then reports the test's import of vitest:
 
 ```text
 src/api/orders.test.ts:1 [package-outside-reach] src/api/orders.test.ts (root.api src/api) imports vitest, a package outside api's reach. Add npm:vitest to root.api.dependencies (warp.yaml:6), or move the code. (+1 more in reach)
