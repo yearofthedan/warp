@@ -28,7 +28,6 @@ archetypes:
         description: 'What warp knows, with no I/O: the model, its config language, fixes, facts and the rules API'
         dir: domain
         exposes: [errors, model, language, fixes, facts, rules]
-        ruleset: { rules: { export-surface: { max: 60 } } }
         modules:
           errors:
             description: 'ConfigError, which every layer raises or reports when a config is wrong'

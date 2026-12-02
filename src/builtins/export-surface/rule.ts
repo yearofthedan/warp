@@ -55,7 +55,7 @@ const surface = (
 ): Name[] => {
   const names = new Map<string, Name>();
   for (const { from, file, name, value } of uses) {
-    if (!within(moduleOf(file), module) || within(moduleOf(from), module)) continue;
+    if (moduleOf(file) !== module || within(moduleOf(from), module)) continue;
     const key = `${file}#${name}`;
     const known = names.get(key);
     names.set(key, { file, name, value: value || (known?.value ?? false) });
