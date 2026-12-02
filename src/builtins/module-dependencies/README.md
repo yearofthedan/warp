@@ -35,7 +35,8 @@ src/
   icons or strings.
 
 The finding sits at the first crossing import, by path, in a file the module owns, so a parent's finding is on
-its own code rather than a child's. A module that owns no such file has it at its first crossing import. Its value is the number of boundaries, its `parts` name them, and its
+its own code rather than a child's. A module that owns no such file has it in the
+shallowest submodule that has one. Its value is the number of boundaries, its `parts` name them, and its
 `details` give the files behind each.
 
 ## Example
