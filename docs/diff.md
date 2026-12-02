@@ -18,8 +18,9 @@ a time.
 | `warp diff main...feature` | where `feature` left `main` | `feature` |
 | `warp diff HEAD --since-last-run` | the working tree at the last run with the flag | the working tree |
 
-Both sides are checked with the working tree's config, so a delta comes from code changes alone. A base
-where the project's tsconfig doesn't exist yet has no findings.
+Both sides are checked with the working tree's config, so a delta comes from code changes alone. A change to the
+config that loosens a rule is reported on its own, under [Loosened settings](#loosened-settings). A base where the
+project's tsconfig doesn't exist yet has no findings.
 
 `diff HEAD` measures uncommitted changes, so each commit starts a new baseline. `diff main...` measures the whole
 branch.
@@ -44,6 +45,23 @@ Function findings are keyed by the function's name. A callback is named after it
 such as `<callback to it("saves an order")>`, and functions that still share a name get `#2`, `#3` in order. A
 finding in a renamed file or function is new.
 
+## Loosened settings
+
+A rule setting is **loosened** when the config at the base had it stricter for a module: the rule was on and is now
+off, a number such as `max` or `maxLines` went up, or a list such as `ignore` gained an entry. Modules are matched by
+id. `diff` checks the head again with each loosened setting as it was at the base, and reports each finding that
+check adds as `loosened`, with the change that hides it:
+
+```text
+loosened: src/app/handle.ts:12 [cognitive-complexity] Function grade in src/app/handle.ts:12 has cognitive complexity 10 (limit 4). ... (cognitive-complexity max 4 → 20 at src/app)
+
+0 new findings, 0 worsened, 0 resolved, 1 loosened.
+```
+
+A loosened setting that hides no finding is not reported. With `--fail`, a loosened finding exits 1 like a new one.
+The base's config is read from the base commit, so a base without one, or with one this warp can't load, reports
+none. [Agents and CI](agents-and-ci.md#loosened-settings-in-review) shows ways to have a person approve them.
+
 ## Since the last run
 
 `warp diff HEAD --since-last-run` compares the working tree with its findings at the previous run with the flag.
@@ -53,6 +71,7 @@ A hook that runs it after every edit reports each new or worse finding once, aft
   `HEAD` here.
 - A change made between two runs, by anyone, is reported at the second run, so an agent may see a finding its own
   edit did not cause.
+- A loosened finding is reported once, at the first run that sees it.
 - The last run is kept for each working tree and config.
 
 ## Cache

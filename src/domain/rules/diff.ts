@@ -4,6 +4,7 @@ export interface Delta {
   added: Finding[];
   worsened: (Finding & { was: number })[];
   resolved: Finding[];
+  loosened: Finding[];
 }
 
 const partKey = (rule: string, part: string) => `${rule}\0${part}`;
@@ -26,16 +27,21 @@ export const diff = (base: Finding[], head: Finding[]): Delta => {
       if (finding.value > was.value) worsened.push({ ...finding, was: was.value });
     }
   }
-  return { added, worsened, resolved: base.filter((finding) => !matched.has(finding)) };
+  return { added, worsened, resolved: base.filter((finding) => !matched.has(finding)), loosened: [] };
 };
 
 export const anchorAtChange = (delta: Delta, changed: () => (site: Site) => boolean): Delta => {
-  const actionable = [...delta.added, ...delta.worsened];
+  const actionable = [...delta.added, ...delta.worsened, ...delta.loosened];
   if (!actionable.some((finding) => finding.sites)) return delta;
   const isChanged = changed();
   const anchor = <F extends Finding>(finding: F): F => {
     const site = finding.sites?.find(isChanged);
     return site ? { ...finding, file: site.file, line: site.line } : finding;
   };
-  return { added: delta.added.map(anchor), worsened: delta.worsened.map(anchor), resolved: delta.resolved };
+  return {
+    added: delta.added.map(anchor),
+    worsened: delta.worsened.map(anchor),
+    resolved: delta.resolved,
+    loosened: delta.loosened.map(anchor),
+  };
 };
