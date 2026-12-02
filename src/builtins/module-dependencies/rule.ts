@@ -24,7 +24,7 @@ export const moduleDependencies: ProjectRule<LimitOptions> = {
       const { on, options } = atModule(module);
       if (!on) return [];
       const boundaries = crossings(model, module, imports, ignored(model, options.ignore));
-      return boundaries.size > options.max ? [finding(module, boundaries, options.max)] : [];
+      return boundaries.size > options.max ? [finding(model, module, boundaries, options.max)] : [];
     });
   },
 };
@@ -52,16 +52,18 @@ const productionImports = (model: Model, files: readonly FileFacts[]): Import[] 
     );
 };
 
-const finding = (module: ModuleView, boundaries: Map<ModuleView, Site[]>, max: number): Finding => {
+const byPlace = (a: Site, b: Site): number => a.file.localeCompare(b.file) || a.line - b.line;
+
+const finding = (model: Model, module: ModuleView, boundaries: Map<ModuleView, Site[]>, max: number): Finding => {
   const named = [...boundaries.keys()].map((boundary) => boundary.id).sort();
-  const sites = [...boundaries.values()]
-    .map(([first]) => first!)
-    .toSorted((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  const sites = [...boundaries.values()].map(([first]) => first!).toSorted(byPlace);
+  const owned = [...boundaries.values()].flat().filter((site) => model.moduleOf(site.file) === module);
+  const anchor = owned.toSorted(byPlace)[0] ?? sites[0]!;
   return {
     rule: id,
     key: `${id}:${module.id}`,
-    file: sites[0]!.file,
-    line: sites[0]!.line,
+    file: anchor.file,
+    line: anchor.line,
     value: boundaries.size,
     limit: max,
     message:
