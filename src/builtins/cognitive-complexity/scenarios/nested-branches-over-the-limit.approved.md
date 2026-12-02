@@ -30,7 +30,7 @@ warp check
 ```
 
 ```text stdout
-src/grade.ts:1 [cognitive-complexity] Function grade in src/grade.ts:1 has cognitive complexity 10 (limit 4). The largest increments: if at line 4 (+3), for at line 3 (+2), if at line 2 (+1).
+src/grade.ts:1 [cognitive-complexity] Function grade in src/grade.ts:1 has cognitive complexity 10 (limit 4). Find the separate ideas it holds and give each a function named for what it decides. Moving code out only to lower the score hides the problem.
 
 By rule and module:
   cognitive-complexity  src  1
