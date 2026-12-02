@@ -91,10 +91,10 @@ const project = [
   facts('e2e.test.ts', [use('ui/page.ts', ['page']), use('domain/order.ts', ['cancel'])]),
 ];
 
-const run = (ui = '') => {
+const run = (ui = '', files = project) => {
   const config = loadConfigData(parse(yaml(ui)), { builtins: { rules: [moduleDependencies] } }).config;
-  const paths = project.map((file) => file.path);
-  return checkModel(config, resolveModel(config, folders(paths), paths), { files: project }, [moduleDependencies]);
+  const paths = files.map((file) => file.path);
+  return checkModel(config, resolveModel(config, folders(paths), paths), { files }, [moduleDependencies]);
 };
 
 describe('module-dependencies', () => {
@@ -138,8 +138,8 @@ describe('module-dependencies', () => {
       {
         rule: 'module-dependencies',
         key: 'module-dependencies:ui',
-        file: 'ui/card/card.ts',
-        line: 2,
+        file: 'ui/page.ts',
+        line: 1,
         value: 3,
         limit: 2,
         message:
@@ -176,7 +176,7 @@ describe('module-dependencies', () => {
             },
           ],
         },
-        module: 'ui/card',
+        module: 'ui',
       },
       {
         rule: 'module-dependencies',
@@ -244,5 +244,17 @@ describe('module-dependencies', () => {
       run('\n      ruleset: { rules: { module-dependencies: off } }').map(({ key }) => key),
       ['module-dependencies:shell'],
     );
+  });
+
+  it('sits at the first crossing import in a file the module owns, else at the first one inside it', () => {
+    const anchors = (files: FileFacts[]) =>
+      run('', files)
+        .filter(({ key }) => key === 'module-dependencies:ui')
+        .map(({ file, line }) => `${file}:${line}`);
+    assert.deepEqual(anchors(project), ['ui/page.ts:1']);
+    const pageInside = project.map((file) =>
+      file.path === 'ui/page.ts' ? facts('ui/page.ts', [use('ui/card/card.ts', ['card'])]) : file,
+    );
+    assert.deepEqual(anchors(pageInside), ['ui/card/card.ts:2']);
   });
 });
