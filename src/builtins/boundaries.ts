@@ -39,26 +39,14 @@ export interface LimitOptions {
   ignore: string[];
 }
 
-interface IgnoreEntries {
-  valid: (entry: string) => boolean;
-  expected: string;
-}
-
-const moduleNames: IgnoreEntries = { valid: () => true, expected: 'a list of module names' };
-
-export const packages: IgnoreEntries = {
-  valid: (entry) => ['npm:', 'node:', 'virtual:'].some((prefix) => entry.startsWith(prefix)),
-  expected: "a list of packages, as dependencies names them: [npm:zod, 'node:*']",
-};
-
 export const limitOptions =
-  (defaults: LimitOptions, entries = moduleNames) =>
+  (defaults: LimitOptions) =>
   (raw: Record<string, unknown>, at: string): Partial<LimitOptions> => {
     const { ignore, ...rest } = raw;
     const max = wholeNumberOptions({ max: defaults.max })(rest, at);
     if (ignore === undefined) return max;
-    if (!Array.isArray(ignore) || ignore.some((entry) => typeof entry !== 'string' || !entries.valid(entry)))
-      throw new ConfigError(`${at}.ignore: expected ${entries.expected}`);
+    if (!Array.isArray(ignore) || ignore.some((entry) => typeof entry !== 'string'))
+      throw new ConfigError(`${at}.ignore: expected a list of module names`);
     return { ...max, ignore: ignore as string[] };
   };
 

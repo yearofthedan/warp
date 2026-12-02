@@ -10,7 +10,7 @@ root:
     tooling:
       description: The scripts behind ./do and the tool configs
       files: ['*.ts', 'scripts/*.ts']
-      dependencies: ['node:*', npm:vite-plus, npm:typescript]
+      dependencies: ['node:child_process', 'node:fs', 'node:url', npm:vite-plus, npm:typescript]
       exposes: all
       test: { modules: { tests: { files: ['*.test.ts', 'scripts/*.test.ts'] } } }
   test:
@@ -80,7 +80,6 @@ archetypes:
         description: 'What app reaches through its ports, and the formats findings are printed in'
         dir: adapters
         exposes: [analysis, config, git, reporters]
-        ruleset: { rules: { package-spread: off } }
         modules:
           analysis:
             description: Reading TypeScript into facts, and the project folders
@@ -90,12 +89,13 @@ archetypes:
               program:
                 description: Running the checker over a project, with its facts cache
                 files: [typescript.ts, freshFacts.ts]
-                dependencies: [source, imports, declarations, app, 'node:*', npm:typescript]
+                dependencies:
+                  [source, imports, declarations, app, 'node:crypto', 'node:fs', 'node:path', npm:typescript]
                 exposes: all
               folders:
                 description: The project's folders on disk
                 files: folders.ts
-                dependencies: [domain, 'node:*']
+                dependencies: [domain, 'node:fs', 'node:path']
                 exposes: all
               source:
                 description: One file as the checker sees it, and the program it is read from
@@ -105,7 +105,7 @@ archetypes:
               imports:
                 description: A file's imports of project files and packages
                 dir: imports
-                dependencies: [source, domain, 'node:*', npm:typescript]
+                dependencies: [source, domain, 'node:module', 'node:path', npm:typescript]
                 exposes: all
               declarations:
                 description: "A file's declarations: members, functions, classes and the chains that use them"
@@ -116,13 +116,14 @@ archetypes:
           config:
             description: Reading a warp.yaml file and loading its plugins
             dir: config
-            dependencies: [app, domain, 'node:*', npm:yaml]
+            dependencies: [app, domain, 'node:crypto', 'node:fs', 'node:module', 'node:path', 'node:url', npm:yaml]
             exposes: all
             test: { modules: { tests: { files: '*.test.ts' } } }
           git:
             description: 'Git: the caches under .git, keyed by the digest of warp itself, and the files at a commit'
             dir: git
-            dependencies: [app, 'node:*']
+            dependencies:
+              [app, 'node:child_process', 'node:crypto', 'node:fs', 'node:module', 'node:os', 'node:path', 'node:url']
             exposes: all
             test: { modules: { tests: { files: '*.test.ts' } } }
           reporters:
@@ -134,7 +135,7 @@ archetypes:
       cli:
         description: The CLI, which wires adapters, reporters and the built-in rules together
         files: cli.ts
-        dependencies: [adapters, app, domain, builtins, 'node:*']
+        dependencies: [adapters, app, domain, builtins, 'node:fs', 'node:path', 'node:util']
     test:
       modules:
         tests: { files: '*.test.ts', dependencies: [adapters, app, builtins, domain] }
