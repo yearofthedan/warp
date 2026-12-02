@@ -49,6 +49,7 @@ warp model --json
         "unresolved-import": {},
         "import-outside-reach": {},
         "package-outside-reach": {},
+        "package-glob": {},
         "surface-overlap": {},
         "cross-module-reexport": {},
         "file-cycle": {
@@ -86,10 +87,6 @@ warp model --json
         },
         "module-dependencies": {
           "max": 4,
-          "ignore": []
-        },
-        "package-spread": {
-          "max": 2,
           "ignore": []
         }
       }
@@ -111,6 +108,7 @@ warp model --json
         "unresolved-import": {},
         "import-outside-reach": {},
         "package-outside-reach": {},
+        "package-glob": {},
         "surface-overlap": {},
         "cross-module-reexport": {},
         "file-cycle": {
@@ -148,10 +146,6 @@ warp model --json
         },
         "module-dependencies": {
           "max": 4,
-          "ignore": []
-        },
-        "package-spread": {
-          "max": 2,
           "ignore": []
         }
       }
@@ -173,6 +167,7 @@ warp model --json
         "unresolved-import": {},
         "import-outside-reach": {},
         "package-outside-reach": {},
+        "package-glob": {},
         "surface-overlap": {},
         "cross-module-reexport": {},
         "file-cycle": {
@@ -210,10 +205,6 @@ warp model --json
         },
         "module-dependencies": {
           "max": 4,
-          "ignore": []
-        },
-        "package-spread": {
-          "max": 2,
           "ignore": []
         }
       }
