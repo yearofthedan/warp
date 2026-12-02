@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vite-plus/test';
 import { shownChars, shownFindings } from './agent.ts';
 import { reporters } from './index.ts';
-import type { Report } from './reporter.ts';
+import { actionable, failing, type Report } from './reporter.ts';
 import type { Finding } from '../../domain/rules/rule.ts';
 
 const finding: Finding = {
@@ -52,6 +52,9 @@ describe('reporters', () => {
       JSON.parse(render('omp', { ...report, delta: { ...report.delta, added: [], worsened: [] } })).additionalContext,
       /loosened: src\/a.ts:3/,
     );
+    assert.deepEqual(failing(report).length, 2);
+    assert.deepEqual(actionable(report).length, 3);
+    assert.deepEqual(failing({ mode: 'check', findings: [finding] }), [finding]);
   });
 
   it('text counts findings by rule and module, most first, then by name', () => {

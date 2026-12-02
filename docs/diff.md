@@ -58,7 +58,8 @@ loosened: src/app/handle.ts:12 [cognitive-complexity] Function grade in src/app/
 0 new findings, 0 worsened, 0 resolved, 1 loosened.
 ```
 
-A loosened setting that hides no finding is not reported. With `--fail`, a loosened finding exits 1 like a new one.
+A loosened setting that hides no finding is not reported. Loosening is a config change a project may make, so `--fail`
+ignores loosened findings: who approves one is the project's choice.
 The base's config is read from the base commit, so a base without one, or with one this warp can't load, reports
 none. [Agents and CI](agents-and-ci.md#loosened-settings-in-review) shows ways to have a person approve them.
 

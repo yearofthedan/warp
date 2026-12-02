@@ -18,10 +18,11 @@ export interface Reporter {
 export const unavailable = (problem: string): string =>
   `Warp architecture feedback is unavailable, so edits are not checked: ${problem}`;
 
+export const failing = (report: Report): Finding[] =>
+  report.mode === 'check' ? report.findings : [...report.delta.added, ...report.delta.worsened];
+
 export const actionable = (report: Report): Finding[] =>
-  report.mode === 'check'
-    ? report.findings
-    : [...report.delta.added, ...report.delta.worsened, ...report.delta.loosened];
+  report.mode === 'check' ? report.findings : [...failing(report), ...report.delta.loosened];
 
 export const ruleDocs = (findings: Finding[]): [string, string][] => [
   ...new Map(findings.flatMap((finding): [string, string][] => (finding.docs ? [[finding.rule, finding.docs]] : []))),

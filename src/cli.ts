@@ -21,7 +21,7 @@ import { ConfigError } from './domain/errors/configError.ts';
 import type { Rule } from './domain/rules/rule.ts';
 import { reporters } from './adapters/reporters/index.ts';
 import { modelJson, modelText } from './adapters/reporters/model.ts';
-import { actionable, type Report } from './adapters/reporters/reporter.ts';
+import { failing, type Report } from './adapters/reporters/reporter.ts';
 
 const usage = `usage:
   warp check [--config <file>] [--reporter <name>] [--fail]
@@ -38,7 +38,7 @@ model   prints the modules the config finds, and which module each file is in.
 --config          path to the config file (default: warp.yaml)
 --reporter        ${[...reporters.keys()].join(', ')} (default: text)
 --since-last-run  with diff, compare with the last diff run that had this flag
---fail            exit 1 when there are findings (check), or new, worse or loosened findings (diff)
+--fail            exit 1 when there are findings (check) or new or worse findings (diff)
 --rules           with model, list each module's rule settings that differ from the defaults
 --json            print the model as JSON, with every module's resolved rule settings`;
 
@@ -128,7 +128,7 @@ const run = async (options: Options, produce: Produce): Promise<number> => {
     const output = reporter.render(report, { toolVersion: version(), projectPath: projectPathOf(resolved.root) });
     if (output) console.log(output);
     if (reporter.renderFailure) lastFailure().forget();
-    return options.fail && actionable(report).length > 0 ? 1 : 0;
+    return options.fail && failing(report).length > 0 ? 1 : 0;
   } catch (error) {
     const code = failed(error, reporter.failureExitCode);
     const problem = describe(error);
