@@ -71,6 +71,7 @@ root:
 `;
 
 const project = [
+  facts('domain/kernel.ts'),
   facts('domain/model/order.ts'),
   facts('domain/model/price.ts'),
   facts('domain/model/order.test.ts'),
@@ -78,12 +79,15 @@ const project = [
     use('domain/model/order.ts', ['Order', 'cancel']),
     use('domain/model/price.ts', ['Price', 'round'], true),
     use('domain/model/price.ts', ['Currency'], false, true),
+    use('domain/kernel.ts', ['shared']),
   ]),
   facts('app/main.ts', [
     use('domain/model/order.ts', ['cancel', '*']),
     use('domain/model/order.ts', ['Order'], true),
     use('domain/model/price.ts', ['Rate'], true),
     use('domain/rules/rule.ts', ['run']),
+    use('domain/kernel.ts', ['load', 'save']),
+    use('domain/kernel.ts', ['Id'], true),
     use('domain/model/order.test.ts', ['fixture']),
   ]),
   facts('e2e.test.ts', [use('domain/model/order.ts', ['refund'])]),
@@ -99,28 +103,24 @@ const run = (model = '', files = project) => {
 };
 
 describe('export-surface', () => {
-  it('counts the names, values and types, that modules outside each module import from it, parents included', () => {
+  it('counts the names, values and types, that modules outside each module import from the files it owns', () => {
     assert.deepEqual(run(), [
       {
         rule: 'export-surface',
         key: 'export-surface:domain',
-        file: 'domain/model/order.ts',
+        file: 'domain/kernel.ts',
         line: 1,
-        module: 'domain/model',
-        value: 4,
+        module: 'domain',
+        value: 3,
         limit: 2,
         message:
-          'domain offers 4 names that other modules use (2 values, 2 types). Its limit here is 2. ' +
+          'domain offers 3 names that other modules use (2 values, 1 type). Its limit here is 2. ' +
           'Split it, or give it a smaller front.',
         details: {
           module: 'domain',
           values: 2,
-          types: 2,
-          files: [
-            { file: 'domain/model/order.ts', names: ['cancel', 'Order'] },
-            { file: 'domain/model/price.ts', names: ['Rate'] },
-            { file: 'domain/rules/rule.ts', names: ['run'] },
-          ],
+          types: 1,
+          files: [{ file: 'domain/kernel.ts', names: ['Id', 'load', 'save'] }],
         },
       },
       {
@@ -182,13 +182,9 @@ describe('export-surface', () => {
       [
         {
           module: 'domain',
-          values: 3,
-          types: 2,
-          files: [
-            { file: order, names: ['cancel', 'Order'] },
-            { file: price, names: ['convert', 'Rate'] },
-            { file: 'domain/rules/rule.ts', names: ['run'] },
-          ],
+          values: 2,
+          types: 1,
+          files: [{ file: 'domain/kernel.ts', names: ['Id', 'load', 'save'] }],
         },
         {
           module: 'domain/model',
