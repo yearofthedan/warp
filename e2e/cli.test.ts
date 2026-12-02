@@ -285,6 +285,32 @@ describe('rulesets', () => {
     const delta = JSON.parse(run('diff', 'HEAD', '--reporter', 'json').stdout);
     assert.deepEqual([delta.added, delta.worsened, delta.resolved], [[], [], []]);
   });
+
+  it('reports each finding a loosened setting hides, beside what the setting was at the base', () => {
+    const config = join(dir, 'warp.yaml');
+    const base = commit('show', 'HEAD:warp.yaml');
+    writeFileSync(config, base.replace('cognitive-complexity: { max: 4 }', 'cognitive-complexity: { max: 20 }'));
+    const text = run('diff', 'HEAD', '--fail');
+    assert.equal(text.status, 1, `${text.stdout}${text.stderr}`);
+    assert.match(
+      text.stdout,
+      /^loosened: src\/app\/handle\.ts:12 \[cognitive-complexity\] .* \(cognitive-complexity max 4 → 20 at src\/app\)$/m,
+    );
+    assert.match(text.stdout, /0 new findings, 0 worsened, 0 resolved, 1 loosened\.$/m);
+    writeFileSync(
+      config,
+      base.replace(
+        'app: { dir: src/app, dependencies: [domain], exposes: all }',
+        'app: { dir: src/app, dependencies: [domain], exposes: all, ruleset: { rules: { cognitive-complexity: off } } }',
+      ),
+    );
+    const off = JSON.parse(run('diff', 'HEAD', '--reporter', 'json').stdout);
+    assert.deepEqual(
+      off.loosened.map((finding: { rule: string; loosened: unknown }) => [finding.rule, finding.loosened]),
+      [['cognitive-complexity', { rule: 'cognitive-complexity', module: 'src/app', change: 'off' }]],
+    );
+    writeFileSync(config, base);
+  });
 });
 
 describe('a warp.yaml with archetypes', () => {

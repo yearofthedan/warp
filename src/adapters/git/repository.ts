@@ -15,6 +15,13 @@ export const gitRepository = (projectRoot: string): Repository => {
     commit: (ref) => git('rev-parse', '--verify', `${ref}^{commit}`),
     mergeBase: (a, b) => git('merge-base', a, b),
     changedLines: (base, head) => changedLines(git, base, head),
+    fileAt(commit, path) {
+      try {
+        return git('show', `${commit}:${[projectPath, path].filter(Boolean).join('/')}`);
+      } catch {
+        return undefined;
+      }
+    },
     checkout(commit, requiredFile) {
       const scratch = mkdtempSync(join(tmpdir(), 'warp-'));
       const dir = join(scratch, 'tree');

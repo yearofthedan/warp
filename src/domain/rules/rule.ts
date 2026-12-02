@@ -9,6 +9,12 @@ export interface Site {
   line: number;
 }
 
+export interface Loosening {
+  rule: string;
+  module: string;
+  change: string;
+}
+
 export interface Finding {
   rule: string;
   key: string;
@@ -22,6 +28,7 @@ export interface Finding {
   sites?: Site[];
   parts?: string[];
   details?: unknown;
+  loosened?: Loosening;
 }
 
 export interface FileContext<Options> {

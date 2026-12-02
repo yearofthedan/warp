@@ -58,7 +58,7 @@ A scenario checks all of warp's output, so a new or changed message fails until 
 <file>...` runs the named files and writes what warp printed into them; a new scenario is written up to its `sh` block
 and approved. A case the output cannot show, such as a cache or a git history, stays a test in `e2e/`.
 
-Stryker mutates the unit-tested core: the model, its rules, the reporters and `src/app/diff.ts`, which run on
+Stryker mutates the unit-tested core: the model, its rules, the reporters, `src/app/diff.ts` and `src/app/loosening.ts`, which run on
 in-memory facts. Analysis, config loading, git and the CLI read the disk and spawn processes, too slow to run once
 per mutant, so the integration and e2e tiers cover them. `stryker.vitest.config.ts` runs the unit tier alone.
 `./do coverage` reports how much of `src/` the warp processes spawned by the e2e tier and the scenarios run. It runs

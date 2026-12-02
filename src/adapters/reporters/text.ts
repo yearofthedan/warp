@@ -41,10 +41,15 @@ export const diffText = (delta: Delta): string => {
 export const diffLines = (delta: Delta): string[] => [
   ...delta.added.map((finding) => `new: ${line(finding)}`),
   ...delta.worsened.map((finding) => `worse (was ${finding.was}): ${line(finding)}`),
+  ...delta.loosened.map(
+    (finding) =>
+      `loosened: ${line(finding)} (${finding.rule} ${finding.loosened!.change} at ${finding.loosened!.module})`,
+  ),
 ];
 
 export const diffSummary = (delta: Delta): string =>
-  `${count(delta.added.length, 'new finding')}, ${delta.worsened.length} worsened, ${delta.resolved.length} resolved.`;
+  `${count(delta.added.length, 'new finding')}, ${delta.worsened.length} worsened, ${delta.resolved.length} resolved` +
+  (delta.loosened.length > 0 ? `, ${delta.loosened.length} loosened.` : '.');
 
 export const line = (finding: Finding): string =>
   escaped(`${finding.file}:${finding.line} [${finding.rule}] ${finding.message}`);

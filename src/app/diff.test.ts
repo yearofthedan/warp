@@ -42,12 +42,14 @@ describe('diffProject on the working tree', () => {
       commit: (ref) => (ref === 'HEAD' ? `sha-${head}` : `sha-${ref}`),
       mergeBase: () => 'sha-merge-base',
       changedLines: () => [],
+      fileAt: () => undefined,
       checkout: () => ({ projectRoot: '/checkout', dispose: () => {} }),
     };
     let tree: Finding[] = [];
     const project: ProjectCheck = {
       config: {},
       requiredFile: 'tsconfig.json',
+      loosened: () => [],
       check: (root) => (root === '/checkout' ? atCommit : tree),
     };
     const run = (findings: Finding[], root = '/work', toolDigest = 'tool', sinceLastRun = true) => {
@@ -101,7 +103,7 @@ describe('diffProject on the working tree', () => {
   });
 
   it('refuses a range with a head, since only the working tree has a last run', () => {
-    const project: ProjectCheck = { config: {}, requiredFile: 'tsconfig.json', check: () => [] };
+    const project: ProjectCheck = { config: {}, requiredFile: 'tsconfig.json', check: () => [], loosened: () => [] };
     const request = {
       range: parseRange('HEAD~1..HEAD'),
       root: '/work',
@@ -138,12 +140,14 @@ describe('diffProject anchoring', () => {
           { file: 'domain/probe.ts', from: 1, to: 1 },
         ];
       },
+      fileAt: () => undefined,
       checkout: (commit) => ({ projectRoot: commit, dispose: () => {} }),
     };
     const cache: FindingsCache = { get: () => undefined, set: () => {}, prune: () => {} };
     const project: ProjectCheck = {
       config: {},
       requiredFile: 'tsconfig.json',
+      loosened: () => [],
       check: (root) => (root === '/work' || root === 'sha-feature' ? [loop('infra/db.ts')] : []),
     };
     const delta = diffProject(
@@ -157,5 +161,83 @@ describe('diffProject anchoring', () => {
     assert.deepEqual(anchored('HEAD'), { at: ['domain/probe.ts:1'], asked: [['HEAD', undefined]] });
     assert.deepEqual(anchored('main...'), { at: ['domain/probe.ts:1'], asked: [['base-of-main-HEAD', undefined]] });
     assert.deepEqual(anchored('main..feature'), { at: ['domain/probe.ts:1'], asked: [['main', 'feature']] });
+  });
+});
+
+describe('diffProject loosened settings', () => {
+  const setup = () => {
+    const entries = new Map<string, Finding[]>();
+    const cache: FindingsCache = {
+      get: (key) => entries.get(key),
+      set: (key, value) => void entries.set(key, value),
+      prune: (keep) => {
+        for (const key of entries.keys()) if (!keep(key)) entries.delete(key);
+      },
+    };
+    const asked: string[] = [];
+    const repository: Repository = {
+      projectPath: () => 'app',
+      commit: (ref) => `sha-${ref}`,
+      mergeBase: (a, b) => `base-of-${a}-${b}`,
+      changedLines: () => [],
+      fileAt: (commit, path) => {
+        asked.push(`${commit}:${path}`);
+        return commit === 'sha-gone' ? undefined : `config at ${commit}`;
+      },
+      checkout: (commit) => ({ projectRoot: `/checkout/${commit}`, dispose: () => {} }),
+    };
+    const hidden: Record<string, Finding[]> = {};
+    const project: ProjectCheck = {
+      config: {},
+      requiredFile: 'tsconfig.json',
+      check: () => [],
+      loosened: (root, base) => hidden[`${root} ${(base as unknown as { from: string }).from}`] ?? [],
+    };
+    const baseConfig = {
+      file: 'warp.yaml',
+      parse: (text: string) =>
+        (text.endsWith('sha-broken') ? undefined : { from: text.slice('config at '.length) }) as never,
+    };
+    const run = (range: string, sinceLastRun = false, withBase = true) =>
+      diffProject(
+        {
+          range: parseRange(range),
+          root: '/work',
+          project,
+          toolDigest: 'tool',
+          sinceLastRun,
+          ...(withBase ? { baseConfig } : {}),
+        },
+        { repository, cache },
+      ).loosened;
+    return { run, hidden, asked };
+  };
+
+  it("checks the head against the base's config, read at the base the range names", () => {
+    const { run, hidden, asked } = setup();
+    hidden['/work sha-HEAD'] = [finding('hidden')];
+    hidden['/checkout/sha-feature sha-base-of-main-feature'] = [finding('on the branch')];
+    assert.deepEqual(keys(run('HEAD')), ['hidden']);
+    assert.deepEqual(keys(run('main...feature')), ['on the branch']);
+    assert.deepEqual(asked, ['sha-HEAD:warp.yaml', 'sha-base-of-main-feature:warp.yaml']);
+  });
+
+  it('reports none without a base config, or when it is missing or does not load', () => {
+    const { run, hidden } = setup();
+    hidden['/work sha-gone'] = [finding('hidden')];
+    hidden['/work sha-broken'] = [finding('hidden')];
+    hidden['/work sha-HEAD'] = [finding('hidden')];
+    assert.deepEqual(run('gone'), []);
+    assert.deepEqual(run('broken'), []);
+    assert.deepEqual(run('HEAD', false, false), []);
+  });
+
+  it('reports each once since the last run', () => {
+    const { run, hidden } = setup();
+    hidden['/work sha-HEAD'] = [finding('first')];
+    assert.deepEqual(keys(run('HEAD', true)), ['first']);
+    hidden['/work sha-HEAD'] = [finding('first'), finding('second')];
+    assert.deepEqual(keys(run('HEAD', true)), ['second']);
+    assert.deepEqual(keys(run('HEAD', true, false)), []);
   });
 });

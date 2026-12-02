@@ -13,6 +13,7 @@ export interface Repository {
   commit(ref: string): string;
   mergeBase(a: string, b: string): string;
   changedLines(base: string, head?: string): ChangedLines[];
+  fileAt(commit: string, path: string): string | undefined;
   checkout(commit: string, requiredFile: string): { projectRoot?: string; dispose(): void };
 }
 

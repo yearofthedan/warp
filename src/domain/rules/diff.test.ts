@@ -78,6 +78,7 @@ describe('anchorAtChange', () => {
         ],
         worsened: [{ ...loop, key: 'worse', was: 1 }],
         resolved: [loop],
+        loosened: [{ ...loop, key: 'hidden' }],
       },
       () =>
         ({ file }) =>
@@ -93,6 +94,7 @@ describe('anchorAtChange', () => {
       [['worse', 'domain/order.ts', 1, 1]],
     );
     assert.deepEqual(delta.resolved.map(at), [['module-cycle:domain+infra', 'infra/db.ts', 9]]);
+    assert.deepEqual(delta.loosened.map(at), [['hidden', 'domain/order.ts', 1]]);
   });
 
   it('asks for the changed files only when a finding to act on has sites', () => {
@@ -102,7 +104,7 @@ describe('anchorAtChange', () => {
       return () => false;
     };
     const plain = { ...loop, sites: undefined };
-    const delta = { added: [plain], worsened: [], resolved: [loop] };
+    const delta = { added: [plain], worsened: [], resolved: [loop], loosened: [] };
     assert.equal(anchorAtChange(delta, touched), delta);
     assert.deepEqual(asked, []);
   });
