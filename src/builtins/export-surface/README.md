@@ -11,23 +11,25 @@ in use.
 
 ## Rule details
 
-For each module, the rule counts the distinct names that files outside it import from files inside it. Values and
-types count alike, and the message shows the split.
+For each module, the rule counts the distinct names that files outside it import from the files it owns. Values and
+types count alike, and the message shows the split. A name declared in a submodule counts for that submodule alone.
 
 ```text
 src/domain/
+├── clock.ts          exports now
 ├── model/order.ts    exports Order, cancel, Price
 └── rules/rule.ts     imports Order, cancel, Price; exports run
-src/app/main.ts       imports Order, cancel, run
+src/app/main.ts       imports now, Order, cancel, run
 ```
 
-`src/domain/model` counts 3 names: `Order`, `cancel` and `Price`, whoever imports them. `src/domain` counts the
-names `app` imports from it, `Order`, `cancel` and `run`, also 3. What `rules` takes from `model` stays inside
-`domain`.
+`src/domain/model` counts 3 names: `Order`, `cancel` and `Price`, whoever imports them. `src/domain/rules` counts
+`run`. `src/domain` counts `now`, the one name `app` imports from a file `domain` owns. What `rules` takes from `model`
+stays inside `domain`.
 
-- Every module is judged at its own boundary, parents included, against the limit in its own ruleset. A layer's
-  count says the layer is wide, a different fix from one wide module inside it.
-- Production files count. Tests and re-exports don't.
+- Every module is judged on its own files, against the limit in its own ruleset. A layer is narrowed by splitting the
+  submodule that is wide, so the submodule's names are its finding, not the layer's.
+- Production files count. Tests and re-exports don't: a name imported through a barrel counts at the file that
+  declares it.
 - A namespace import counts each member used through it, by the file that declares it: `orders.total()` counts
   `total`. A use in a type position isn't seen through a namespace.
 - [`warp:toolkit`](../../../docs/config.md#rulesets) turns the rule off on a module meant to be shared, where
@@ -66,8 +68,7 @@ import { settle } from '../orders/order.ts';
 
 ## How to fix
 
-Split the module along the groups of names its callers use together, or put a smaller front on it. For a layer,
-split it into modules each caller needs less of.
+Split the module along the groups of names its callers use together, or put a smaller front on it.
 
 ## Options
 
