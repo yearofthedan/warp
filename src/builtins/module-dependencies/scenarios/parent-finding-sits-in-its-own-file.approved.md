@@ -48,7 +48,7 @@ warp check
 ```
 
 ```text stdout
-src/ui/page.ts:2 [module-dependencies] src/ui imports across 3 boundaries: src/domain, src/icons and src/strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module. A module meant to wire everything together, such as a composition root, turns module-dependencies off or raises its max.
+src/ui/page.ts:2 [module-dependencies] src/ui imports across 3 boundaries: src/domain, src/icons and src/strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module. If src/ui is where the app is wired together, turn module-dependencies off here. If one of these modules is shared on purpose, add it to module-dependencies's ignore.
 
 By rule and module:
   module-dependencies  src/ui  1
