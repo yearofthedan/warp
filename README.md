@@ -60,6 +60,7 @@ new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils sr
 - [Rules](docs/rules.md): every rule warp checks, each with its page.
 - [Agents and CI](docs/agents-and-ci.md): running warp after each edit of Claude Code or omp, and on pull requests.
 - [Hexagonal layout](docs/examples/hexagonal.md): a stricter config, for ports and adapters.
+- [UI components](docs/examples/ui-components.md): one archetype for every component, nested as deep as the folders.
 
 ## Limits
 
