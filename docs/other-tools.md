@@ -1,0 +1,54 @@
+# warp and other tools
+
+**Audience:** anyone comparing warp with another structure checker, or moving a dependency-cruiser config to warp.
+**Purpose:** what each tool describes, where warp differs, and how dependency-cruiser's rules map onto `warp.yaml`.
+
+## What each tool describes
+
+| Tool | Describes | Where warp differs |
+| --- | --- | --- |
+| [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) | Rules over dependencies between paths matched by regular expressions: `forbidden`, `allowed` and `required`. It also finds cycles, orphans and unreachable modules. | warp declares modules and what each may reach, so an import is allowed by name rather than matched by a pattern. A module also declares what it exposes, and warp measures coupling, size and cohesion on the same model. |
+| [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) | Element types matched by pattern, and which types may import which, as ESLint rules. | It reports in the editor through ESLint. warp runs from the command line, nests modules inside modules, and `diff` reports only what a change makes new or worse. |
+| [Sheriff](https://softarc-consulting.github.io/sheriff/) | A module per folder with an `index.ts` barrel or a tag, and rules from tag to tag. A file outside a module that imports past its barrel is reported. | Closest in shape. warp nests modules, describes a repeated kind of module once as an archetype, and lets a module expose files other than one barrel. |
+| [knip](https://knip.dev) | Unused files, exports and dependencies. | warp's [`unused-export`](../src/builtins/unused-export/README.md) judges only what a module exposes, and [`unclaimed-file`](../src/builtins/unclaimed-file/README.md) reports a file in no module. |
+
+## Moving from dependency-cruiser
+
+A dependency-cruiser config lists what may not happen. `warp.yaml` lists what each module is and what it may reach, and
+anything else is a finding. Most rules become a line of a module.
+
+| dependency-cruiser | warp |
+| --- | --- |
+| A `forbidden` rule from one folder to the folders it may not import | That folder's module, with `dependencies` naming what it may import |
+| `pathNot` exempting test files from a rule | A [test module](config.md#tests), with a reach of its own |
+| `$1` in `to.path`, so a file reaches only its own folder's internals | An [archetype](config.md#archetypes) whose `exposes` names the front door |
+| `dependencyTypes: ['npm']` or `['core']` | `npm:` and `node:` entries in `dependencies` |
+| `circular` | [`module-cycle`](../src/builtins/module-cycle/README.md) and [`file-cycle`](../src/builtins/file-cycle/README.md) |
+| A `required` rule | A [plugin rule](custom-rules.md#a-rule-that-requires-an-import) |
+
+Four `forbidden` rules keep layers pointing inward:
+
+```js
+// .dependency-cruiser.mjs
+forbidden: [
+  { name: 'domain-inward', from: { path: '^src/domain/' }, to: { path: ['^src/application/', '^src/adapters/', '^src/ui/'] } },
+  { name: 'application-inward', from: { path: '^src/application/' }, to: { path: ['^src/adapters/', '^src/ui/'] } },
+  { name: 'adapters-inward', from: { path: '^src/adapters/' }, to: { path: ['^src/application/', '^src/ui/'] } },
+  { name: 'ui-inward', from: { path: '^src/ui/', pathNot: '\\.test\\.ts$' }, to: { path: ['^src/domain/', '^src/adapters/'] } },
+]
+```
+
+The same layers in warp name what each may reach, and the tests get their own module in place of the `pathNot`:
+
+```yaml fragment
+root:
+  modules:
+    domain: { dir: src/domain, exposes: all }
+    application: { dir: src/application, dependencies: [domain], exposes: all }
+    adapters: { dir: src/adapters, dependencies: [domain], exposes: all }
+    ui: { dir: src/ui, dependencies: [application], test: { dependencies: [adapters] } }
+```
+
+A component that others reach only through its render, written in dependency-cruiser as a `$1` back-reference with a
+list of exemptions, is an archetype with `exposes: [render]`: [UI components](examples/ui-components.md) works it
+through.
