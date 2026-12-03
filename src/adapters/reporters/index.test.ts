@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vite-plus/test';
 import { shownChars, shownFindings } from './agent.ts';
 import { reporters } from './index.ts';
-import { actionable, failing, type Report } from './reporter.ts';
+import { failing, type Report } from './report.ts';
+import { actionable } from './reporter.ts';
 import type { Finding } from '../../domain/rules/rule.ts';
 
 const finding: Finding = {

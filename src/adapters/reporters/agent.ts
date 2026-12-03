@@ -1,4 +1,5 @@
-import { actionable, type Report, ruleDocs } from './reporter.ts';
+import type { Report } from './report.ts';
+import { actionable, ruleDocs } from './reporter.ts';
 import { diffLines, diffSummary, line } from './text.ts';
 
 export const shownFindings = 20;
