@@ -1,6 +1,6 @@
 import { within } from '../boundaries.ts';
 import type { Export, FileFacts, ImportEdge } from '../../domain/facts/facts.ts';
-import type { Model, ModuleView } from '../../domain/model/resolve.ts';
+import { isTopLevel, type Model, type ModuleView } from '../../domain/model/resolve.ts';
 import type { Verdicts } from '../../domain/model/reach.ts';
 import { type Finding, noOptions, type ProjectRule } from '../../domain/rules/rule.ts';
 
@@ -37,7 +37,7 @@ const productionUses = (model: Model, files: readonly FileFacts[]): Use[] =>
 
 const judged = (verdicts: Verdicts, model: Model, module: ModuleView): boolean => {
   const exposes = verdicts.exposes(module);
-  return exposes?.kind === 'files' && !(module.parent === model.root && exposes.entry === true);
+  return exposes?.kind === 'files' && !(isTopLevel(model, module) && exposes.entry === true);
 };
 
 const used = (model: Model, module: ModuleView, path: string, name: Export, uses: readonly Use[]): boolean =>

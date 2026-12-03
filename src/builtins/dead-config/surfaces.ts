@@ -1,5 +1,5 @@
 import { type ExposesData, isTestData } from '../../domain/config/data.ts';
-import type { ModuleView } from '../../domain/model/resolve.ts';
+import { isTopLevel, type ModuleView } from '../../domain/model/resolve.ts';
 import type { Finding } from '../../domain/rules/rule.ts';
 import { childrenNamed, type Context, instancesOf, type Layer, named, unused, within } from './declarations.ts';
 
@@ -45,7 +45,7 @@ const declared = (context: Context): Declared[] =>
   Object.values(context.config.archetypes).flatMap((archetype) => {
     const instances = instancesOf(context, archetype.name).filter((instance) => instance !== context.model.root);
     const judged = isEntry(archetype.exposes)
-      ? instances.filter((instance) => !isTopLevel(context, instance))
+      ? instances.filter((instance) => !isTopLevel(context.model, instance))
       : instances;
     const own = archetype.exposes
       ? surfaces(context, archetype.name, archetype.exposes, judged, archetype.test ? 'test' : 'production')
@@ -68,8 +68,6 @@ const declared = (context: Context): Declared[] =>
   });
 
 const isEntry = (exposes: ExposesData | undefined): boolean => exposes?.kind === 'files' && exposes.entry === true;
-
-const isTopLevel = (context: Context, module: ModuleView): boolean => module.parent === context.model.root;
 
 const surfaces = (
   context: Context,
