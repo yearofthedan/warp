@@ -37,9 +37,9 @@ root:
   return { config, model: resolveModel(config, folders, paths) };
 };
 
-const base = side('module-size: { max: 100 }, module-dependencies: { max: 2 }, file-cycle: on');
+const base = () => side('module-size: { max: 100 }, module-dependencies: { max: 2 }, file-cycle: on');
 
-const found = (head: ReturnType<typeof side>) => loosenings(head, base, rules).found;
+const found = (head: ReturnType<typeof side>) => loosenings(head, base(), rules).found;
 
 describe('loosenings', () => {
   it('finds a raised number, at every module it reaches', () => {
@@ -67,9 +67,10 @@ describe('loosenings', () => {
   it('passes a tightened setting, a rule turned on, and a module the base did not have', () => {
     const head = side('module-size: { max: 50 }, module-dependencies: { max: 2 }, file-cycle: on, module-cycle: on');
     assert.deepEqual(found(head), []);
+    const empty = base();
     const narrower = loosenings(
       side('module-size: { max: 300 }'),
-      { ...base, model: { ...base.model, modules: [] } },
+      { ...empty, model: { ...empty.model, modules: [] } },
       rules,
     );
     assert.deepEqual(narrower.found, []);
@@ -80,7 +81,7 @@ describe('loosenings', () => {
       'module-size: { max: 300 }, module-dependencies: { max: 5 }, file-cycle: on',
       '\n      ruleset: { rules: { module-dependencies: { max: 2 } } }',
     );
-    const { strict } = loosenings(head, base, rules);
+    const { strict } = loosenings(head, base(), rules);
     const ui = head.model.modules.find((module) => module.id === 'ui')!;
     const domain = head.model.modules.find((module) => module.id === 'domain')!;
     assert.deepEqual(strict.atModule(ui, 'module-size', { max: 1000 }).options, { max: 100 });
