@@ -247,6 +247,19 @@ describe('member chains', () => {
   });
 });
 
+describe('joins', () => {
+  it('records each comparison and key lookup whose two sides are members other project files declare', () => {
+    const catalog = 'src/lib/catalog.ts';
+    const line = { file: catalog, name: 'Line', member: 'sku' };
+    const entry = { file: catalog, name: 'Bundle | Item', member: 'sku' };
+    assert.deepEqual(files.get('src/joins.ts')?.joins, [
+      { line: 3, kind: 'compare', left: entry, right: line },
+      { line: 5, kind: 'key', left: { file: catalog, name: 'Catalog', member: 'entries' }, right: line },
+      { line: 7, kind: 'compare', left: line, right: entry },
+    ]);
+  });
+});
+
 describe('guard clauses', () => {
   const links = (name: string) => files.get('src/guard.ts')?.functions.find((fn) => fn.name === name)?.statements.links;
 

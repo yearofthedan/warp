@@ -28,6 +28,7 @@ const facts = (...functions: FunctionFacts[]): FileFacts => ({
   functions,
   classes: [],
   chains: [],
+  joins: [],
   exports: [],
 });
 

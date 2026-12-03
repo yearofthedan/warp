@@ -66,9 +66,10 @@ const chainOf = (outer: PropertyAccessExpression, source: Source, declared: Decl
   return { line: source.line(outer), ...(root ? { root } : {}), hops, call: isCalled(outer) };
 };
 
-interface DeclaredIn {
+export interface DeclaredIn {
   root(identifier: Identifier): Declared | undefined;
   hop(name: Identifier, root: Declared | undefined): Declared | undefined;
+  member(symbol: Symbol | undefined, root: Declared | undefined): Declared | undefined;
 }
 
 interface Lookup {
@@ -77,9 +78,13 @@ interface Lookup {
   tops: Map<Symbol, Symbol | undefined>;
 }
 
-const declaredIn = (source: Source, resolver: Resolver): DeclaredIn => {
+export const declaredIn = (source: Source, resolver: Resolver): DeclaredIn => {
   const lookup: Lookup = { source, resolver, tops: new Map() };
-  return { root: (identifier) => rootOf(lookup, identifier), hop: (name, root) => hopOf(lookup, name, root) };
+  return {
+    root: (identifier) => rootOf(lookup, identifier),
+    hop: (name, root) => memberOf(lookup, source.symbolOf(name), root),
+    member: (symbol, root) => memberOf(lookup, symbol, root),
+  };
 };
 
 const otherFile = ({ source, resolver }: Lookup, symbol: Symbol): string | undefined => {
@@ -102,8 +107,7 @@ const rootOf = (lookup: Lookup, identifier: Identifier): Declared | undefined =>
   return file ? { file, name: isFileSymbol(target) ? '*' : target.name } : undefined;
 };
 
-const hopOf = (lookup: Lookup, name: Identifier, root: Declared | undefined): Declared | undefined => {
-  const symbol = lookup.source.symbolOf(name);
+const memberOf = (lookup: Lookup, symbol: Symbol | undefined, root: Declared | undefined): Declared | undefined => {
   const file = symbol && otherFile(lookup, symbol);
   if (!symbol || !file) return undefined;
   const top = topOf(lookup, symbol);

@@ -14,6 +14,7 @@ const file = {
   functions: [],
   classes: [],
   chains: [],
+  joins: [],
   exports: [],
 };
 

@@ -15,6 +15,7 @@ const facts = (path: string): FileFacts => ({
   functions: [],
   classes: [],
   chains: [],
+  joins: [],
   exports: [],
 });
 

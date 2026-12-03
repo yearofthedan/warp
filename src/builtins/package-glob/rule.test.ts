@@ -43,6 +43,7 @@ const facts = (path: string, specifiers: string[] = []): FileFacts => ({
   functions: [],
   classes: [],
   chains: [],
+  joins: [],
   exports: [],
 });
 
