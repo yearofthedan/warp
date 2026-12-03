@@ -1,0 +1,144 @@
+# UI components
+
+**Audience:** anyone writing a config for a UI whose components nest inside each other.
+**Purpose:** a worked config that describes every component once, and the finding it gives when a component reaches past
+another's front door.
+
+```text
+src/ui/
+├── strings.ts                      shared copy, for every component
+├── icons/cartIcon.ts               shared icons; no icons.dom.ts, so not a component
+├── cart/
+    ├── cart.dom.ts                 cart's render: the file other code imports
+    ├── cart.ts                     cart's logic
+    ├── cart.driver.ts              drives cart in tests
+    ├── cart.test.ts                tests cart through the driver
+    └── badge/
+        ├── badge.dom.ts            badge's render, a component inside cart
+        └── badge.ts                badge's logic
+└── main.ts                         the app, which renders the cart
+```
+
+Every component has the same shape, so one archetype, `component`, describes it. A folder is a component when it holds
+the marker, `{name}.dom.ts`, where `{name}` is the folder's name: `cart/` holds `cart.dom.ts`, and `icons/` holds no
+`icons.dom.ts`. Inside a component:
+
+- `logic` holds the plain functions, which reach `strings` and nothing that renders.
+- `render` is the component's front door. It reaches its logic, the shared `strings` and `icons`, and the render of
+  each component inside it.
+- `subcomponent` is the archetype used again, so `cart/badge/` is a component of its own, and nesting goes as deep as
+  the folders do.
+- The test modules have their own reach: `driver` holds what tests use to drive the component, and `tests` reach the
+  driver as well as the component.
+
+The archetype `requires` `strings` and `icons`, and the `components` module that uses it binds them, so a component
+reaches nothing else outside itself.
+
+```yaml warp.yaml
+root:
+  modules:
+    ui:
+      dir: src/ui
+      exposes: [components]
+      modules:
+        strings: { files: strings.ts, exposes: all }
+        icons: { dir: icons, exposes: all }
+        components: { dir: '*', archetype: component, dependencies: [strings, icons] }
+    main: { files: src/main.ts, dependencies: [ui] }
+  test:
+    provides: [npm:vitest]
+    ruleset: [warp:test]
+  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
+
+archetypes:
+  component:
+    marker: '{name}.dom.ts'
+    requires: [strings, icons]
+    exposes: [render]
+    modules:
+      subcomponent: { dir: '*', archetype: component, dependencies: [strings, icons] }
+      logic: { files: '*.ts', dependencies: [strings], exposes: all }
+      render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render, strings, icons], exposes: all }
+    test:
+      modules:
+        driver: { files: '*.driver.ts' }
+        tests: { files: '*.test.ts', dependencies: [driver] }
+```
+
+```ts src/ui/strings.ts
+export const strings = { title: 'Your cart', empty: 'Nothing here yet' };
+```
+
+```ts src/ui/icons/cartIcon.ts
+export const cartIcon = '<svg aria-hidden="true"></svg>';
+```
+
+```ts src/ui/cart/cart.ts
+import { strings } from '../strings.ts';
+
+export const summary = (prices: number[]): string =>
+  prices.length === 0 ? strings.empty : `${prices.length} items, ${prices.reduce((sum, price) => sum + price, 0)}`;
+```
+
+```ts src/ui/cart/badge/badge.ts
+export const badgeText = (count: number): string => (count > 99 ? '99+' : String(count));
+```
+
+```ts src/ui/cart/badge/badge.dom.ts
+import { cartIcon } from '../../icons/cartIcon.ts';
+import { badgeText } from './badge.ts';
+
+export const renderBadge = (count: number): string => `<span>${cartIcon}${badgeText(count)}</span>`;
+```
+
+The cart's render takes the badge's logic directly, instead of going through the badge's render:
+
+```ts src/ui/cart/cart.dom.ts
+import { strings } from '../strings.ts';
+import { badgeText } from './badge/badge.ts';
+import { summary } from './cart.ts';
+
+export const renderCart = (prices: number[]): string =>
+  `<h2>${strings.title} ${badgeText(prices.length)}</h2><p>${summary(prices)}</p>`;
+```
+
+```ts src/ui/cart/cart.driver.ts
+import { renderCart } from './cart.dom.ts';
+
+export const cartText = (prices: number[]): string => renderCart(prices).replace(/<[^>]+>/g, '');
+```
+
+```ts src/ui/cart/cart.test.ts
+import { expect, it } from 'vitest';
+import { cartText } from './cart.driver.ts';
+
+it('says when the cart is empty', () => {
+  expect(cartText([])).toContain('Nothing here yet');
+});
+```
+
+```ts src/main.ts
+import { renderCart } from './ui/cart/cart.dom.ts';
+
+export const page = renderCart([3, 4]);
+```
+
+`badge` exposes only its render, so `cart.dom.ts` reaching `badge.ts` is a finding. The cart's grant to
+`subcomponent.render`, the way in meant for this import, goes unused, so `dead-config` reports it too. The fix is in the code, as [fixing
+findings](../fixing-findings.md#decide-is-the-dependency-intended) describes: the cart calls `renderBadge`, and the
+badge keeps how it counts to itself.
+
+```sh
+warp check
+```
+
+```text stdout
+src/ui/cart/cart.dom.ts:2 [import-outside-reach] src/ui/cart/cart.dom.ts (render of component src/ui/cart) imports src/ui/cart/badge/badge.ts (logic of component src/ui/cart/badge), which src/ui/cart/badge keeps private (it exposes render). Import what src/ui/cart/badge exposes instead. Or, if src/ui/cart/badge/badge.ts should be public, add logic to component.exposes (warp.yaml:20) (all 2 component modules).
+warp.yaml:24 [dead-config] component.render.dependencies names subcomponent.render, but nothing in src/ui/cart:render, src/ui/cart/badge:render imports through it. Remove it.
+
+By rule and module:
+  dead-config           warp.yaml           1
+  import-outside-reach  src/ui/cart:render  1
+
+2 findings
+```
