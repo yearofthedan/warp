@@ -7,54 +7,149 @@
 src/
 ├── domain/order.ts                 the model, importing nothing
 ├── application/
-│   ├── placeOrder.ts               a use case and the Orders port it needs, importing the domain
-│   └── placeOrder.test.ts          tests the use case with a fake Orders
+│   ├── orders.ts                   the Orders port
+│   ├── placeOrder.ts               a use case, importing the domain and its port
+│   ├── cancelOrder.ts              a use case that imports an adapter instead
+│   ├── fakeOrders.ts               a fake Orders, for tests
+│   └── placeOrder.test.ts          tests the use case with the fake
 ├── adapters/
 │   ├── memoryOrders.ts             implements Orders in memory
 │   └── pgOrders.ts                 implements Orders with pg
 └── main.ts                         wires an adapter into the use case
 ```
 
-```yaml
-# warp.yaml
+`domain` has no dependencies, so it imports only its own files. `application` reaches the domain alone, so a use case
+names ports, and adapters implement them. Each module exposes the files others may import, and `adapters` is the only
+module granted `pg`. `main` is the composition root: it depends only on `application` and `adapters`, and takes
+the `warp:wiring` role, since wiring modules together is its job.
+
+The fake implements the port, so it sits beside the port as a test module of `application`. A fake left in `adapters`
+would have the use case's tests importing an adapter.
+
+```yaml warp.yaml
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
-    application: { dir: src/application, dependencies: [domain], exposes: all }
-    adapters: { dir: src/adapters, dependencies: [domain, application, 'npm:*'], exposes: all }
-    main: { files: src/main.ts, dependencies: [application, adapters] }
+    domain: { dir: src/domain, exposes: { files: [order.ts] } }
+    application:
+      dir: src/application
+      dependencies: [domain]
+      exposes: { files: [orders.ts, placeOrder.ts] }
+      test:
+        modules:
+          fakes: { files: 'fake*.ts' }
+          tests: { files: '*.test.ts', dependencies: [fakes] }
+    adapters:
+      dir: src/adapters
+      dependencies: [domain, application, npm:pg]
+      exposes: { files: [memoryOrders.ts, pgOrders.ts] }
+    main: { files: src/main.ts, dependencies: [application, adapters], ruleset: [warp:wiring] }
   test:
     provides: [npm:vitest]
-    modules:
-      tests: { files: 'src/**/*.test.ts' }
-    ruleset: { rules: { function-cohesion: off } }
+    ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 ```
 
-`domain` has no dependencies, so it imports only its own files. `application` reaches the domain alone, so a use case names
-ports, and adapters implement them. `main` depends only on `application` and `adapters`, so it reaches the domain through
-the use cases.
+```ts src/domain/order.ts
+export interface Order {
+  id: string;
+  total: number;
+}
 
-The project passes `warp check` with no findings. Then a use case imports an adapter:
-
-```ts fragment
-// src/application/placeOrder.ts
-import { memoryOrders } from '../adapters/memoryOrders.ts';
+export const order = (id: string, total: number): Order => ({ id, total });
 ```
 
-```text
-src/application/placeOrder.ts:2 [import-outside-reach] src/application/placeOrder.ts (root.application src/application) imports src/adapters/memoryOrders.ts (root.adapters src/adapters), which is outside application's reach. No declared path allows this: either the import or the structure is wrong.
-src/adapters/memoryOrders.ts:2 [file-cycle] src/adapters/memoryOrders.ts and src/application/placeOrder.ts import each other in a loop: src/adapters/memoryOrders.ts:2 imports src/application/placeOrder.ts, src/application/placeOrder.ts:2 imports src/adapters/memoryOrders.ts. Break it at one of these imports: move what both need into a file they both import, or invert one import.
-src/adapters/memoryOrders.ts:2 [module-cycle] src/adapters and src/application import each other in a loop: src/adapters -> src/application (src/adapters/memoryOrders.ts:2 imports src/application/placeOrder.ts, and 1 other import), src/application -> src/adapters (src/application/placeOrder.ts:2 imports src/adapters/memoryOrders.ts). Break it at one of these imports: move what both sides need into a module they both use, or turn module-cycle off on the module that holds them if they are meant to use each other.
+```ts src/application/orders.ts
+import type { Order } from '../domain/order.ts';
+
+export interface Orders {
+  save(order: Order): Promise<void>;
+}
+```
+
+```ts src/application/placeOrder.ts
+import { order } from '../domain/order.ts';
+import type { Orders } from './orders.ts';
+
+export const placeOrder = (orders: Orders) => async (id: string, total: number) => {
+  await orders.save(order(id, total));
+};
+```
+
+Every import keeps to the design but one: `cancelOrder` imports an adapter where `placeOrder` takes the port as a
+parameter.
+
+```ts src/application/cancelOrder.ts
+import { order } from '../domain/order.ts';
+import { memoryOrders } from '../adapters/memoryOrders.ts';
+
+export const cancelOrder = async (id: string) => {
+  await memoryOrders.save(order(id, 0));
+};
+```
+
+```ts src/application/fakeOrders.ts
+import type { Order } from '../domain/order.ts';
+import type { Orders } from './orders.ts';
+
+export const fakeOrders = (): Orders & { saved: Order[] } => {
+  const saved: Order[] = [];
+  return { saved, save: async (order) => void saved.push(order) };
+};
+```
+
+```ts src/application/placeOrder.test.ts
+import { expect, it } from 'vitest';
+import { fakeOrders } from './fakeOrders.ts';
+import { placeOrder } from './placeOrder.ts';
+
+it('saves the order', async () => {
+  const orders = fakeOrders();
+  await placeOrder(orders)('a', 10);
+  expect(orders.saved).toEqual([{ id: 'a', total: 10 }]);
+});
+```
+
+```ts src/adapters/memoryOrders.ts
+import type { Order } from '../domain/order.ts';
+import type { Orders } from '../application/orders.ts';
+
+const saved: Order[] = [];
+
+export const memoryOrders: Orders = { save: async (order) => void saved.push(order) };
+```
+
+```ts src/adapters/pgOrders.ts
+import pg from 'pg';
+import type { Orders } from '../application/orders.ts';
+
+export const pgOrders = (url: string): Orders => {
+  const pool = new pg.Pool({ connectionString: url });
+  return { save: async (order) => void (await pool.query('insert into orders values ($1, $2)', [order.id, order.total])) };
+};
+```
+
+```ts src/main.ts
+import { pgOrders } from './adapters/pgOrders.ts';
+import { placeOrder } from './application/placeOrder.ts';
+
+export const place = placeOrder(pgOrders('postgres://localhost/shop'));
+```
+
+The fix is in the code, as [fixing findings](../fixing-findings.md#decide-is-the-dependency-intended) describes:
+`cancelOrder` takes `Orders` as a parameter, as `placeOrder` does, and `main.ts` passes the adapter in. On this project,
+`warp check` reports the import and the loop between modules it closes:
+
+```sh
+warp check
+```
+
+```text stdout
+src/application/cancelOrder.ts:2 [import-outside-reach] src/application/cancelOrder.ts (root.application src/application) imports src/adapters/memoryOrders.ts (root.adapters src/adapters), which is outside application's reach. No declared path allows this: either the import or the structure is wrong.
+src/adapters/memoryOrders.ts:2 [module-cycle] src/adapters and src/application import each other in a loop: src/adapters -> src/application (src/adapters/pgOrders.ts:2 imports src/application/orders.ts, and 1 other import), src/application -> src/adapters (src/application/cancelOrder.ts:2 imports src/adapters/memoryOrders.ts). Break it at one of these imports: move what both sides need into a module they both use, or turn module-cycle off on the module that holds them if they are meant to use each other.
 
 By rule and module:
   import-outside-reach  src/application  1
   module-cycle          src/adapters     1
-  file-cycle              src/adapters     1
 
-3 findings
+2 findings
 ```
-
-The adapter already imports the use case's port, so the one import breaks the direction and closes a loop between
-files and between modules. The fix is in the code: `main.ts` passes the adapter in, and the use case keeps to its
-port.

@@ -32,14 +32,14 @@ const play = (scenario: Scenario) => {
   return printed(scenario, { stdout: run.stdout, stderr: run.stderr, status: run.status ?? -1 }, root);
 };
 
-const all = globSync('src/**/scenarios/*.approved.md', { cwd: repo }).sort();
+const all = globSync(['src/**/scenarios/*.approved.md', 'docs/examples/*.md'], { cwd: repo }).sort();
 const chosen = approving.size === 0 ? all : all.filter((file) => approving.has(join(repo, file)));
 
 describe('scenarios', () => {
   if (approving.size > 0)
     it('approves only scenario files', () => {
       const unknown = [...approving].filter((file) => !all.includes(relative(repo, file)));
-      assert.deepEqual(unknown, [], 'not a scenario file: src/**/scenarios/*.approved.md');
+      assert.deepEqual(unknown, [], 'not a scenario file: src/**/scenarios/*.approved.md or docs/examples/*.md');
     });
 
   for (const file of chosen)

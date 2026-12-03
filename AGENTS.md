@@ -34,7 +34,7 @@ Tests sit beside the code they test, in three tiers named by suffix:
   the modules these cover.
 - `src/**/x.integration.test.ts`: integration. Analysis and config loading against the small repos in `fixtures/`.
 - `e2e/*.test.ts`: end to end. Spawns `node src/cli.ts` against copies of `fixtures/`.
-- `src/**/scenarios/*.approved.md`: scenarios, played in the e2e tier. Each gives a project's files and a warp command,
+- `src/**/scenarios/*.approved.md` and the pages in `docs/examples/`: scenarios, played in the e2e tier. Each gives a project's files and a warp command,
   and holds everything warp printed. `./do approve <file>` records it; see [CONTRIBUTING.md](CONTRIBUTING.md#scenarios).
 
 `./do test --project unit` (or `integration`, `e2e`) runs one tier. `./do acceptance` checks working title at a pinned
