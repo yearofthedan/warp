@@ -1,6 +1,8 @@
 import type { ConfigData, ExposesData, RefData } from '../config/data.ts';
 import { show } from '../config/text.ts';
 import {
+  archetypeOf,
+  areSiblings,
   ancestors,
   concrete,
   declarationOf,
@@ -71,7 +73,7 @@ export const verdicts = (config: ConfigData, model: Model): Verdicts => {
 
 const exposes = ({ config }: State, module: ModuleView): ExposesData | undefined => {
   if (module.kind === 'dir') {
-    const { exposes, testExposes } = config.archetypes[module.archetype!]!;
+    const { exposes, testExposes } = archetypeOf(config, module)!;
     return exposes ?? (module.test && !testExposes ? { kind: 'all' } : undefined);
   }
   const declared = declarationOf(config, module);
@@ -80,7 +82,7 @@ const exposes = ({ config }: State, module: ModuleView): ExposesData | undefined
 };
 
 const testExposes = ({ config }: State, module: ModuleView): Record<string, RefData[]> =>
-  (module.kind === 'dir' && config.archetypes[module.archetype!]!.testExposes) || {};
+  (module.kind === 'dir' && archetypeOf(config, module)!.testExposes) || {};
 
 const surface = (state: State, module: ModuleView, name: string | undefined, view: View): ReadonlySet<string> => {
   const key = `${module.id}\0${name ?? ''}\0${view}`;
@@ -222,7 +224,7 @@ const filesTests = (state: State, module: ModuleView, of: string): Grant[] => {
 };
 
 const testKit = (state: State, at: ModuleView): Grant[] =>
-  grants(state, at, `${at.archetype}.test.provides`, state.config.archetypes[at.archetype!]!.testUsing ?? [], 'test');
+  grants(state, at, `${at.archetype}.test.provides`, archetypeOf(state.config, at)!.testUsing ?? [], 'test');
 
 const using = (state: State, module: ModuleView, view: View): Grant[] => {
   const declared = declarationOf(state.config, module);
@@ -245,7 +247,7 @@ const verdict = (state: State, from: string, to: string): Verdict | undefined =>
 const refusal = (state: State, source: ModuleView, target: ModuleView, to: string, view: View): Refusal => {
   const above = new Set(ancestors(source));
   if (above.has(target)) return { reason: 'above' };
-  if (target.kind !== 'dir' && target.parent !== source.parent && above.has(target.parent!)) return { reason: 'above' };
+  if (target.kind !== 'dir' && !areSiblings(target, source) && above.has(target.parent!)) return { reason: 'above' };
   for (let at = target; !above.has(at) && at !== source; at = at.parent!)
     if (!surface(state, at, undefined, view).has(to)) return { reason: 'private', hiddenBy: at };
   return { reason: 'not-in-dependencies' };

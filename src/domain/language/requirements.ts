@@ -1,4 +1,4 @@
-import type { ArchetypeData, DirModuleData, RefData } from '../config/data.ts';
+import { type ArchetypeData, type DirModuleData, type RefData, usersOf } from '../config/data.ts';
 import type { PendingRef } from './structure.ts';
 import { exposedProblem } from './references.ts';
 import { show } from '../config/text.ts';
@@ -19,10 +19,9 @@ const sitesOf = (archetypes: Record<string, ArchetypeData>): Site[] =>
   );
 
 export const markTests = (archetypes: Record<string, ArchetypeData>, fail: Fail) => {
-  const sites = sitesOf(archetypes);
   for (const archetype of Object.values(archetypes).filter((candidate) => !candidate.inline)) {
-    const using = sites.filter((site) => site.module.archetype === archetype.name);
-    const tests = using.filter((site) => site.module.test).length;
+    const using = usersOf(archetypes, archetype);
+    const tests = using.filter((module) => module.test).length;
     if (tests === 0) continue;
     if (tests < using.length)
       fail(`${archetype.name} is used by production and test modules; an archetype holds one or the other`);

@@ -89,6 +89,13 @@ export interface ArchetypeData {
   testRuleset?: RulesetData;
 }
 
+export const usersOf = (archetypes: Record<string, ArchetypeData>, archetype: ArchetypeData): DirModuleData[] =>
+  Object.values(archetypes).flatMap((holder) =>
+    holder.modules.filter(
+      (module): module is DirModuleData => module.kind === 'dir' && module.archetype === archetype.name,
+    ),
+  );
+
 export interface ConfigData {
   file: string;
   root: string;

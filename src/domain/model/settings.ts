@@ -1,5 +1,12 @@
-import type { ArchetypeData, ConfigData, ModuleData, RefData, RuleSettingsData, RulesetData } from '../config/data.ts';
-import { declarationOf, type Model, type ModuleView, modulesNamed } from './resolve.ts';
+import {
+  type ArchetypeData,
+  type ConfigData,
+  type ModuleData,
+  type RefData,
+  type RuleSettingsData,
+  type RulesetData,
+} from '../config/data.ts';
+import { archetypeOf, declarationOf, type Model, type ModuleView, modulesNamed } from './resolve.ts';
 
 export interface RuleAt {
   on: boolean;
@@ -20,9 +27,6 @@ interface Settled {
   rules: RuleSettingsData;
   holder: ModuleView;
 }
-
-const archetypeOf = (config: ConfigData, module: ModuleView): ArchetypeData | undefined =>
-  module.archetype === undefined ? undefined : config.archetypes[module.archetype];
 
 type TestRulesetOf = { testRuleset?: RulesetData } | undefined;
 

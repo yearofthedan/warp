@@ -1,5 +1,12 @@
 import { ConfigError } from '../errors/configError.ts';
-import type { ArchetypeData, ConfigData, DirModuleData, ModuleData, RefData, TestModuleData } from '../config/data.ts';
+import {
+  type ArchetypeData,
+  type ConfigData,
+  type DirModuleData,
+  type ModuleData,
+  type RefData,
+  type TestModuleData,
+} from '../config/data.ts';
 
 export interface Folders {
   folders(dir: string): string[];
@@ -30,8 +37,15 @@ export interface Model {
 
 export type View = 'production' | 'test';
 
+export const archetypeOf = (config: ConfigData, at: { archetype?: string }): ArchetypeData | undefined =>
+  at.archetype === undefined ? undefined : config.archetypes[at.archetype];
+
 export const declarationOf = (config: ConfigData, module: ModuleView): ModuleData | undefined =>
-  module.parent && config.archetypes[module.parent.archetype!]!.modules.find((data) => data.name === module.name);
+  module.parent && archetypeOf(config, module.parent)!.modules.find((data) => data.name === module.name);
+
+export const isTopLevel = (model: Model, module: ModuleView): boolean => module.parent === model.root;
+
+export const areSiblings = (a: ModuleView, b: ModuleView): boolean => a.parent === b.parent;
 
 const bindingOf = (config: ConfigData, holder: ModuleView, name: string, view: View): RefData | undefined => {
   const declared = declarationOf(config, holder.instance) as DirModuleData | undefined;
@@ -283,7 +297,7 @@ const claimsIn = (resolution: Resolution, module: ModuleView, archetype: Archety
 };
 
 const claimsOf = (resolution: Resolution, module: ModuleView, declared: DirModuleData): Claim[] => {
-  const child = resolution.config.archetypes[declared.archetype]!;
+  const child = archetypeOf(resolution.config, declared)!;
   return declared.paths.flatMap((path) =>
     matchFolders(resolution.folders, module.dir, path).flatMap((match) => {
       const inherited = child.inline ? { ...module.captures, ...match.captures } : match.captures;

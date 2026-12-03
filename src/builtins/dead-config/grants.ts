@@ -4,10 +4,11 @@ import {
   isTestData,
   type ModuleData,
   type RefData,
+  usersOf,
 } from '../../domain/config/data.ts';
 import type { Grant } from '../../domain/model/reach.ts';
 import { show } from '../../domain/config/text.ts';
-import type { ModuleView } from '../../domain/model/resolve.ts';
+import { archetypeOf, type ModuleView } from '../../domain/model/resolve.ts';
 import type { Finding } from '../../domain/rules/rule.ts';
 import { listsPackage } from '../packages.ts';
 import { childrenNamed, type Context, instancesOf, type Layer, named, unused, within } from './declarations.ts';
@@ -111,17 +112,11 @@ const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] =>
 const fills = (config: ConfigData, module: ModuleData, ref: RefData): boolean =>
   module.kind === 'dir' &&
   Object.entries(module.inputs ?? {}).some(
-    ([name, bound]) => bound === ref && config.archetypes[module.archetype]!.requires.includes(name),
+    ([name, bound]) => bound === ref && archetypeOf(config, module)!.requires.includes(name),
   );
 
 const bindingsOf = (config: ConfigData, archetype: ArchetypeData, name: string): RefData[] =>
-  Object.values(config.archetypes).flatMap((holder) =>
-    holder.modules.flatMap((module) =>
-      module.kind === 'dir' && module.archetype === archetype.name && module.inputs?.[name]
-        ? [module.inputs[name]]
-        : [],
-    ),
-  );
+  usersOf(config.archetypes, archetype).flatMap((module) => (module.inputs?.[name] ? [module.inputs[name]] : []));
 
 const usedRefs = ({ project, verdicts }: Context): Set<RefData> => {
   const used = new Set<RefData>();

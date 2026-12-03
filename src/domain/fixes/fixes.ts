@@ -1,6 +1,21 @@
-import type { ArchetypeData, ConfigData, DirModuleData, ExposesData, ModuleData, RefData } from '../config/data.ts';
+import {
+  type ArchetypeData,
+  type ConfigData,
+  type DirModuleData,
+  type ExposesData,
+  type ModuleData,
+  type RefData,
+} from '../config/data.ts';
 import { verdicts } from '../model/reach.ts';
-import { ancestors, type Model, type ModuleView, subtree } from '../model/resolve.ts';
+import {
+  ancestors,
+  archetypeOf,
+  areSiblings,
+  declarationOf,
+  type Model,
+  type ModuleView,
+  subtree,
+} from '../model/resolve.ts';
 
 export interface Site {
   label: string;
@@ -77,7 +92,7 @@ const surfacesOf = ({ exposes, testExposes }: ArchetypeData, tests: boolean): st
 ];
 
 const moduleRefs = (config: ConfigData, module: ModuleView, tests: boolean, up = 0, top = false): RefData[] => {
-  const surfaces = module.kind === 'dir' ? surfacesOf(config.archetypes[module.archetype!]!, tests) : [];
+  const surfaces = module.kind === 'dir' ? surfacesOf(archetypeOf(config, module)!, tests) : [];
   const name = module.name!;
   const out = { ...(up > 0 ? { up } : {}), ...(top ? { top: true as const } : {}) };
   return [
@@ -88,12 +103,12 @@ const moduleRefs = (config: ConfigData, module: ModuleView, tests: boolean, up =
 
 const levels = (config: ConfigData, holder: ModuleView): ModuleView[] => {
   const found = [holder];
-  for (let at = holder; config.archetypes[at.archetype!]!.inline && at.parent; at = at.parent) found.push(at.parent);
+  for (let at = holder; archetypeOf(config, at)!.inline && at.parent; at = at.parent) found.push(at.parent);
   return found;
 };
 
 const declares = (config: ConfigData, level: ModuleView, name: string): boolean =>
-  config.archetypes[level.archetype!]!.modules.some((module) => module.name === name);
+  archetypeOf(config, level)!.modules.some((module) => module.name === name);
 
 const inputsOf = (config: ConfigData, site: Site): RefData[] => {
   const named = config.archetypes[namedArchetype(config, site.holder.archetype!)]!;
@@ -112,7 +127,7 @@ const allowed = ({ model, from, to }: Search, config: ConfigData): boolean =>
 
 const targetLineage = ({ model, to }: Search): ModuleView[] => lineage(model.moduleOf(to)!);
 
-const sameDeclaration = (a: ModuleView, b: ModuleView): boolean => a.parent === b.parent && a.name === b.name;
+const sameDeclaration = (a: ModuleView, b: ModuleView): boolean => areSiblings(a, b) && a.name === b.name;
 
 const reachable = (search: Search): ModuleView[] => {
   const importer = lineage(search.model.moduleOf(search.from)!);
@@ -257,7 +272,7 @@ const testExposeChange = (search: Search, config: ConfigData, hiddenBy: ModuleVi
 
 const exposeFilesModule = (search: Search, config: ConfigData, hiddenBy: ModuleView): Change | undefined => {
   const archetype = hiddenBy.parent!.archetype!;
-  const declared = config.archetypes[archetype]!.modules.find((data) => data.name === hiddenBy.name);
+  const declared = declarationOf(config, hiddenBy);
   if (declared?.kind === 'dir') return undefined;
   const exposes = declared!.exposes;
   if (exposes?.kind === 'all') return undefined;

@@ -2,7 +2,7 @@ import { listsPackage } from '../packages.ts';
 import type { RefData } from '../../domain/config/data.ts';
 import { packageText, show } from '../../domain/config/text.ts';
 import type { Grant } from '../../domain/model/reach.ts';
-import type { ModuleView } from '../../domain/model/resolve.ts';
+import { declarationOf, type ModuleView } from '../../domain/model/resolve.ts';
 import { type Finding, noOptions, type ProjectContext, type ProjectRule } from '../../domain/rules/rule.ts';
 
 const id = 'package-glob';
@@ -33,9 +33,7 @@ export const packageGlob: ProjectRule = {
 const globs = ({ config, model }: Context): Glob[] =>
   Object.values(config.archetypes).flatMap((archetype) =>
     archetype.modules.flatMap((module) => {
-      const holders = model.modules.filter(
-        (view) => view.parent?.archetype === archetype.name && view.name === module.name,
-      );
+      const holders = model.modules.filter((view) => declarationOf(config, view) === module);
       return module.using
         .filter((ref) => show(ref) in everything)
         .map((ref) => ({ ref, declaredIn: `${archetype.name}.${module.name}.dependencies`, holders }));
