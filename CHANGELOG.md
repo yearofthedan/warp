@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.8.0](https://github.com/yearofthedan/warp/compare/warp-v0.7.0...warp-v0.8.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **rules:** replace package-spread with package-glob
+* **export-surface:** judge each module on the names declared in its own files
+
+### Features
+
+* **cognitive-complexity:** ask for the separate ideas to be named ([626854b](https://github.com/yearofthedan/warp/commit/626854bbf24df4d53d9b6e42274b4e0b36f03f37))
+* **diff:** report findings that a loosened rule setting hides ([d6686a7](https://github.com/yearofthedan/warp/commit/d6686a794bd912deaccb772cfbfdc9614f0a31a2))
+* **export-surface:** judge each module on the names declared in its own files ([5c8b5e6](https://github.com/yearofthedan/warp/commit/5c8b5e6d5a989317b208b74096f9035e612e51e4))
+* **module-dependencies:** fall back to the shallowest submodule's file ([b100425](https://github.com/yearofthedan/warp/commit/b1004253fbf5837a9b3fab62d2ff897d6f47a359))
+* **module-dependencies:** put a parent's finding in a file it owns ([324c1d6](https://github.com/yearofthedan/warp/commit/324c1d6e34dca1ffa6117e6c07469b776e8f3120))
+* **rules:** add repeated-derivation, the same join on other modules' data made in several modules ([a3df9a9](https://github.com/yearofthedan/warp/commit/a3df9a950826eaec6a50b3fd5b7f89e52eff4f76))
+* **rules:** name the role and the rule's own setting in finding guidance ([df68850](https://github.com/yearofthedan/warp/commit/df6885015546d86e402e92ae798e4705211a30c3))
+* **rules:** replace package-spread with package-glob ([400fe77](https://github.com/yearofthedan/warp/commit/400fe77d1d44bf9ab14f8402ba2d3c9ac853c0d0))
+
+
+### Bug Fixes
+
+* **diff:** leave loosened findings out of --fail ([61edcdc](https://github.com/yearofthedan/warp/commit/61edcdccb4f81bd47dcf4f7b7f97ce936e8f928f))
+
 ## [0.7.0](https://github.com/yearofthedan/warp/compare/warp-v0.6.0...warp-v0.7.0) (2026-11-29)
 
 
