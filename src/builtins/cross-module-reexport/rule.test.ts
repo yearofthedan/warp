@@ -49,6 +49,7 @@ const facts = (path: string, imports: ImportEdge[] = []): FileFacts => ({
   functions: [],
   classes: [],
   chains: [],
+  joins: [],
   exports: [],
 });
 

@@ -48,6 +48,7 @@ plugins: see [custom-rules.md](custom-rules.md).
 | [`export-spread`](../src/builtins/export-spread/README.md) | A module more of whose children use one outside value than `max`. | `max`, `ignore` |
 | [`export-surface`](../src/builtins/export-surface/README.md) | A module from whose own files other modules import more names than `max`. | `max` |
 | [`module-dependencies`](../src/builtins/module-dependencies/README.md) | A module whose imports cross more boundaries than `max`. | `max`, `ignore` |
+| [`repeated-derivation`](../src/builtins/repeated-derivation/README.md) | The same join on other modules' data, made by hand in two or more modules. | |
 
 ## Findings
 
