@@ -24,14 +24,14 @@ src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/uti
 ## Read it as a question about the design
 
 A finding says the code and the config disagree, and asks why. It is a question about the design, not a number to get
-under. Answer it from the uses: list each consumer of what the finding names, with its file and line, and ask three
-questions of each.
+under. Answer it from the uses: list each consumer of what the finding names, with its file and line, and question
+each one. These questions find most problems:
 
 - **Is the consumer rebuilding something another module should hand it?** Two modules that compute the same thing
   from a third module's data are doing that module's work.
-- **Do production code and test code bleed into each other?** Tests keep the dependency direction too. A core
-  module's unit tests use a fake of the port the core declares, kept beside the port. Cases against the real adapter
-  are the adapter's contract tests, in the adapter's module.
+- **Do production code and test code bleed into each other?** A module's tests depend only on what the module itself
+  may depend on, so they keep the dependency direction too. A core module that declares a port tests against a fake of
+  that port, kept beside it. Tests against the real adapter are the adapter's contract tests, in the adapter's module.
 - **Does `warp.yaml` match the code?** A missing boundary counts unrelated code as one module. A boundary that isn't
   real splits one idea across two modules, and every use between them shows up as a finding.
 
@@ -142,7 +142,7 @@ hides it.
 An exception, a split or a new boundary is a design decision. When it is someone else's to make, bring them what
 decides it: each consumer checked, with its file and line; the options, including restructuring the code and
 correcting the config, with what each costs; and the one you recommend. A fix can cost coupling elsewhere, such as a
-module that now has to read another's raw data, and that cost belongs beside it.
+new import from one module into another, and that cost belongs beside it.
 
 ## Work through existing findings one at a time
 
