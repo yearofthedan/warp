@@ -1,4 +1,4 @@
-import type { ConfigData } from '../../domain/model/data.ts';
+import type { ConfigData } from '../../domain/config/data.ts';
 import type { ModuleView } from '../../domain/model/resolve.ts';
 import type { Finding, ProjectContext } from '../../domain/rules/rule.ts';
 

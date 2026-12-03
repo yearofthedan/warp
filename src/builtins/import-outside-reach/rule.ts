@@ -1,5 +1,5 @@
-import type { ConfigData } from '../../domain/model/data.ts';
-import { exposesText } from '../../domain/model/text.ts';
+import type { ConfigData } from '../../domain/config/data.ts';
+import { exposesText } from '../../domain/config/text.ts';
 import { fixSteps, reachSize, sentence } from '../advice.ts';
 import { place } from '../place.ts';
 import { title } from '../shared.ts';

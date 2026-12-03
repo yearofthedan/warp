@@ -15,6 +15,9 @@ const module = (id: string, parent?: ModuleView): ModuleView => {
     files: [],
     looseFiles: [],
     ...(parent ? { parent } : {}),
+    get instance() {
+      return this;
+    },
   };
   parent?.children.push(view);
   return view;

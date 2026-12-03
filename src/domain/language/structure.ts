@@ -7,8 +7,8 @@ import type {
   PackageRefData,
   RefData,
   TestModuleData,
-} from '../model/data.ts';
-import { type Fail, isName, isRecord, list } from '../model/shared.ts';
+} from '../config/data.ts';
+import { type Fail, isName, isRecord, list } from './shared.ts';
 import type { ParseRuleset } from './rulesets.ts';
 
 export interface PendingRef {

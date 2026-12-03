@@ -1,7 +1,7 @@
-import type { RefData } from '../domain/model/data.ts';
+import type { RefData } from '../domain/config/data.ts';
 import type { Fix } from '../domain/fixes/fixes.ts';
 import type { Verdicts } from '../domain/model/reach.ts';
-import { show } from '../domain/model/text.ts';
+import { show } from '../domain/config/text.ts';
 import type { Model } from '../domain/model/resolve.ts';
 
 export const refText = (ref: RefData): string => show(ref);

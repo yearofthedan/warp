@@ -37,6 +37,31 @@ const tree = (model: Model): string[] =>
   model.modules.map((module) => `${module.id} ${module.archetype ?? 'files'}: ${JSON.stringify(module.files)}`);
 
 describe('resolveModel', () => {
+  it('gives each module the instance it belongs to: an inline archetype belongs to the module that holds it', () => {
+    const model = resolve(
+      "root: { modules: { app: { dir: src, modules: { ui: { dir: ui, modules: { main: { files: '*.ts' } } } } } } }",
+      ['src/ui/main.ts'],
+    );
+    const app = model.modules.find((module) => module.id === 'src')!;
+    const ui = model.modules.find((module) => module.id === 'src/ui')!;
+    const main = model.modules.find((module) => module.id === 'src/ui:main')!;
+    assert.equal(model.root.instance, model.root);
+    assert.equal(app.instance, model.root);
+    assert.equal(ui.instance, model.root);
+    assert.equal(main.instance, model.root);
+  });
+
+  it('makes a use of a named archetype its own instance, and the modules inside it belong to that use', () => {
+    const model = resolve(
+      "root: { modules: { cart: { dir: src/cart, archetype: feature } } }\narchetypes: { feature: { modules: { main: { files: '*.ts' } } } }",
+      ['src/cart/main.ts'],
+    );
+    const cart = model.modules.find((module) => module.id === 'src/cart')!;
+    const main = model.modules.find((module) => module.id === 'src/cart:main')!;
+    assert.equal(cart.instance, cart);
+    assert.equal(main.instance, cart);
+  });
+
   it("makes each files module a module of its own inside the root, named by the root's folder and its name", () => {
     const model = resolve("root: { modules: { main: { files: main.ts }, rest: { files: '**' } } }", [
       'main.ts',
