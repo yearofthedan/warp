@@ -130,7 +130,7 @@ archetypes:
             description: 'Formats for findings and the model: text, JSON, SARIF and agent hooks'
             dir: reporters
             dependencies: [domain]
-            exposes: all
+            exposes: { files: [index.ts, model.ts, report.ts] }
             test: { modules: { tests: { files: '*.test.ts', dependencies: [npm:yaml] } } }
       cli:
         description: The CLI, which wires adapters, reporters and the built-in rules together

@@ -1,7 +1,5 @@
-import type { Delta } from '../../domain/rules/diff.ts';
 import type { Finding } from '../../domain/rules/rule.ts';
-
-export type Report = { mode: 'check'; findings: Finding[] } | { mode: 'diff'; delta: Delta };
+import { failing, type Report } from './report.ts';
 
 export interface ReportContext {
   toolVersion: string;
@@ -17,9 +15,6 @@ export interface Reporter {
 
 export const unavailable = (problem: string): string =>
   `Warp architecture feedback is unavailable, so edits are not checked: ${problem}`;
-
-export const failing = (report: Report): Finding[] =>
-  report.mode === 'check' ? report.findings : [...report.delta.added, ...report.delta.worsened];
 
 export const actionable = (report: Report): Finding[] =>
   report.mode === 'check' ? report.findings : [...failing(report), ...report.delta.loosened];
