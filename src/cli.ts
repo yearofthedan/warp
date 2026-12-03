@@ -14,7 +14,7 @@ import { findConfig, parseConfig, yamlConfig } from './adapters/config/loadConfi
 import { toolDigest } from './adapters/git/toolDigest.ts';
 import { gitDirCache } from './adapters/git/cache.ts';
 import { gitRepository, projectPathOf } from './adapters/git/repository.ts';
-import type { ConfigData } from './domain/model/data.ts';
+import type { ConfigData } from './domain/config/data.ts';
 import { anyRuleOn, rulesOf } from './domain/model/settings.ts';
 import { loadConfig } from './app/load.ts';
 import { ConfigError } from './domain/errors/configError.ts';

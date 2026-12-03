@@ -1,8 +1,8 @@
 import { listsPackage } from '../packages.ts';
 import { place } from '../place.ts';
-import type { ConfigData } from '../../domain/model/data.ts';
+import type { ConfigData } from '../../domain/config/data.ts';
 import { sitesOf } from '../../domain/fixes/fixes.ts';
-import { packageText } from '../../domain/model/text.ts';
+import { packageText } from '../../domain/config/text.ts';
 import type { Grant } from '../../domain/model/reach.ts';
 import type { Model } from '../../domain/model/resolve.ts';
 import type { ExternalImport } from '../../domain/facts/facts.ts';

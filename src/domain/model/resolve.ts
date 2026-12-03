@@ -1,5 +1,5 @@
 import { ConfigError } from '../errors/configError.ts';
-import type { ArchetypeData, ConfigData, DirModuleData, ModuleData, TestModuleData } from './data.ts';
+import type { ArchetypeData, ConfigData, DirModuleData, ModuleData, RefData, TestModuleData } from '../config/data.ts';
 
 export interface Folders {
   folders(dir: string): string[];
@@ -15,6 +15,7 @@ export interface ModuleView {
   archetype?: string;
   captures: Record<string, string>;
   parent?: ModuleView;
+  readonly instance: ModuleView;
   children: ModuleView[];
   files: string[];
   looseFiles: string[];
@@ -27,8 +28,43 @@ export interface Model {
   isTest(file: string): boolean;
 }
 
+export type View = 'production' | 'test';
+
 export const declarationOf = (config: ConfigData, module: ModuleView): ModuleData | undefined =>
   module.parent && config.archetypes[module.parent.archetype!]!.modules.find((data) => data.name === module.name);
+
+const bindingOf = (config: ConfigData, holder: ModuleView, name: string, view: View): RefData | undefined => {
+  const declared = declarationOf(config, holder.instance) as DirModuleData | undefined;
+  return (view === 'test' ? declared?.testInputs?.[name] : undefined) ?? declared?.inputs?.[name];
+};
+
+export interface Concrete {
+  holder: ModuleView;
+  ref: RefData;
+  via: RefData[];
+}
+
+export const concrete = (config: ConfigData, holder: ModuleView, ref: RefData, view: View): Concrete | undefined => {
+  if (ref.kind === 'module') {
+    let at: ModuleView | undefined = holder;
+    for (let up = ref.up ?? 0; up > 0 && at; up -= 1) at = at.parent;
+    return at && { holder: at, ref: { ...ref, up: 0 }, via: [] };
+  }
+  if (ref.kind === 'package') return { holder, ref, via: [] };
+  const bound = bindingOf(config, holder, ref.name, view);
+  const { instance } = holder;
+  if (!bound || !instance.parent) return undefined;
+  const surface = ref.surface ?? (bound.kind === 'package' ? undefined : bound.surface);
+  const found = concrete(config, instance.parent, bound.kind === 'package' ? bound : { ...bound, surface }, view);
+  return found && { ...found, via: [bound, ...found.via] };
+};
+
+export const modulesNamed = (config: ConfigData, holder: ModuleView, ref: RefData): ModuleView[] => {
+  const found = concrete(config, holder, ref, 'production');
+  if (!found || found.ref.kind !== 'module') return [];
+  const { module } = found.ref;
+  return found.holder.children.filter((child) => child.name === module);
+};
 
 interface Claim {
   module: DirModuleData;
@@ -138,6 +174,7 @@ const childModule = (folder: ModuleView, name: string, kind: 'files' | 'test'): 
       children: [],
       files: [],
       looseFiles: [],
+      instance: folder.instance,
     };
     folder.children.push(module);
   }
@@ -204,6 +241,9 @@ const build = (resolution: Resolution, { dir, archetype, captures, parent, name,
     children: [],
     files: [],
     looseFiles: [],
+    get instance(): ModuleView {
+      return archetype.inline && parent ? parent.instance : module;
+    },
   };
   resolution.byDir.set(dir, module);
   for (const [childDir, claims] of [...claimsIn(resolution, module, archetype)].sort(([a], [b]) =>

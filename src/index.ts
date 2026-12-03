@@ -1,5 +1,5 @@
 export { loadConfigData, type LoadedConfigData } from './app/load.ts';
-export type * from './domain/model/data.ts';
+export type * from './domain/config/data.ts';
 export type {
   ClassFacts,
   Complexity,

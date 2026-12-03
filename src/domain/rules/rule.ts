@@ -1,5 +1,5 @@
 import { ConfigError } from '../errors/configError.ts';
-import type { ConfigData } from '../model/data.ts';
+import type { ConfigData } from '../config/data.ts';
 import type { Verdicts } from '../model/reach.ts';
 import type { Model, ModuleView } from '../model/resolve.ts';
 import type { FileFacts, Project } from '../facts/facts.ts';

@@ -27,29 +27,67 @@ archetypes:
       domain:
         description: 'What warp knows, with no I/O: the model, its config language, fixes, facts and the rules API'
         dir: domain
-        exposes: [errors, model, language, fixes, facts, rules]
+        exposes: [errors, config, model, language, fixes, facts, rules]
+        ruleset: { rules: { export-consumers: off } }
         modules:
           errors:
             description: 'ConfigError, which every layer raises or reports when a config is wrong'
             dir: errors
             exposes: all
-            ruleset: { rules: { export-consumers: off } }
-          model:
-            description: 'ConfigData, resolving files to modules, reach, and rule settings by place'
-            dir: model
-            dependencies: [errors]
+          config:
+            description: 'ConfigData, what a compiled warp.yaml holds, and how its parts read as text'
+            dir: config
             exposes: all
-            ruleset: { rules: { export-surface: { max: 40 } } }
-            test: { modules: { tests: { files: '*.test.ts', dependencies: [language, npm:yaml] } } }
           language:
             description: 'Compiling a parsed warp.yaml into ConfigData: shape, names, cross-checks and rulesets'
             dir: language
-            dependencies: [errors, model]
-            exposes: { files: [compile.ts] }
+            entry: compile.ts
+            dependencies: [errors, config]
+            modules:
+              shared:
+                description: 'What every stage uses to read raw YAML values and report problems'
+                files: shared.ts
+                exposes: all
+              rulesets:
+                description: 'Rulesets and rule settings as written'
+                files: rulesets.ts
+                dependencies: [errors, config, shared]
+                exposes: all
+              shape:
+                description: "warp.yaml's modules and archetypes, with each name it uses resolved to what it means"
+                files: structure.ts
+                dependencies: [config, shared, rulesets]
+                exposes: all
+              checks:
+                description: 'Cross-checks once every name is known: references, requires and inputs'
+                files: [references.ts, requirements.ts]
+                dependencies: [config, shared, shape]
+                exposes: all
+          model:
+            description: 'The model resolved from ConfigData: modules, reach, and rule settings by place'
+            dir: model
+            exposes: all
+            modules:
+              resolve:
+                description: 'Resolving ConfigData over the files into modules'
+                files: resolve.ts
+                dependencies: [errors, config]
+                exposes: all
+              reach:
+                description: 'What each file may import, and why'
+                files: reach.ts
+                dependencies: [config, resolve]
+                exposes: all
+              settings:
+                description: 'Which rules are on, and with what options, at each module and file'
+                files: settings.ts
+                dependencies: [config, resolve]
+                exposes: all
+            test: { modules: { tests: { files: '*.test.ts', dependencies: [config, language, npm:yaml] } } }
           fixes:
             description: The config edits that would allow a refused import
             dir: fixes
-            dependencies: [model]
+            dependencies: [config, model]
             exposes: all
           facts:
             description: What analysis reads from each file, which is all a rule sees of the source
@@ -60,7 +98,7 @@ archetypes:
             dir: rules
             exposes: [rule, registry, findings]
             modules:
-              rule: { files: rule.ts, dependencies: [errors, model, facts], exposes: all }
+              rule: { files: rule.ts, dependencies: [errors, config, model, facts], exposes: all }
               registry: { files: registry.ts, dependencies: [errors, rule], exposes: all }
               findings: { files: diff.ts, dependencies: [rule], exposes: all }
             test: { modules: { tests: { files: '*.test.ts', dependencies: [facts] } } }
@@ -68,7 +106,14 @@ archetypes:
         dir: builtins
         archetype: builtins
         dependencies:
-          { errors: domain.errors, model: domain.model, rules: domain.rules, fixes: domain.fixes, facts: domain.facts }
+          {
+            errors: domain.errors,
+            config: domain.config,
+            model: domain.model,
+            rules: domain.rules,
+            fixes: domain.fixes,
+            facts: domain.facts,
+          }
         test: { dependencies: [app] }
       app:
         description: Loading a config, running the rules on a model, and diffing two commits, behind ports
@@ -95,7 +140,7 @@ archetypes:
               folders:
                 description: The project's folders on disk
                 files: folders.ts
-                dependencies: [domain, 'node:fs', 'node:path']
+                dependencies: [domain.model, 'node:fs', 'node:path']
                 exposes: all
               source:
                 description: One file as the checker sees it, and the program it is read from
@@ -105,18 +150,19 @@ archetypes:
               imports:
                 description: A file's imports of project files and packages
                 dir: imports
-                dependencies: [source, domain, 'node:module', 'node:path', npm:typescript]
+                dependencies: [source, domain.facts, 'node:module', 'node:path', npm:typescript]
                 exposes: all
               declarations:
                 description: "A file's declarations: members, functions, classes and the chains that use them"
                 dir: declarations
-                dependencies: [source, domain, npm:typescript]
+                dependencies: [source, domain.facts, npm:typescript]
                 exposes: all
-            test: { modules: { tests: { files: '*.test.ts' } } }
+            test: { modules: { tests: { files: '*.test.ts', dependencies: [domain.facts] } } }
           config:
             description: Reading a warp.yaml file and loading its plugins
             dir: config
-            dependencies: [app, domain, 'node:crypto', 'node:fs', 'node:module', 'node:path', 'node:url', npm:yaml]
+            dependencies:
+              [app, domain.errors, 'node:crypto', 'node:fs', 'node:module', 'node:path', 'node:url', npm:yaml]
             exposes: all
             test: { modules: { tests: { files: '*.test.ts' } } }
           git:
@@ -129,9 +175,9 @@ archetypes:
           reporters:
             description: 'Formats for findings and the model: text, JSON, SARIF and agent hooks'
             dir: reporters
-            dependencies: [domain]
+            dependencies: [domain.model, domain.rules]
             exposes: { files: [index.ts, model.ts, report.ts] }
-            test: { modules: { tests: { files: '*.test.ts', dependencies: [npm:yaml] } } }
+            test: { modules: { tests: { files: '*.test.ts', dependencies: [domain.language, npm:yaml] } } }
       cli:
         description: The CLI, which wires adapters, reporters and the built-in rules together
         files: cli.ts
@@ -142,7 +188,7 @@ archetypes:
 
   builtins:
     description: "warp's own rules: one folder per rule, the list of them, and the helpers rules share"
-    requires: [errors, model, rules, fixes, facts]
+    requires: [errors, config, model, rules, fixes, facts]
     exposes: [list]
     ruleset: { rules: { export-spread: { ignore: [rules] } } }
     modules:
@@ -150,18 +196,24 @@ archetypes:
         description: The built-in rules with their docs links
         files: index.ts
         ruleset: [warp:wiring]
-        dependencies: [rule, rules, model]
+        dependencies: [rule, configRule, rules, model]
         exposes: all
       helpers:
         description: What more than one rule needs, such as advice text, loops and package names
         files: '*.ts'
-        dependencies: [errors, model, rules, fixes, facts]
+        dependencies: [errors, config, model, rules, fixes, facts]
         exposes: all
         ruleset: [warp:toolkit]
       rule:
         dir: '*'
         archetype: rule
-        dependencies: [helpers, rules, model, fixes, facts]
+        dependencies: [helpers, rules, model, facts]
+        test: { dependencies: [app] }
+      configRule:
+        description: The rules that read the config as written
+        dir: [dead-config, import-outside-reach, package-glob, package-outside-reach]
+        archetype: configRule
+        dependencies: [helpers, rules, config, model, fixes, facts]
         test: { dependencies: [app] }
     test:
       requires: [app]
@@ -172,12 +224,21 @@ archetypes:
     description: 'One built-in rule: its rule, its tests, its scenarios and its page'
     marker: README.md
     entry: rule.ts
-    requires: [helpers, rules, model]
+    test:
+      requires: [app]
+      modules:
+        tests: { files: '**/*.test.ts', dependencies: [app, npm:yaml] }
+
+  configRule:
+    description: 'A built-in rule that reads the config as written, and the files it splits out of rule.ts'
+    marker: README.md
+    entry: rule.ts
+    requires: [helpers, rules, config, model]
     modules:
       parts:
         description: What a rule splits out of rule.ts
         files: '**'
-        dependencies: [helpers, rules, model]
+        dependencies: [helpers, rules, config, model]
         exposes: all
     test:
       requires: [app]
