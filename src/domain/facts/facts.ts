@@ -12,6 +12,7 @@ export interface FileFacts {
   functions: FunctionFacts[];
   classes: ClassFacts[];
   chains: Chain[];
+  joins: Join[];
   exports: Export[];
 }
 
@@ -83,6 +84,13 @@ export interface Chain {
   root?: Declared;
   hops: Declared[];
   call: boolean;
+}
+
+export interface Join {
+  line: number;
+  kind: 'compare' | 'key';
+  left: Declared;
+  right: Declared;
 }
 
 export interface Export {
