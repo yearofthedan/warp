@@ -21,7 +21,7 @@ import { ConfigError } from './domain/errors/configError.ts';
 import type { Rule } from './domain/rules/rule.ts';
 import { reporters } from './adapters/reporters/index.ts';
 import { modelJson, modelText } from './adapters/reporters/model.ts';
-import { failing, type Report } from './adapters/reporters/reporter.ts';
+import { failing, type Report } from './adapters/reporters/report.ts';
 
 const usage = `usage:
   warp check [--config <file>] [--reporter <name>] [--fail]
