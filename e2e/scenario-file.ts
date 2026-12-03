@@ -44,7 +44,8 @@ const commandOf = (block: Block, path: string): { args: string[]; cwd: string } 
 };
 
 const fileOf = (block: Block, files: Map<string, string>, path: string): void => {
-  const [, file] = block.info.split(/\s+/);
+  const [language, file] = block.info.split(/\s+/);
+  if (!file && language === 'text') return;
   if (!file)
     throw new Error(`${path}:${block.end + 1}: a block before the command names its file, such as: ts src/a.ts`);
   if (files.has(file)) throw new Error(`${path}: ${file} is given twice`);
