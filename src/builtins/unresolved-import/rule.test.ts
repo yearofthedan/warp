@@ -13,6 +13,7 @@ const facts = (path: string, unresolved: UnresolvedImport[] = []): FileFacts => 
   functions: [],
   classes: [],
   chains: [],
+  joins: [],
   exports: [],
 });
 

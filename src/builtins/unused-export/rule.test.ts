@@ -52,6 +52,7 @@ const facts = (path: string, imports: ImportEdge[] = [], exports: Export[] = [])
   functions: [],
   classes: [],
   chains: [],
+  joins: [],
   exports,
 });
 

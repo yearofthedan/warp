@@ -20,6 +20,7 @@ import { unclaimedFile } from './unclaimed-file/rule.ts';
 import { unresolvedImport } from './unresolved-import/rule.ts';
 import { deadConfig } from './dead-config/rule.ts';
 import { unusedExport } from './unused-export/rule.ts';
+import { repeatedDerivation } from './repeated-derivation/rule.ts';
 
 const ruleClasses = {
   boundaries: [
@@ -36,7 +37,7 @@ const ruleClasses = {
     unusedExport,
   ],
   cohesion: [functionCohesion, cognitiveComplexity, classCohesion, fileCohesion, moduleSize],
-  coupling: [exportConsumers, exportSpread, exportSurface, moduleDependencies],
+  coupling: [exportConsumers, exportSpread, exportSurface, moduleDependencies, repeatedDerivation],
 };
 
 export const builtinRules: readonly Rule[] = Object.values(ruleClasses).flat();

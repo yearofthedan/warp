@@ -88,7 +88,8 @@ warp model --json
         "module-dependencies": {
           "max": 4,
           "ignore": []
-        }
+        },
+        "repeated-derivation": {}
       }
     },
     {
@@ -147,7 +148,8 @@ warp model --json
         "module-dependencies": {
           "max": 4,
           "ignore": []
-        }
+        },
+        "repeated-derivation": {}
       }
     },
     {
@@ -206,7 +208,8 @@ warp model --json
         "module-dependencies": {
           "max": 4,
           "ignore": []
-        }
+        },
+        "repeated-derivation": {}
       }
     }
   ]
