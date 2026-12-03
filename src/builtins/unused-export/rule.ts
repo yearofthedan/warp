@@ -1,7 +1,7 @@
 import { within } from '../boundaries.ts';
-import type { ConfigData, ExposesData } from '../../domain/model/data.ts';
 import type { Export, FileFacts, ImportEdge } from '../../domain/facts/facts.ts';
-import { declarationOf, type Model, type ModuleView } from '../../domain/model/resolve.ts';
+import type { Model, ModuleView } from '../../domain/model/resolve.ts';
+import type { Verdicts } from '../../domain/model/reach.ts';
 import { type Finding, noOptions, type ProjectRule } from '../../domain/rules/rule.ts';
 
 const id = 'unused-export';
@@ -15,11 +15,11 @@ export const unusedExport: ProjectRule = {
   id,
   scope: 'project',
   parseOptions: noOptions,
-  check: ({ config, model, verdicts, project, atModule }) => {
+  check: ({ model, verdicts, project, atModule }) => {
     const uses = productionUses(model, project.files);
     const byPath = new Map(project.files.map((file) => [file.path, file]));
     return model.modules
-      .filter((module) => judged(config, model, module) && atModule(module).on)
+      .filter((module) => judged(verdicts, model, module) && atModule(module).on)
       .flatMap((module) =>
         [...verdicts.surface(module)]
           .filter((path) => model.moduleOf(path) === module)
@@ -35,15 +35,9 @@ export const unusedExport: ProjectRule = {
 const productionUses = (model: Model, files: readonly FileFacts[]): Use[] =>
   files.flatMap(({ path, imports }) => (model.isTest(path) ? [] : imports.map((edge) => ({ from: path, edge }))));
 
-const judged = (config: ConfigData, model: Model, module: ModuleView): boolean => {
-  const exposes = exposesOf(config, module);
+const judged = (verdicts: Verdicts, model: Model, module: ModuleView): boolean => {
+  const exposes = verdicts.exposes(module);
   return exposes?.kind === 'files' && !(module.parent === model.root && exposes.entry === true);
-};
-
-const exposesOf = (config: ConfigData, module: ModuleView): ExposesData | undefined => {
-  if (module.kind === 'dir') return config.archetypes[module.archetype!]?.exposes;
-  const declared = declarationOf(config, module);
-  return declared?.kind === 'files' ? declared.exposes : undefined;
 };
 
 const used = (model: Model, module: ModuleView, path: string, name: Export, uses: readonly Use[]): boolean =>

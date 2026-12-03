@@ -4,9 +4,9 @@ import {
   isTestData,
   type ModuleData,
   type RefData,
-} from '../../domain/model/data.ts';
+} from '../../domain/config/data.ts';
 import type { Grant } from '../../domain/model/reach.ts';
-import { show } from '../../domain/model/text.ts';
+import { show } from '../../domain/config/text.ts';
 import type { ModuleView } from '../../domain/model/resolve.ts';
 import type { Finding } from '../../domain/rules/rule.ts';
 import { listsPackage } from '../packages.ts';

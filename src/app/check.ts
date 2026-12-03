@@ -1,4 +1,4 @@
-import type { ConfigData } from '../domain/model/data.ts';
+import type { ConfigData } from '../domain/config/data.ts';
 import { checkModel } from './checkModel.ts';
 import { type ConfigLines, placeFindings } from './configLines.ts';
 import { type Model, resolveModel } from '../domain/model/resolve.ts';

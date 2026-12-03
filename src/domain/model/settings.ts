@@ -1,7 +1,5 @@
-import type { ArchetypeData, ConfigData, ModuleData, RefData, RuleSettingsData, RulesetData } from './data.ts';
-import { modulesNamed } from './reach.ts';
-import { declarationOf, type Model, type ModuleView } from './resolve.ts';
-import { isRecord } from './shared.ts';
+import type { ArchetypeData, ConfigData, ModuleData, RefData, RuleSettingsData, RulesetData } from '../config/data.ts';
+import { declarationOf, type Model, type ModuleView, modulesNamed } from './resolve.ts';
 
 export interface RuleAt {
   on: boolean;
@@ -80,7 +78,7 @@ const ruleAt = (
     const setting = Object.hasOwn(layer.rules, id) ? layer.rules[id] : layer.rules['*'];
     if (setting === undefined) continue;
     at.on = setting !== false;
-    if (!isRecord(setting)) continue;
+    if (typeof setting !== 'object') continue;
     const modules = moduleOptions.filter((key) => Array.isArray(setting[key]));
     Object.assign(
       at.options,

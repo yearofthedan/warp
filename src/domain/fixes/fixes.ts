@@ -1,5 +1,5 @@
-import type { ArchetypeData, ConfigData, DirModuleData, ExposesData, ModuleData, RefData } from '../model/data.ts';
-import { instanceOf, verdicts } from '../model/reach.ts';
+import type { ArchetypeData, ConfigData, DirModuleData, ExposesData, ModuleData, RefData } from '../config/data.ts';
+import { verdicts } from '../model/reach.ts';
 import { ancestors, type Model, type ModuleView, subtree } from '../model/resolve.ts';
 
 export interface Site {
@@ -168,15 +168,11 @@ const usesOf = (config: ConfigData, archetype: string): Use[] =>
   );
 
 const chainTo = (config: ConfigData, holder: ModuleView, target: ModuleView): string[] | undefined => {
-  const scope = instanceOf({ config }, target.parent!);
+  const scope = target.parent!.instance;
   const chain: string[] = [];
-  for (
-    let instance = instanceOf({ config }, holder);
-    instance.parent;
-    instance = instanceOf({ config }, instance.parent)
-  ) {
+  for (let instance = holder.instance; instance.parent; instance = instance.parent.instance) {
     if (!chain.includes(instance.archetype!)) chain.push(instance.archetype!);
-    if (instanceOf({ config }, instance.parent) === scope) return chain;
+    if (instance.parent.instance === scope) return chain;
   }
   return undefined;
 };

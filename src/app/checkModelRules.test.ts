@@ -4,7 +4,7 @@ import { parse } from 'yaml';
 import type { ExternalImport, ImportEdge, FileFacts } from '../domain/facts/facts.ts';
 import { builtinRules, warp } from '../builtins/index.ts';
 import { checkModel } from './checkModel.ts';
-import type { ConfigData } from '../domain/model/data.ts';
+import type { ConfigData } from '../domain/config/data.ts';
 import { loadConfigData } from './load.ts';
 
 import { type Folders, type Model, resolveModel } from '../domain/model/resolve.ts';

@@ -1,6 +1,6 @@
 import type { Project } from '../domain/facts/facts.ts';
 import type { Rule, Finding, ProjectContext } from '../domain/rules/rule.ts';
-import type { ConfigData } from '../domain/model/data.ts';
+import type { ConfigData } from '../domain/config/data.ts';
 import { verdicts } from '../domain/model/reach.ts';
 import type { Model } from '../domain/model/resolve.ts';
 import { settings, type Settings } from '../domain/model/settings.ts';

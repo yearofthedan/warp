@@ -1,6 +1,16 @@
-import type { ConfigData, DirModuleData, ExposesData, RefData } from './data.ts';
-import { show } from './text.ts';
-import { ancestors, declarationOf, fillPattern, globRegex, type Model, type ModuleView, subtree } from './resolve.ts';
+import type { ConfigData, ExposesData, RefData } from '../config/data.ts';
+import { show } from '../config/text.ts';
+import {
+  ancestors,
+  concrete,
+  declarationOf,
+  fillPattern,
+  globRegex,
+  type Model,
+  type ModuleView,
+  subtree,
+  type View,
+} from './resolve.ts';
 
 export interface Grant {
   owner: string;
@@ -18,8 +28,6 @@ export type Refusal =
   | { reason: 'above' }
   | { reason: 'not-in-dependencies' }
   | { reason: 'test' };
-
-export type View = 'production' | 'test';
 
 export type Verdict = { allowed: true; grant: Grant } | ({ allowed: false } & Refusal);
 
@@ -118,58 +126,8 @@ const exposed = (state: State, module: ModuleView, name: string | undefined): Re
   return new Set([...all].filter((file) => patterns.some((pattern) => globRegex(pattern).test(inside(file)))));
 };
 
-export const instanceOf = (state: { config: ConfigData }, holder: ModuleView): ModuleView => {
-  let at = holder;
-  while (state.config.archetypes[at.archetype!]!.inline && at.parent) at = at.parent;
-  return at;
-};
-
-const bindingOf = (
-  state: { config: ConfigData },
-  holder: ModuleView,
-  name: string,
-  view: View,
-): RefData | undefined => {
-  const instance = instanceOf(state, holder);
-  const declared = declarationOf(state.config, instance) as DirModuleData | undefined;
-  return (view === 'test' ? declared?.testInputs?.[name] : undefined) ?? declared?.inputs?.[name];
-};
-
-interface Concrete {
-  holder: ModuleView;
-  ref: RefData;
-  via: RefData[];
-}
-
-const concrete = (
-  state: { config: ConfigData },
-  holder: ModuleView,
-  ref: RefData,
-  view: View,
-): Concrete | undefined => {
-  if (ref.kind === 'module') {
-    let at: ModuleView | undefined = holder;
-    for (let up = ref.up ?? 0; up > 0 && at; up -= 1) at = at.parent;
-    return at && { holder: at, ref: { ...ref, up: 0 }, via: [] };
-  }
-  if (ref.kind === 'package') return { holder, ref, via: [] };
-  const bound = bindingOf(state, holder, ref.name, view);
-  const instance = instanceOf(state, holder);
-  if (!bound || !instance.parent) return undefined;
-  const surface = ref.surface ?? (bound.kind === 'package' ? undefined : bound.surface);
-  const found = concrete(state, instance.parent, bound.kind === 'package' ? bound : { ...bound, surface }, view);
-  return found && { ...found, via: [bound, ...found.via] };
-};
-
-export const modulesNamed = (config: ConfigData, holder: ModuleView, ref: RefData): ModuleView[] => {
-  const found = concrete({ config }, holder, ref, 'production');
-  if (!found || found.ref.kind !== 'module') return [];
-  const { module } = found.ref;
-  return found.holder.children.filter((child) => child.name === module);
-};
-
 const resolve = (state: State, module: ModuleView, ref: RefData, view: View): ReadonlySet<string> => {
-  const found = concrete(state, module, ref, view);
+  const found = concrete(state.config, module, ref, view);
   if (!found || found.ref.kind !== 'module') return none;
   const { holder, ref: target } = found;
   return union(
@@ -181,15 +139,15 @@ const resolve = (state: State, module: ModuleView, ref: RefData, view: View): Re
 
 const describe = (state: State, module: ModuleView, ref: RefData, view: View = 'production'): string => {
   if (ref.kind !== 'required') return show(ref);
-  const instance = instanceOf(state, module);
-  const found = concrete(state, module, ref, view);
+  const instance = module.instance;
+  const found = concrete(state.config, module, ref, view);
   const bound = found ? ` = ${show(found.ref)} in ${found.holder.id}` : '';
   return `${show(ref)} (input of ${instance.id}${bound})`;
 };
 
 const grants = (state: State, holder: ModuleView, owner: string, refs: readonly RefData[], view: View): Grant[] =>
   refs.map((ref) => {
-    const found = concrete(state, holder, ref, view);
+    const found = concrete(state.config, holder, ref, view);
     return {
       owner,
       ref: describe(state, holder, ref, view),

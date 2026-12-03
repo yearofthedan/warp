@@ -1,6 +1,6 @@
 import { listsPackage } from '../packages.ts';
-import type { RefData } from '../../domain/model/data.ts';
-import { packageText, show } from '../../domain/model/text.ts';
+import type { RefData } from '../../domain/config/data.ts';
+import { packageText, show } from '../../domain/config/text.ts';
 import type { Grant } from '../../domain/model/reach.ts';
 import type { ModuleView } from '../../domain/model/resolve.ts';
 import { type Finding, noOptions, type ProjectContext, type ProjectRule } from '../../domain/rules/rule.ts';

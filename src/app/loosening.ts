@@ -1,4 +1,4 @@
-import type { ConfigData } from '../domain/model/data.ts';
+import type { ConfigData } from '../domain/config/data.ts';
 import type { Model, ModuleView } from '../domain/model/resolve.ts';
 import { type RuleAt, type Settings, settings } from '../domain/model/settings.ts';
 import type { Loosening } from '../domain/rules/rule.ts';
