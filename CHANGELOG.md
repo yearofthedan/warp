@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.9.0](https://github.com/yearofthedan/warp/compare/warp-v0.8.0...warp-v0.9.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **model:** a test module may no longer share a name with a module beside it; rename one, e.g. a root test module `orders` beside
+* **model:** a files module no longer takes a test block, and of: [self] no longer opens the files modules beside a test. To keep a test's reach:
+    - move a files module's tests beside it, opening it with of, e.g.
+      `tooling: { files: '*.ts', test: { modules: { tests: { files: '*.test.ts' } } } }` becomes
+      `tooling: { files: '*.ts' }` plus a test module `toolingTests: { files: '*.test.ts', of: [tooling] }`;
+    - add to of each module beside the tests whose files they import past its
+      exposes, e.g. `of: [self, logic]`;
+    - add to dependencies what the tests import that only a module beside them
+      named, e.g. `dependencies: [errors]`.
+    A finding on a test that imports a part's private file says to add the part
+    to its of.
+* **model:** a test module no longer reaches its holder's files or the modules beside it. To keep a test module's reach:
+    - add `of: [self]` to each test module that tests the module declaring it,
+      e.g. `test: { modules: { tests: { files: '*.test.ts', of: [self] } } }`;
+    - add to `dependencies` the modules a test helper module imports, e.g.
+      `runner: { dir: src/test-helpers/runner, dependencies: [drivers, domain] }`.
+    A finding on a test that reaches inside its own module says to add self to
+    its `of`. A module named `self` is a load error.
+
+### Features
+
+* **model:** hold test code to what it names, and open its own module with of: [self] ([fb1b04d](https://github.com/yearofthedan/warp/commit/fb1b04db852a742123fe78536f05db0511b61f9c))
+* **model:** let of open any module by dotted path, from any test module ([de60907](https://github.com/yearofthedan/warp/commit/de60907afeb03e0b0a17eef00e770cf65d8b3571))
+* **model:** open a module's parts to its tests with of, and drop the test block on files modules ([1424fe2](https://github.com/yearofthedan/warp/commit/1424fe28c12e3d0f739dad52740c64869ef828ce))
+
+
+### Bug Fixes
+
+* **language:** say where a files module's tests go when it has a test block ([5871498](https://github.com/yearofthedan/warp/commit/5871498720b465039afc0a09c0d567fbe148f9c0))
+
 ## [0.8.0](https://github.com/yearofthedan/warp/compare/warp-v0.7.0...warp-v0.8.0) (2026-12-03)
 
 
