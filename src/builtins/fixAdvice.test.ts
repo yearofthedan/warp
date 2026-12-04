@@ -148,6 +148,27 @@ describe('fixes for an import outside reach', () => {
     );
   });
 
+  it('opens the module to the outermost test module, whose of every test module inside it shares', () => {
+    const nested = `
+root:
+  modules:
+    log:
+      dir: src/log
+      test: { modules: { kit: { dir: kit, modules: { steps: { files: '*.steps.ts' } } } } }
+`;
+    const files = ['src/log/log.ts', 'src/log/kit/a.steps.ts'];
+    assert.equal(advice('src/log/kit/a.steps.ts', 'src/log/log.ts', files, nested), 'add self to root.log.kit.of');
+  });
+
+  it('opens a part of the module a test sits in with of, where the part keeps the file to itself', () => {
+    const hidden = yaml.replace(
+      "logic: { files: '*.ts', dependencies: [log], exposes: all }",
+      "logic: { files: '*.ts', dependencies: [log], exposes: { files: 'c/*.ts' } }",
+    );
+    assert.equal(advice('src/ui/a/a.page.ts', 'src/ui/a/a.ts', paths, hidden), 'add logic to card.pages.of');
+    assert.equal(advice('src/ui/a/a.page.ts', 'src/ui/a/a.ts'), 'add logic to card.pages.dependencies');
+  });
+
   it('names a module beside a holder inside the same archetype', () => {
     assert.equal(advice('src/log/log.test.ts', 'src/ui/shared.ts'), 'add ui to root.log.tests.dependencies');
   });

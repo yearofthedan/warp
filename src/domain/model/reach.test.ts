@@ -299,8 +299,9 @@ root:
     lib:
       dir: src/lib
       modules:
-        a: { files: a.ts, dependencies: [b], test: { modules: { spec: { files: a.test.ts } } } }
+        a: { files: a.ts, dependencies: [b] }
         b: { files: b.ts, exposes: all }
+      test: { modules: { spec: { files: a.test.ts, of: [a] } } }
   test:
     provides: [npm:vitest]
     modules:
@@ -374,14 +375,14 @@ archetypes:
     assert.deepEqual([...judged.surface(at('src/ui/a'), 'driver')], []);
   });
 
-  it("gives a files module's tests that module, what it reaches and the test kits above, and nothing beside it", () => {
-    assert.equal(said('src/lib/a.test.ts', 'src/lib/a.ts'), 'src/lib:a.spec uses src/lib:a');
+  it('opens to a test every file of the module its of names, and what that module reaches, and nothing beside it', () => {
+    assert.equal(said('src/lib/a.test.ts', 'src/lib/a.ts'), 'src/lib:spec uses src/lib:a');
     assert.equal(said('src/lib/a.test.ts', 'src/lib/b.ts'), 'a uses b');
     assert.equal(said('src/lib/a.test.ts', 'src/log/log.ts'), 'not-in-dependencies');
     assert.equal(said('src/lib/b.ts', 'src/lib/a.test.ts'), 'test');
     assert.deepEqual(setupInputs().judged.reach('src/lib/a.test.ts')!.map(grantText), [
-      'own module src/lib:a.spec',
-      'src/lib:a.spec uses src/lib:a',
+      'own module src/lib:spec',
+      'src/lib:spec uses src/lib:a',
       'a uses b',
       'root.test.provides uses npm:vitest',
     ]);

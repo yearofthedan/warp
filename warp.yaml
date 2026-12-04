@@ -12,12 +12,12 @@ root:
       files: ['*.ts', 'scripts/*.ts']
       dependencies: ['node:child_process', 'node:fs', 'node:url', npm:vite-plus, npm:typescript]
       exposes: all
-      test: { modules: { tests: { files: ['*.test.ts', 'scripts/*.test.ts'] } } }
   test:
     ruleset: [warp:test]
     provides: [npm:vite-plus/test, 'node:*']
     modules:
       e2e: { files: 'e2e/*.ts' }
+      toolingTests: { files: ['*.test.ts', 'scripts/*.test.ts'], of: [tooling] }
 
 archetypes:
   package:
@@ -83,7 +83,11 @@ archetypes:
                 files: settings.ts
                 dependencies: [config, resolve]
                 exposes: all
-            test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [config, language, npm:yaml] } } }
+            test:
+              {
+                modules:
+                  { tests: { files: '*.test.ts', of: [self], dependencies: [errors, config, language, npm:yaml] } },
+              }
           fixes:
             description: The config edits that would allow a refused import
             dir: fixes
@@ -157,7 +161,7 @@ archetypes:
                 dir: declarations
                 dependencies: [source, domain.facts, npm:typescript]
                 exposes: all
-            test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain.facts] } } }
+            test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [app, domain.facts] } } }
           config:
             description: Reading a warp.yaml file and loading its plugins
             dir: config
@@ -196,7 +200,7 @@ archetypes:
         description: The built-in rules with their docs links
         files: index.ts
         ruleset: [warp:wiring]
-        dependencies: [rule, configRule, rules, model]
+        dependencies: [rule, configRule, rules]
         exposes: all
       helpers:
         description: What more than one rule needs, such as advice text, loops and package names

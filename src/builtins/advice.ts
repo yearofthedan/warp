@@ -22,7 +22,7 @@ const step = (model: Model, fix: Fix, refs: readonly RefData[]): string => {
     case 'using':
       return `add ${refText(fix.ref)} to ${fix.site}`;
     case 'of':
-      return `add self to ${fix.site}`;
+      return `add ${fix.name} to ${fix.site}`;
     case 'require':
       return `add ${fix.name} to ${fix.archetype}.requires, bound in the dependencies of ${sentence(fix.sites)}`;
     case 'expose':

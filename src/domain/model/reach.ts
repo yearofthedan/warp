@@ -1,4 +1,4 @@
-import type { ConfigData, ExposesData, ModuleData, RefData } from '../config/data.ts';
+import type { ConfigData, ExposesData, OfData, RefData } from '../config/data.ts';
 import { show } from '../config/text.ts';
 import {
   archetypeOf,
@@ -9,6 +9,7 @@ import {
   fillPattern,
   globRegex,
   type Model,
+  openedOf,
   type ModuleView,
   subtree,
   type View,
@@ -192,28 +193,25 @@ const testReach = (state: State, module: ModuleView): Grant[] => [
 const inherited = (state: State, module: ModuleView): Grant[] => {
   const holder = module.parent!;
   if (holder.test) return [...using(state, module, 'test'), ...inherited(state, holder)];
-  const declared = declarationOf(state.config, module);
-  if (declared?.kind === 'test' && declared.tested !== undefined) return filesTests(state, module, declared.tested);
-  if (!opensSelf(declared)) return outside(module, [...using(state, module, 'test'), ...kits(state, holder)]);
-  const own = holder.children.filter((child) => child.kind === 'files');
   return outside(module, [
-    {
-      owner: module.id,
-      ref: holder.id,
-      files: union([new Set(holder.files), ...own.map((child) => new Set(child.files))]),
-    },
-    ...holder.children
-      .filter((child) => child.kind === 'dir' && !child.test)
-      .map((child) => ({ owner: holder.id, ref: child.id, files: surface(state, child, undefined, 'test') })),
-    ...using(state, holder, 'test'),
-    ...own.flatMap((child) => using(state, child, 'test')),
+    ...openedOf(state.config, module).flatMap((opened) => opens(state, module, opened)),
     ...using(state, module, 'test'),
     ...kits(state, holder),
   ]);
 };
 
-const opensSelf = (declared: ModuleData | undefined): boolean =>
-  declared?.kind !== 'files' && (declared?.of ?? []).some((opened) => opened.kind === 'self');
+const opens = (state: State, module: ModuleView, opened: OfData): Grant[] => {
+  const holder = module.parent!;
+  const targets =
+    opened.kind === 'self' ? [holder] : holder.children.filter((child) => !child.test && child.name === opened.name);
+  return targets.flatMap((target) => [
+    { owner: module.id, ref: target.id, files: new Set(target.files) },
+    ...target.children
+      .filter((child) => !child.test)
+      .map((child) => ({ owner: target.id, ref: child.id, files: surface(state, child, undefined, 'test') })),
+    ...using(state, target, 'test'),
+  ]);
+};
 
 const kits = (state: State, holder: ModuleView): Grant[] =>
   [holder, ...ancestors(holder)].flatMap((at) => testKit(state, at));
@@ -221,17 +219,6 @@ const kits = (state: State, holder: ModuleView): Grant[] =>
 const outside = (module: ModuleView, granted: readonly Grant[]): Grant[] => {
   const inside = new Set(subtree(module).flatMap((at) => at.files));
   return granted.map((grant) => ({ ...grant, files: new Set([...grant.files].filter((file) => !inside.has(file))) }));
-};
-
-const filesTests = (state: State, module: ModuleView, of: string): Grant[] => {
-  const holder = module.parent!;
-  const tested = holder.children.filter((child) => child.kind === 'files' && child.name === of);
-  return [
-    { owner: module.id, ref: `${holder.id}:${of}`, files: union(tested.map((child) => new Set(child.files))) },
-    ...tested.flatMap((child) => using(state, child, 'test')),
-    ...using(state, module, 'test'),
-    ...kits(state, holder),
-  ];
 };
 
 const testKit = (state: State, at: ModuleView): Grant[] =>
