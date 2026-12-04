@@ -256,8 +256,8 @@ archetypes:
     test:
       exposes: [driver]
       modules:
-        driver: { files: '*.driver.ts' }
-        tests: { files: '*.test.ts', dependencies: [driver] }
+        driver: { files: '*.driver.ts', of: [self] }
+        tests: { files: '*.test.ts', of: [self], dependencies: [driver] }
 ```
 
 ```text
@@ -269,9 +269,12 @@ e2e/checkout.dsl.ts                e2e:journeys                reaches each page
 e2e/checkout.test.ts               e2e                         reaches the journeys and what they reach
 ```
 
-- A test module reaches its own files, every file of the module that declares it, what that module reaches, what
-  every module above it provides, and what its own `dependencies` name. `cart.test.ts` reaches `logic` and `render`
-  because they are `src/cart`'s.
+- A test module reaches what a production module does: its own files, its children's surfaces and what its
+  `dependencies` name. It also reaches what every module above it provides. `order.seed.ts` reaches `domain` only
+  because `fixtures` names it.
+- `of: [self]` on a test module opens the module that declares it: every file of it and of its parts, and what that
+  module reaches. `cart.test.ts` reaches `logic` and `render` because its `of` names `self`. `self` is the only name
+  `of` takes, and no module may be called `self`.
 - `provides` reaches every test module inside, through nested archetypes too, except a test module's own folder:
   `fixtures.seeds` gives `builders` nothing, and `seeds` reaches `builders` because it names it.
 - A test module with `dir` is a folder of test code, and may hold test modules of its own; it may use an archetype,
@@ -292,6 +295,14 @@ e2e/checkout.test.ts               e2e                         reaches the journ
 - A test module's `files` claim ahead of any production module. Where several match, the deepest module's wins, then
   the more specific pattern, as for files modules. A `dir` test module's folder is its own, so `journeys` sits inside
   `e2e` rather than beside it.
+- Test code reaches another module's code through one of these grants:
+
+  | Written on | Grants | To |
+  | --- | --- | --- |
+  | a test module's `of: [self]` | every file of the module that declares it, and what that module reaches | that test module and the test modules inside it |
+  | a test module's `dependencies` | the surface, test surface included, of each module it names | that test module and the test modules inside it |
+  | a `test.provides` | each module and package it names | every test module inside, except inside the named module itself |
+  | a `test.exposes` | the named test modules, to test code outside | test code that reaches the module |
 - A file is test code only when a test module claims it. A test file nothing claims is production code of its module,
   or loose and reported by [`unclaimed-file`](../src/builtins/unclaimed-file/README.md).
 - [`module-cycle`](../src/builtins/module-cycle/README.md) leaves test modules' imports out.

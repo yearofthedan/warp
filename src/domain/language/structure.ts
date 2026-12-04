@@ -4,6 +4,7 @@ import type {
   ExposesData,
   FilesModuleData,
   ModuleData,
+  OfData,
   PackageRefData,
   RefData,
   TestModuleData,
@@ -64,7 +65,17 @@ const kindOf = new Map<readonly string[], string>([
   [rootKeys, 'the root'],
   [testKeys, 'a test block'],
 ]);
-const testModuleKeys = ['description', 'dir', 'files', 'archetype', 'dependencies', 'exposes', 'modules', 'ruleset'];
+const testModuleKeys = [
+  'description',
+  'dir',
+  'files',
+  'archetype',
+  'of',
+  'dependencies',
+  'exposes',
+  'modules',
+  'ruleset',
+];
 
 export const parseStructure = (root: unknown, archetypes: unknown, fail: Fail, ruleset: ParseRuleset): Structure => {
   const defs = archetypes === undefined ? {} : isRecord(archetypes) ? archetypes : {};
@@ -225,6 +236,8 @@ const productionModule = (state: State, scope: Scope, name: string, raw: unknown
   const where = `${scope.archetype}.${name}`;
   const def = record(state, where, raw);
   if (nameProblem(name)) state.fail(`${where}: a module's name has no dots, not '${name}'`);
+  if (name === 'self')
+    state.fail(`${where}: self names the module that declares tests in of; give this module another name`);
   checkKeys(state, where, def, moduleKeys);
   const inner: Scope = { ...scope, own: name };
   if (def.archetype !== undefined) return [instance(state, inner, name, def, false)];
@@ -241,12 +254,25 @@ const testModule = (state: State, scope: Scope, name: string, raw: unknown): Mod
   const where = `${scope.archetype}.${name}`;
   const def = record(state, where, raw);
   if (nameProblem(name)) state.fail(`${where}: a module's name has no dots, not '${name}'`);
+  if (name === 'self')
+    state.fail(`${where}: self names the module that declares tests in of; give this module another name`);
   checkKeys(state, where, def, testModuleKeys);
   const inner: Scope = { ...scope, own: name };
-  if (def.archetype !== undefined) return [instance(state, inner, name, def, true)];
+  const of = tests(state, where, def.of);
+  const opened = of === undefined ? {} : { of };
+  if (def.archetype !== undefined) return [{ ...instance(state, inner, name, def, true), ...opened }];
   if (def.dir !== undefined && def.files !== undefined) state.fail(`${where}: a module has dir or files, not both`);
-  if (def.dir !== undefined) return [inlineDir(state, inner, name, def, true)];
-  return [testFiles(state, inner, name, def)];
+  if (def.dir !== undefined) return [{ ...inlineDir(state, inner, name, def, true), ...opened }];
+  return [{ ...testFiles(state, inner, name, def), ...opened }];
+};
+
+const tests = (state: State, where: string, value: unknown): OfData[] | undefined => {
+  if (value === undefined) return undefined;
+  return strings(state, `${where}.of`, value).map((name): OfData => {
+    if (name !== 'self')
+      state.fail(`${where}.of: names self, the module that declares the tests, to open its files; not '${name}'`);
+    return { kind: 'self' };
+  });
 };
 
 const testFiles = (
@@ -254,7 +280,7 @@ const testFiles = (
   scope: Scope,
   name: string,
   def: Record<string, unknown>,
-  of?: string,
+  tested?: string,
 ): TestModuleData => {
   const where = `${scope.archetype}.${name}`;
   if (def.modules !== undefined) state.fail(`${where}: a files module has no modules; use dir for a folder of them`);
@@ -263,7 +289,7 @@ const testFiles = (
     kind: 'test',
     name,
     patterns: patterns(state, `${where}.files`, def.files),
-    ...(of === undefined ? {} : { of }),
+    ...(tested === undefined ? {} : { tested }),
     using: references(state, scope, `${where}.dependencies`, def.dependencies, true),
     ...(exposed && exposed.kind !== 'surfaces' ? { exposes: exposed } : {}),
     ...rulesetsAt(state, scope, where, def.ruleset, undefined),
@@ -365,6 +391,8 @@ const filesModule = (state: State, scope: Scope, name: string, def: Record<strin
     checkKeys(state, `${where}.test.modules.${inner}`, testDef, testModuleKeys);
     if (testDef.dir !== undefined || testDef.archetype !== undefined)
       state.fail(`${where}.test.modules.${inner}: a files module's tests are files; use files`);
+    if (testDef.of !== undefined)
+      state.fail(`${where}.test.modules.${inner}.of: tests in a files module's test block already open ${name}`);
     return testFiles(state, { ...scope, own: `${name}.${inner}` }, `${name}.${inner}`, testDef, name);
   });
   return [module, ...lifted];

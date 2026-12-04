@@ -179,21 +179,22 @@ root:
   test:
     provides: [npm:vitest]
     modules:
-      tests: { files: 'src/**/*.test.ts' }
+      tests: { files: 'src/**/*.test.ts', of: [self] }
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 ```
 
-- `test: { modules: { tests: ... } }` makes the test files a [test module](concepts.md#test-module) of the root. Its
-  tests reach what the root reaches, each module's surface, and nothing in production may import them.
+- `test: { modules: { tests: ... } }` makes the test files a [test module](concepts.md#test-module) of the root, and
+  `of: [self]` opens the root to them: its tests reach what the root reaches, each module's surface. Nothing in
+  production may import them.
 - `provides: [npm:vitest]` is the [test kit](concepts.md#test-kit): every test module inside the root may import
   vitest. A module deeper down adds to it for its own tests: with
-  `test: { provides: [npm:testcontainers], modules: { tests: { files: '*.test.ts' } } }` on `db`, the tests in
+  `test: { provides: [npm:testcontainers], modules: { tests: { files: '*.test.ts', of: [self] } } }` on `db`, the tests in
   `src/db` import vitest and testcontainers, and the tests in `src/api` import vitest alone.
 - The test block's `ruleset: [warp:test]` turns `function-cohesion` and `cognitive-complexity` off for every test
   module inside the root, since a `describe` callback holds `it` calls that share no locals, which those rules would
   report as one function to split. Production code keeps them. To quiet a rule for one test module alone, give that
-  module the ruleset instead, as `tests: { files: 'src/**/*.test.ts', ruleset: [warp:test] }`.
+  module the ruleset instead, as `tests: { files: 'src/**/*.test.ts', of: [self], ruleset: [warp:test] }`.
 
 `warp check` reports no findings again, and `warp model` lists `orders.test.ts` under `(root):tests`.
 

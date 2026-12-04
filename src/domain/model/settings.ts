@@ -48,7 +48,7 @@ const tests = (config: ConfigData, module: ModuleView): Layer[] => [
 ];
 
 const filesModuleOf = (config: ConfigData, holder: ModuleView, test: ModuleView): ModuleData | undefined => {
-  const of = (declarationOf(config, test) as { of?: string } | undefined)?.of;
+  const of = (declarationOf(config, test) as { tested?: string } | undefined)?.tested;
   return of === undefined ? undefined : archetypeOf(config, holder)!.modules.find((module) => module.name === of);
 };
 
