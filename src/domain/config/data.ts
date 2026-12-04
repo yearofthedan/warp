@@ -35,13 +35,10 @@ export interface FilesModuleData {
   using: RefData[];
   exposes?: Exclude<ExposesData, { kind: 'surfaces' }>;
   ruleset?: RulesetData;
-  testRuleset?: RulesetData;
   description?: string;
 }
 
-export interface OfData {
-  kind: 'self';
-}
+export type OfData = { kind: 'self' } | { kind: 'child'; name: string };
 
 export interface DirModuleData {
   kind: 'dir';
@@ -62,7 +59,6 @@ export interface TestModuleData {
   kind: 'test';
   name: string;
   patterns: string[];
-  tested?: string;
   of?: OfData[];
   using: RefData[];
   exposes?: Exclude<ExposesData, { kind: 'surfaces' }>;

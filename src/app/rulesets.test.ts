@@ -235,27 +235,6 @@ archetypes:
     assert.deepEqual(settingsAt(withoutLeaf, ['cart/x.test.ts'], 'function-cohesion'), { 'cart/x.test.ts': 'off' });
   });
 
-  it("gives a files module's test module the files module's rulesets", () => {
-    const yaml = `
-root:
-  modules:
-    f:
-      files: 'f*.ts'
-      ruleset: { rules: { file-cycle: on, file-cohesion: on } }
-      test: { ruleset: { rules: { file-cycle: off } }, modules: { u: { files: '*.test.ts' } } }
-`;
-    const config = load(yaml);
-    const paths = ['f.ts', 'f.test.ts'];
-    const settled = settings(config, resolveModel(config, folders(paths), paths));
-    assert.deepEqual(
-      paths.map((file) => [settled.atFile(file, 'file-cycle').on, settled.atFile(file, 'file-cohesion').on]),
-      [
-        [true, true],
-        [false, true],
-      ],
-    );
-  });
-
   it('resolves an option that names modules from where its ruleset is written, to the modules it names there', () => {
     const yaml = `
 root:

@@ -531,75 +531,38 @@ archetypes:
     );
   });
 
-  it("gives a files module test modules of its own, which name the files module's siblings", () => {
-    const tests = `
-root:
-  modules:
-    g: { files: b.ts, exposes: all }
-    f:
-      files: a.ts
-      test: { modules: { u: { files: '*.test.ts', dependencies: [g] } } }
-`;
-    assert.deepEqual(load(tests).config.archetypes.root!.modules.at(-1), {
-      kind: 'test',
-      name: 'f.u',
-      patterns: ['*.test.ts'],
-      tested: 'f',
-      using: [{ kind: 'module', module: 'g' }],
-    });
-    assert.deepEqual(
-      failures(tests.replace('test: { modules: { u:', 'test: { provides: [g], modules: { t: { dir: d }, u:')),
-      [
-        "root.f.test.provides: a files module's test block holds its test modules and ruleset only",
-        "root.f.test.modules.t: a files module's tests are files; use files",
-        'root.f.t.files: expected a file pattern or a list of them',
-      ],
-    );
-  });
-
-  it('reads of on a test module as self alone, and keeps self from naming a module', () => {
+  it('reads of on a test module as self or a module beside it, and keeps self from naming a module', () => {
     const yaml = `
 root:
   modules:
-    d: { dir: d, test: { modules: { u: { files: '*.test.ts', of: [self] } } } }
+    d:
+      dir: d
+      modules: { p: { files: p.ts } }
+      test: { modules: { u: { files: '*.test.ts', of: [self, p] } } }
 `;
-    assert.deepEqual(load(yaml).config.archetypes['root.d']!.modules[0], {
+    assert.deepEqual(load(yaml).config.archetypes['root.d']!.modules[1], {
       kind: 'test',
       name: 'u',
       patterns: ['*.test.ts'],
-      of: [{ kind: 'self' }],
+      of: [{ kind: 'self' }, { kind: 'child', name: 'p' }],
       using: [],
     });
-    assert.deepEqual(failures(yaml.replace('of: [self]', 'of: [g]')), [
-      "root.d.u.of: names self, the module that declares the tests, to open its files; not 'g'",
+    assert.deepEqual(failures(yaml.replace('of: [self, p]', 'of: [g]')), [
+      'root.d.u.of: names self, or a module root.d declares, to open its files; g is neither',
+    ]);
+    assert.deepEqual(failures(yaml.replace('of: [self, p]', 'of: [u]')), [
+      'root.d.u.of: names self, or a module root.d declares, to open its files; u is neither',
     ]);
     assert.deepEqual(failures('root: { modules: { self: { files: a.ts } } }'), [
       'root.self: self names the module that declares tests in of; give this module another name',
     ]);
-    assert.deepEqual(
-      failures(
-        "root: { modules: { f: { files: a.ts, test: { modules: { u: { files: '*.test.ts', of: [self] } } } } } }",
-      ),
-      ["root.f.test.modules.u.of: tests in a files module's test block already open f"],
-    );
   });
 
-  it("names a files module's test module by its dotted name, from test code only", () => {
-    const tests = `
-root:
-  modules:
-    f:
-      files: a.ts
-      test: { modules: { u: { files: '*.test.ts' } } }
-  test:
-    modules:
-      e2e: { dir: e2e, dependencies: [f.u] }
-`;
-    const e2e = load(tests).config.archetypes.root!.modules.find((module) => module.name === 'e2e')!;
-    assert.deepEqual(e2e.using, [{ kind: 'module', module: 'f.u' }]);
-    assert.deepEqual(failures(tests.replace('files: a.ts', 'files: a.ts\n      dependencies: [f.u]')), [
-      "root.f.dependencies: 'f.u': f.u is a test module, which only test code may name",
-    ]);
+  it('keeps tests out of a files module, for the module beside it to declare', () => {
+    assert.deepEqual(
+      failures("root: { modules: { f: { files: a.ts, test: { modules: { u: { files: '*.test.ts' } } } } } }"),
+      ['root.f.test: a files module has no tests of its own; declare them beside it, with of: [f]'],
+    );
   });
 
   it('says what a referenced module exposes when a surface is missing, and keeps test surfaces for test code', () => {

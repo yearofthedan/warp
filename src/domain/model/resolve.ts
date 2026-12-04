@@ -3,6 +3,7 @@ import {
   type ArchetypeData,
   type ConfigData,
   type DirModuleData,
+  type OfData,
   type ModuleData,
   type RefData,
   type TestModuleData,
@@ -42,6 +43,9 @@ export const archetypeOf = (config: ConfigData, at: { archetype?: string }): Arc
 
 export const declarationOf = (config: ConfigData, module: ModuleView): ModuleData | undefined =>
   module.parent && archetypeOf(config, module.parent)!.modules.find((data) => data.name === module.name);
+
+export const openedOf = (config: ConfigData, tests: ModuleView): readonly OfData[] =>
+  (declarationOf(config, tests) as { of?: OfData[] }).of ?? [];
 
 export const isTopLevel = (model: Model, module: ModuleView): boolean => module.parent === model.root;
 
