@@ -361,7 +361,7 @@ archetypes:
   it('binds a test input for test code alone, and lets only test code reach a test surface', () => {
     assert.equal(said('src/ui/a/a.test.ts', 'src/kit/kit.ts'), 'spec uses kit (input of src/ui/a = kit in (root))');
     assert.equal(said('src/ui/a/a.ts', 'src/kit/kit.ts'), 'test');
-    assert.equal(said('e2e/flow.test.ts', 'src/ui/a/a.driver.ts'), '(root) uses src/ui');
+    assert.equal(said('e2e/flow.test.ts', 'src/ui/a/a.driver.ts'), 'root.e2e uses ui');
     assert.equal(said('src/log/log.ts', 'src/ui/a/a.driver.ts'), 'test');
     const { judged, at } = setupInputs();
     assert.deepEqual([...judged.surface(at('src/ui'), 'driver', 'test')], ['src/ui/a/a.driver.ts']);

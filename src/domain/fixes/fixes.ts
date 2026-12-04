@@ -27,6 +27,7 @@ export interface Site {
 
 export type Fix =
   | { kind: 'using'; site: string; ref: RefData }
+  | { kind: 'of'; site: string }
   | { kind: 'require'; archetype: string; name: string; sites: string[]; module: string }
   | { kind: 'expose'; archetype: string; ref: RefData }
   | { kind: 'test-expose'; archetype: string; ref: RefData }
@@ -324,21 +325,46 @@ const loops = ({ model, from, to }: Search, config: ConfigData): boolean => {
   return reaches(config, model, topOf(target, common), topOf(source, common), common);
 };
 
+const ofSelf = ({ model, from, to }: Search, config: ConfigData): Change | undefined => {
+  const tests = lineage(model.moduleOf(from)!).find((module) => module.test && !module.parent!.test);
+  if (!tests || !opensInside(tests.parent!, to)) return undefined;
+  const declared = declarationOf(config, tests);
+  if (!declared || declared.kind === 'files' || declared.of?.some((opened) => opened.kind === 'self')) return undefined;
+  const archetype = tests.parent!.archetype!;
+  return {
+    fix: { kind: 'of', site: `${archetype}.${tests.name}.of` },
+    config: withModule(config, archetype, tests.name!, (data) => ({ ...data, of: [{ kind: 'self' }] }) as ModuleData),
+  };
+};
+
+const opensInside = (holder: ModuleView, file: string): boolean =>
+  [holder, ...holder.children.filter((child) => child.kind === 'files' && !child.test)].some((module) =>
+    module.files.includes(file),
+  );
+
 const search = (state: Search, config: ConfigData, fixes: Fix[]): Fix[] | undefined => {
   const verdict = verdicts(config, state.model).verdict(state.from, state.to)!;
   if (verdict.allowed) return fixes;
+  const opened = ofSelf(state, config);
+  if (opened && allowed(state, opened.config)) return [...fixes, opened.fix];
   if (verdict.reason === 'private') {
     const change = exposeChange(state, config, verdict.hiddenBy);
     return change && search(state, change.config, [...fixes, change.fix]);
   }
-  for (const candidates of [usingChanges, requireChanges])
-    for (const changes of candidates(state, config)) {
-      const changed = changes.at(-1)!.config;
-      if (allowed(state, changed) && !loops(state, changed)) return [...fixes, ...changes.map((change) => change.fix)];
-    }
+  const named = naming(state, config);
+  if (named) return [...fixes, ...named];
   const hidden = hiddenOnTheWay(state, config);
   const change = hidden && exposeChange(state, config, hidden);
   return change && search(state, change.config, [...fixes, change.fix]);
+};
+
+const naming = (state: Search, config: ConfigData): Fix[] | undefined => {
+  for (const candidates of [usingChanges, requireChanges])
+    for (const changes of candidates(state, config)) {
+      const changed = changes.at(-1)!.config;
+      if (allowed(state, changed) && !loops(state, changed)) return changes.map((change) => change.fix);
+    }
+  return undefined;
 };
 
 const hiddenOnTheWay = ({ model, from, to }: Search, config: ConfigData): ModuleView | undefined => {
