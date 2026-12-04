@@ -273,11 +273,12 @@ e2e/checkout.test.ts               e2e                         reaches the journ
 - A test module reaches what a production module does: its own files, its children's surfaces and what its
   `dependencies` name. It also reaches what every module above it provides. `order.seed.ts` reaches `domain` only
   because `fixtures` names it.
-- `of` on a test module names the modules it opens: `self`, the module that declares it, or a module that module
-  declares. Opening a module gives every file directly in it and what it reaches, as code inside it sees them: its own
-  files, its children's surfaces and its `dependencies`. `cart.test.ts` reaches `logic` and `render` because its `of`
-  names `self` and both expose all. Had `logic` exposed nothing, `of: [self, logic]` would open it. No module may be
-  called `self`.
+- `of` on a test module names the modules it opens: `self`, the module that declares it, or any module, named as in
+  `dependencies` or by its dotted path. Opening a module gives every file directly in it and what it reaches, as code
+  inside it sees them: its own files, its children's surfaces and its `dependencies`. `cart.test.ts` reaches `logic`
+  and `render` because its `of` names `self` and both expose all. Had `logic` exposed nothing, `of: [self, logic]`
+  would open it. A folder of integration tests at the root opens one deep module with `of: [pages.checkout]`. No
+  module may be called `self`, and no test module may share a name with a module beside it.
 - `provides` reaches every test module inside, through nested archetypes too, except a test module's own folder:
   `fixtures.seeds` gives `builders` nothing, and `seeds` reaches `builders` because it names it.
 - A test module with `dir` is a folder of test code, and may hold test modules of its own; it may use an archetype,

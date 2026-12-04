@@ -1,4 +1,10 @@
-import { type ArchetypeData, type ExposesData, isTestData } from '../config/data.ts';
+import {
+  type ArchetypeData,
+  type ExposesData,
+  isTestData,
+  type ModuleData,
+  type ModuleRefData,
+} from '../config/data.ts';
 import type { PendingRef } from './structure.ts';
 import { type Fail, list } from './shared.ts';
 import { exposesText, show } from '../config/text.ts';
@@ -10,14 +16,25 @@ export const checkReferences = (
 ) => {
   for (const entry of pending) {
     const problem = refProblem(archetypes, entry);
-    if (problem) fail(`${entry.where}: '${show(entry.ref)}': ${problem}`);
+    if (problem) fail(`${entry.where}: '${[show(entry.ref), ...(entry.opens ?? [])].join('.')}': ${problem}`);
   }
 };
 
-const refProblem = (archetypes: Record<string, ArchetypeData>, { ref, archetype, tests, surface }: PendingRef) => {
+const refProblem = (archetypes: Record<string, ArchetypeData>, entry: PendingRef) => {
+  const { ref, archetype, tests, surface, opens } = entry;
   if (ref.kind !== 'module') return undefined;
   const module = archetypes[archetype]?.modules.find((candidate) => candidate.name === ref.module);
   if (!module) return undefined;
+  return opens ? pathProblem(archetypes, module, opens) : namingProblem(archetypes, module, ref, tests, surface);
+};
+
+const namingProblem = (
+  archetypes: Record<string, ArchetypeData>,
+  module: ModuleData,
+  ref: ModuleRefData,
+  tests: boolean,
+  surface: true | undefined,
+) => {
   if (isTestData(module) && !tests)
     return surface
       ? `${ref.module} is a test module, and exposes is production code: name it in test.exposes`
@@ -36,6 +53,21 @@ const refProblem = (archetypes: Record<string, ArchetypeData>, { ref, archetype,
   const exposes = module.test && !inside.testExposes ? (inside.exposes ?? { kind: 'all' }) : inside.exposes;
   const subject = inside.inline ? ref.module : `${ref.module} (${module.archetype})`;
   return exposedProblem(subject, { exposes, testExposes: Object.keys(inside.testExposes ?? {}) }, ref.surface, tests);
+};
+
+const pathProblem = (
+  archetypes: Record<string, ArchetypeData>,
+  module: ModuleData,
+  path: readonly string[],
+): string | undefined => {
+  let at = module;
+  for (const name of path) {
+    const next =
+      at.kind === 'dir' ? archetypes[at.archetype]?.modules.find((candidate) => candidate.name === name) : undefined;
+    if (!next) return `${at.name} declares no module ${name}`;
+    at = next;
+  }
+  return undefined;
 };
 
 interface Surfaces {
