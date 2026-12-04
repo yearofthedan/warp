@@ -61,8 +61,8 @@ archetypes:
       render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render, strings, icons], exposes: all }
     test:
       modules:
-        driver: { files: '*.driver.ts' }
-        tests: { files: '*.test.ts', dependencies: [driver] }
+        driver: { files: '*.driver.ts', of: [self] }
+        tests: { files: '*.test.ts', of: [self], dependencies: [driver] }
 ```
 
 ```ts src/ui/strings.ts

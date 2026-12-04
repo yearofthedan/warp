@@ -57,10 +57,10 @@ root:
     log:
       dir: src/log
       exposes: all
-      test: { modules: { tests: { files: '*.test.ts' } } }
+      test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
   test:
     modules:
-      e2e: { dir: e2e }
+      e2e: { dir: e2e, dependencies: [ui] }
 archetypes:
   card:
     marker: '{name}.dom.ts'
@@ -135,6 +135,19 @@ describe('fixes for an import outside reach', () => {
     );
   });
 
+  it('opens the module a test sits in with of: [self], ahead of any other fix', () => {
+    const plain = paths.filter((path) => path !== 'e2e/flow.test.ts');
+    assert.equal(
+      advice(
+        'src/log/log.test.ts',
+        'src/log/log.ts',
+        plain,
+        yaml.replace("'*.test.ts', of: [self] }", "'*.test.ts' }"),
+      ),
+      'add self to root.log.tests.of',
+    );
+  });
+
   it('names a module beside a holder inside the same archetype', () => {
     assert.equal(advice('src/log/log.test.ts', 'src/ui/shared.ts'), 'add ui to root.log.tests.dependencies');
   });
@@ -168,7 +181,7 @@ root:
       modules:
         db:
           dir: db
-          test: { modules: { tests: { files: '*.test.ts' } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
 `),
     );
     const model = resolveModel(config, folders(files), files);

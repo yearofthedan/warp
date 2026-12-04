@@ -1,0 +1,64 @@
+Rule: test code reaches what it names, and opens the module that declares it only with of: [self].
+
+```yaml warp.yaml
+root:
+  ruleset:
+    extends: [warp:boundaries]
+  modules:
+    domain: { dir: src/domain, exposes: all }
+    application: { dir: src/application, dependencies: [domain], exposes: all }
+    orders: { dir: src/orders, dependencies: [application], test: { modules: { tests: { files: '*.test.ts' } } } }
+  test:
+    modules:
+      drivers: { dir: src/test-helpers/drivers }
+      runner: { dir: src/test-helpers/runner, dependencies: [drivers, domain] }
+```
+
+```ts src/domain/order.ts
+export const order = { id: 'a1' };
+```
+
+```ts src/application/place.ts
+import { order } from '../domain/order.ts';
+
+export const place = () => order;
+```
+
+```ts src/orders/orders.ts
+import { place } from '../application/place.ts';
+
+export const orders = () => [place()];
+```
+
+```ts src/orders/orders.test.ts
+import { orders } from './orders.ts';
+
+export const listed = orders();
+```
+
+```ts src/test-helpers/drivers/driver.ts
+export const click = (id: string): string => id;
+```
+
+```ts src/test-helpers/runner/steps.ts
+import { order } from '../../domain/order.ts';
+import { place } from '../../application/place.ts';
+import { click } from '../drivers/driver.ts';
+
+export const step = () => click(order.id) && place();
+```
+
+```sh
+warp check
+```
+
+```text stdout
+src/orders/orders.test.ts:1 [import-outside-reach] src/orders/orders.test.ts (test module tests of root.orders src/orders) imports src/orders/orders.ts (root.orders src/orders), which is above src/orders. Add self to root.orders.tests.of, or move the code.
+src/test-helpers/runner/steps.ts:2 [import-outside-reach] src/test-helpers/runner/steps.ts (root.runner src/test-helpers/runner) imports src/application/place.ts (root.application src/application), which is outside runner's reach. Add application to root.runner.dependencies (warp.yaml:11), or move the code. (+2 more in reach)
+
+By rule and module:
+  import-outside-reach  src/orders:tests         1
+  import-outside-reach  src/test-helpers/runner  1
+
+2 findings
+```

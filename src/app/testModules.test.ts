@@ -86,7 +86,7 @@ root:
     domain:
       dir: src/domain
       exposes: all
-      test: { modules: { tests: { files: '*.test.ts' } } }
+      test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
     cards: { dir: 'src/*', archetype: card, dependencies: [domain] }
     main: { files: src/main.ts, dependencies: [cards.render] }
   test:
@@ -108,7 +108,7 @@ archetypes:
       modules:
         dsl: { files: '*.dsl.ts' }
         fixture: { files: '*.fixture.ts' }
-        tests: { files: '*.test.ts', dependencies: [dsl, fixture, sub.dsl] }
+        tests: { files: '*.test.ts', of: [self], dependencies: [dsl, fixture, sub.dsl] }
 `;
 
 const shop = () => {

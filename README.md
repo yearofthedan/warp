@@ -35,7 +35,7 @@ root:
   test:
     provides: [npm:vitest]
     modules:
-      tests: { files: 'src/**/*.test.ts', ruleset: [warp:test] }
+      tests: { files: 'src/**/*.test.ts', of: [self], ruleset: [warp:test] }
 ```
 
 Then check it, and after an edit, see what the edit broke:

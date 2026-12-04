@@ -492,7 +492,7 @@ archetypes:
 `),
       [
         'root.c.dependencies: two entries are named a; rename one with a map',
-        'root.fx: unknown key test; a module takes description, dir, files, archetype, dependencies, exposes, modules, ruleset',
+        'root.fx: unknown key test; a module takes description, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
         'root.fx.test.exposes: root.fx is test code; what it exposes is for tests already',
         'root.fx.test.provides: root.fx is test code; give its modules dependencies',
       ],
@@ -544,7 +544,7 @@ root:
       kind: 'test',
       name: 'f.u',
       patterns: ['*.test.ts'],
-      of: 'f',
+      tested: 'f',
       using: [{ kind: 'module', module: 'g' }],
     });
     assert.deepEqual(
@@ -554,6 +554,33 @@ root:
         "root.f.test.modules.t: a files module's tests are files; use files",
         'root.f.t.files: expected a file pattern or a list of them',
       ],
+    );
+  });
+
+  it('reads of on a test module as self alone, and keeps self from naming a module', () => {
+    const yaml = `
+root:
+  modules:
+    d: { dir: d, test: { modules: { u: { files: '*.test.ts', of: [self] } } } }
+`;
+    assert.deepEqual(load(yaml).config.archetypes['root.d']!.modules[0], {
+      kind: 'test',
+      name: 'u',
+      patterns: ['*.test.ts'],
+      of: [{ kind: 'self' }],
+      using: [],
+    });
+    assert.deepEqual(failures(yaml.replace('of: [self]', 'of: [g]')), [
+      "root.d.u.of: names self, the module that declares the tests, to open its files; not 'g'",
+    ]);
+    assert.deepEqual(failures('root: { modules: { self: { files: a.ts } } }'), [
+      'root.self: self names the module that declares tests in of; give this module another name',
+    ]);
+    assert.deepEqual(
+      failures(
+        "root: { modules: { f: { files: a.ts, test: { modules: { u: { files: '*.test.ts', of: [self] } } } } } }",
+      ),
+      ["root.f.test.modules.u.of: tests in a files module's test block already open f"],
     );
   });
 
