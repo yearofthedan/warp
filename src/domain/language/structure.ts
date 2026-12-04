@@ -365,7 +365,9 @@ const filesModule = (state: State, scope: Scope, name: string, def: Record<strin
     state.fail(`${where}.${key}: a files module has no modules; use dir for a folder of them`);
   const exposed = exposes(state, scope, `${where}.exposes`, def.exposes, undefined, false, false);
   if (def.test !== undefined)
-    state.fail(`${where}.test: a files module has no tests of its own; declare them beside it, with of: [${name}]`);
+    state.fail(
+      `${where}.test: a files module shares ${scope.archetype}'s folder, so ${scope.archetype} declares its tests: move them to ${scope.archetype}.test.modules with of: [${name}]`,
+    );
   const module: FilesModuleData = {
     kind: 'files',
     name,

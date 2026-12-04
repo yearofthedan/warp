@@ -561,7 +561,9 @@ root:
   it('keeps tests out of a files module, for the module beside it to declare', () => {
     assert.deepEqual(
       failures("root: { modules: { f: { files: a.ts, test: { modules: { u: { files: '*.test.ts' } } } } } }"),
-      ['root.f.test: a files module has no tests of its own; declare them beside it, with of: [f]'],
+      [
+        "root.f.test: a files module shares root's folder, so root declares its tests: move them to root.test.modules with of: [f]",
+      ],
     );
   });
 
