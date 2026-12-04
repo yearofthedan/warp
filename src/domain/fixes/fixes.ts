@@ -7,6 +7,7 @@ import {
   type OfData,
   type RefData,
 } from '../config/data.ts';
+import { show } from '../config/text.ts';
 import { verdicts } from '../model/reach.ts';
 import {
   ancestors,
@@ -327,29 +328,54 @@ const loops = ({ model, from, to }: Search, config: ConfigData): boolean => {
   return reaches(config, model, topOf(target, common), topOf(source, common), common);
 };
 
-const opening = ({ model, from, to }: Search, config: ConfigData, hidden: boolean): Change | undefined => {
-  const tests = lineage(model.moduleOf(from)!).find((module) => module.test && !module.parent!.test);
-  const name = tests && openedBy(tests.parent!, to);
-  if (!tests || name === undefined || (name !== 'self' && !hidden)) return undefined;
-  const of = openedOf(config, tests);
-  const opened: OfData = name === 'self' ? { kind: 'self' } : { kind: 'child', name };
-  const archetype = tests.parent!.archetype!;
-  return {
-    fix: { kind: 'of', name, site: `${archetype}.${tests.name}.of` },
-    config: withModule(config, archetype, tests.name!, (data) => ({ ...data, of: [...of, opened] }) as ModuleData),
-  };
+export const openingFor = (config: ConfigData, model: Model, from: string, to: string): Fix | undefined =>
+  opening({ model, from, to }, config, true, false)?.fix;
+
+const opening = (state: Search, config: ConfigData, hidden: boolean, near: boolean): Change | undefined => {
+  const target = state.model.moduleOf(state.to)!;
+  for (const tests of lineage(state.model.moduleOf(state.from)!).filter((module) => module.test))
+    for (const opened of near && !beside(tests, target) ? [] : openings(config, tests.parent!, target)) {
+      if (opened.kind !== 'self' && !hidden) continue;
+      const archetype = tests.parent!.archetype!;
+      const of = [...openedOf(config, tests), opened];
+      const changed = withModule(config, archetype, tests.name!, (data) => ({ ...data, of }) as ModuleData);
+      if (allowed(state, changed))
+        return { fix: { kind: 'of', name: ofText(opened), site: `${archetype}.${tests.name}.of` }, config: changed };
+    }
+  return undefined;
 };
 
-const openedBy = (holder: ModuleView, file: string): string | undefined =>
-  holder.files.includes(file)
-    ? 'self'
-    : holder.children.find((child) => !child.test && child.files.includes(file))?.name;
+const beside = (tests: ModuleView, target: ModuleView): boolean =>
+  target === tests.parent || target.parent === tests.parent;
+
+const openings = (config: ConfigData, holder: ModuleView, target: ModuleView): OfData[] => {
+  if (target === holder) return [{ kind: 'self' }];
+  const chain = lineage(target);
+  const scopes = levels(config, holder);
+  return scopes.flatMap((level, up) => {
+    const at = chain.indexOf(level);
+    if (at <= 0) return [];
+    const [first, ...path] = chain
+      .slice(0, at)
+      .reverse()
+      .map((module) => module.name!);
+    const ref = (top: boolean): OfData => ({
+      kind: 'module',
+      ref: { kind: 'module', module: first!, ...(up > 0 ? { up } : {}), ...(top ? { top: true as const } : {}) },
+      path,
+    });
+    return up > 0 && up === scopes.length - 1 ? [ref(false), ref(true)] : [ref(false)];
+  });
+};
+
+const ofText = (opened: OfData): string =>
+  opened.kind === 'self' ? 'self' : [show(opened.ref), ...opened.path].join('.');
 
 const search = (state: Search, config: ConfigData, fixes: Fix[]): Fix[] | undefined => {
   const verdict = verdicts(config, state.model).verdict(state.from, state.to)!;
   if (verdict.allowed) return fixes;
-  const opened = opening(state, config, verdict.reason === 'private');
-  if (opened && allowed(state, opened.config)) return [...fixes, opened.fix];
+  const opened = opening(state, config, verdict.reason === 'private', true);
+  if (opened) return [...fixes, opened.fix];
   if (verdict.reason === 'private') {
     const change = exposeChange(state, config, verdict.hiddenBy);
     return change && search(state, change.config, [...fixes, change.fix]);

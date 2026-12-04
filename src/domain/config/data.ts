@@ -38,7 +38,7 @@ export interface FilesModuleData {
   description?: string;
 }
 
-export type OfData = { kind: 'self' } | { kind: 'child'; name: string };
+export type OfData = { kind: 'self' } | { kind: 'module'; ref: RefData; path: string[] };
 
 export interface DirModuleData {
   kind: 'dir';

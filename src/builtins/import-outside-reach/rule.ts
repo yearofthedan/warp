@@ -3,7 +3,7 @@ import { exposesText } from '../../domain/config/text.ts';
 import { fixSteps, reachSize, sentence } from '../advice.ts';
 import { place } from '../place.ts';
 import { title } from '../shared.ts';
-import { fixesFor } from '../../domain/fixes/fixes.ts';
+import { fixesFor, openingFor } from '../../domain/fixes/fixes.ts';
 import type { Refusal, Verdicts } from '../../domain/model/reach.ts';
 import type { Model, ModuleView } from '../../domain/model/resolve.ts';
 import type { ImportEdge } from '../../domain/facts/facts.ts';
@@ -66,7 +66,15 @@ const explain = ({ config, model, verdicts }: Context, from: string, to: string,
   const opened = (instead && fixesFor(config, model, from, to)) || [];
   const exposing = opened.filter((fix) => fix.kind === 'expose' || fix.kind === 'expose-file');
   const open = exposing.length > 0 ? ` Or, if ${to} should be public, ${sentence(fixSteps(model, exposing))}.` : '';
-  return `${why(config, model, verdicts, from, to, refusal)}. ${instead ? `${instead}${open}` : advise(config, model, verdicts, from, to)}`;
+  const advice = instead ? `${instead}${open}` : advise(config, model, verdicts, from, to);
+  return `${why(config, model, verdicts, from, to, refusal)}. ${advice}${inside(config, model, from, to, refusal, advice)}`;
+};
+
+const inside = (config: ConfigData, model: Model, from: string, to: string, refusal: Refusal, advice: string) => {
+  if (refusal.reason !== 'private' || !model.isTest(from) || model.isTest(to)) return '';
+  const fix = openingFor(config, model, from, to);
+  const step = fix && sentence(fixSteps(model, [fix]));
+  return step && !advice.toLowerCase().includes(step) ? ` Or, to test inside ${refusal.hiddenBy.id}, ${step}.` : '';
 };
 
 const why = (config: ConfigData, model: Model, verdicts: Verdicts, from: string, to: string, refusal: Refusal) => {
