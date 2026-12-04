@@ -185,8 +185,9 @@ root:
 ```
 
 - `test: { modules: { tests: ... } }` makes the test files a [test module](concepts.md#test-module) of the root, and
-  `of: [self]` opens the root to them: its tests reach what the root reaches, each module's surface. Nothing in
-  production may import them.
+  `of: [self]` opens the root to them: its tests reach what the root reaches, each module's surface. A test that
+  needs a file a module keeps private names that module too, as `of: [self, api]`. Nothing in production may import
+  them.
 - `provides: [npm:vitest]` is the [test kit](concepts.md#test-kit): every test module inside the root may import
   vitest. A module deeper down adds to it for its own tests: with
   `test: { provides: [npm:testcontainers], modules: { tests: { files: '*.test.ts', of: [self] } } }` on `db`, the tests in

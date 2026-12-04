@@ -18,6 +18,7 @@ export interface PendingRef {
   archetype: string;
   tests: boolean;
   surface?: true;
+  opens?: string[];
 }
 
 export interface Structure {
@@ -33,7 +34,6 @@ interface Scope {
   inputs: ReadonlySet<string>;
   testInputs: ReadonlySet<string>;
   own?: string;
-  children: ReadonlySet<string>;
 }
 
 interface State {
@@ -129,12 +129,15 @@ const archetype = (state: State, name: string, def: Record<string, unknown>, opt
   const test = testBlock(state, where, def.test);
   const modules = def.modules === undefined ? {} : record(state, `${where}.modules`, def.modules);
   const testModules = test.modules === undefined ? {} : record(state, `${where}.test.modules`, test.modules);
+  for (const both of Object.keys(testModules).filter((module) => Object.hasOwn(modules, module)))
+    state.fail(
+      `${where}.test.modules.${both}: ${where} has a module called ${both} already; give one of them another name`,
+    );
   const data = options.parent ? inlineData(state, name, where, test) : namedData(state, name, def, test);
   if (options.test) data.test = true;
   const scope: Scope = {
     archetype: name,
     names: new Set([...Object.keys(modules), ...Object.keys(testModules)]),
-    children: new Set(options.test ? [] : Object.keys(modules)),
     ...(options.parent ? { parent: options.parent } : {}),
     inputs: options.parent?.inputs ?? new Set(data.requires),
     testInputs: options.parent?.testInputs ?? new Set(data.testRequires),
@@ -263,13 +266,19 @@ const testModule = (state: State, scope: Scope, name: string, raw: unknown): Mod
 
 const tests = (state: State, scope: Scope, where: string, value: unknown): OfData[] | undefined => {
   if (value === undefined) return undefined;
-  return strings(state, `${where}.of`, value).map((name): OfData => {
-    if (name === 'self') return { kind: 'self' };
-    if (!scope.children.has(name))
-      state.fail(
-        `${where}.of: names self, or a module ${scope.archetype} declares, to open its files; ${name} is neither`,
-      );
-    return { kind: 'child', name };
+  return strings(state, `${where}.of`, value).flatMap((entry): OfData[] => {
+    if (entry === 'self') return [{ kind: 'self' }];
+    const [head, ...rest] = entry.split('.');
+    const top = head === 'top';
+    const [first, ...path] = top ? rest : [head!, ...rest];
+    if (first === undefined || packageOf(entry) || ![first, ...path].every(isName)) {
+      state.fail(`${where}.of: '${entry}': of opens self or a module, named as in dependencies or by its dotted path`);
+      return [];
+    }
+    const ref = resolveName(state, scope, top ? `top.${first}` : first, true, `${where}.of`);
+    if (!ref) return [];
+    state.pending.at(-1)!.opens = path;
+    return [{ kind: 'module', ref, path }];
   });
 };
 
@@ -564,7 +573,6 @@ const surfaces = (
   const own: Scope = {
     archetype: scope.archetype,
     names: scope.names,
-    children: scope.children,
     inputs: new Set(),
     testInputs: new Set(),
   };
