@@ -158,8 +158,9 @@ An archetype takes a module's keys except `dir`, `files`, `archetype` and `depen
   `dependencies: { strings: copy, zod: npm:zod }`. An archetype reaches outside itself only through `requires`.
 - Each module inside takes only what its own `dependencies` name. A require no module names fails to load, and so
   does a use of the archetype that leaves one unbound.
-- `dir: '*'` with an archetype makes each matching folder its own instance. Inside the archetype, `{name}` is that
-  folder's name: `files: '{name}.dom.ts'` in `cart/` means `cart.dom.ts`.
+- `dir: '*'` with an archetype makes each matching folder its own instance. Inside the archetype, `{name}` is the
+  instance's folder name, whether `dir` matches the folder or names it: `files: '{name}.dom.ts'` in `cart/` means
+  `cart.dom.ts`.
 - With a `marker`, `dir` matches only folders that hold it: `dir: 'src/ui/*'` above takes `cart/`, which holds
   `cart.dom.ts`, and leaves `src/ui/icons/`, which holds no `icons.dom.ts`. The marker can be a file outside the
   program, such as `component.json`.

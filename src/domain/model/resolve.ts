@@ -107,6 +107,7 @@ const placeholders = /\{(\w+)\}/g;
 const asWritten = (path: string): string => path.replaceAll('{name}', '*');
 
 const join = (dir: string, name: string): string => (dir === '' ? name : `${dir}/${name}`);
+const folderName = (dir: string): string => dir.slice(dir.lastIndexOf('/') + 1);
 const parentDir = (path: string): string => path.slice(0, Math.max(path.lastIndexOf('/'), 0));
 
 const fill = (pattern: string, captures: Record<string, string>): { filled: string } | { missing: string } => {
@@ -304,8 +305,8 @@ const claimsOf = (resolution: Resolution, module: ModuleView, declared: DirModul
   const child = archetypeOf(resolution.config, declared)!;
   return declared.paths.flatMap((path) =>
     matchFolders(resolution.folders, module.dir, path).flatMap((match) => {
-      const inherited = child.inline ? { ...module.captures, ...match.captures } : match.captures;
-      const captures = identify(resolution, child, match.dir, inherited, module, { declared, path });
+      const inherited = child.inline ? { ...module.captures, ...match.captures } : { name: folderName(match.dir) };
+      const captures = identify(resolution, child, match.dir, inherited);
       return captures ? [{ module: declared, path, archetype: child, ...match, captures }] : [];
     }),
   );
@@ -334,44 +335,17 @@ const identify = (
   archetype: ArchetypeData,
   dir: string,
   captures: Record<string, string>,
-  parent: ModuleView,
-  claim: { declared: DirModuleData; path: string },
 ): Record<string, string> | undefined => {
   const how = archetype.identify;
   if (how === undefined) return captures;
   const marker = fill(how.marker, captures);
   if ('missing' in marker) {
     resolution.errors.add(
-      `${dir}: ${archetype.name}'s marker '${how.marker}' names {${marker.missing}}, which its dir path doesn't capture` +
-        sharedHint(resolution, parent, claim, marker.missing),
+      `${dir}: ${archetype.name}'s marker '${how.marker}' names {${marker.missing}}, which its dir path doesn't capture`,
     );
     return undefined;
   }
   return resolution.folders.exists(join(dir, marker.filled)) ? captures : undefined;
-};
-
-const sharedHint = (
-  resolution: Resolution,
-  parent: ModuleView,
-  { declared, path }: { declared: DirModuleData; path: string },
-  missing: string,
-): string => {
-  if (path.includes('{')) return '';
-  const sibling = resolution.config.archetypes[parent.archetype!]!.modules.find(
-    (module) =>
-      module.kind === 'dir' &&
-      module !== declared &&
-      module.archetype === declared.archetype &&
-      module.paths.some((candidate) => candidate.includes(`{${missing}}`)),
-  ) as DirModuleData | undefined;
-  if (!sibling) return '';
-  const folder = path.slice(path.lastIndexOf('/') + 1);
-  const shown = sibling.paths.map((candidate) => `'${asWritten(candidate)}'`).join(', ');
-  return (
-    `. A literal dir binds no placeholders. If ${sibling.name} use ${declared.name}, it is shared: move ${folder} ` +
-    `out of the folders dir: ${shown} matches, for example into shared/${folder}, and declare it as its own module ` +
-    `with dir: 'shared/*'`
-  );
 };
 
 const compareRanks = (a: readonly number[], b: readonly number[]): number => {
