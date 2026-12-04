@@ -33,6 +33,7 @@ interface Scope {
   inputs: ReadonlySet<string>;
   testInputs: ReadonlySet<string>;
   own?: string;
+  children: ReadonlySet<string>;
 }
 
 interface State {
@@ -132,7 +133,8 @@ const archetype = (state: State, name: string, def: Record<string, unknown>, opt
   if (options.test) data.test = true;
   const scope: Scope = {
     archetype: name,
-    names: new Set([...Object.keys(modules), ...Object.keys(testModules), ...filesTestNames(modules)]),
+    names: new Set([...Object.keys(modules), ...Object.keys(testModules)]),
+    children: new Set(options.test ? [] : Object.keys(modules)),
     ...(options.parent ? { parent: options.parent } : {}),
     inputs: options.parent?.inputs ?? new Set(data.requires),
     testInputs: options.parent?.testInputs ?? new Set(data.testRequires),
@@ -197,13 +199,6 @@ const testBlock = (state: State, where: string, value: unknown): Record<string, 
   return value;
 };
 
-const filesTestNames = (modules: Record<string, unknown>): string[] =>
-  Object.entries(modules).flatMap(([module, raw]) =>
-    isRecord(raw) && raw.files !== undefined && isRecord(raw.test) && isRecord(raw.test.modules)
-      ? Object.keys(raw.test.modules).map((inner) => `${module}.${inner}`)
-      : [],
-  );
-
 const marker = (state: State, where: string, value: unknown): Pick<ArchetypeData, 'identify'> => {
   if (value === undefined) return {};
   if (isName(value)) return { identify: { marker: value } };
@@ -258,7 +253,7 @@ const testModule = (state: State, scope: Scope, name: string, raw: unknown): Mod
     state.fail(`${where}: self names the module that declares tests in of; give this module another name`);
   checkKeys(state, where, def, testModuleKeys);
   const inner: Scope = { ...scope, own: name };
-  const of = tests(state, where, def.of);
+  const of = tests(state, scope, where, def.of);
   const opened = of === undefined ? {} : { of };
   if (def.archetype !== undefined) return [{ ...instance(state, inner, name, def, true), ...opened }];
   if (def.dir !== undefined && def.files !== undefined) state.fail(`${where}: a module has dir or files, not both`);
@@ -266,22 +261,19 @@ const testModule = (state: State, scope: Scope, name: string, raw: unknown): Mod
   return [{ ...testFiles(state, inner, name, def), ...opened }];
 };
 
-const tests = (state: State, where: string, value: unknown): OfData[] | undefined => {
+const tests = (state: State, scope: Scope, where: string, value: unknown): OfData[] | undefined => {
   if (value === undefined) return undefined;
   return strings(state, `${where}.of`, value).map((name): OfData => {
-    if (name !== 'self')
-      state.fail(`${where}.of: names self, the module that declares the tests, to open its files; not '${name}'`);
-    return { kind: 'self' };
+    if (name === 'self') return { kind: 'self' };
+    if (!scope.children.has(name))
+      state.fail(
+        `${where}.of: names self, or a module ${scope.archetype} declares, to open its files; ${name} is neither`,
+      );
+    return { kind: 'child', name };
   });
 };
 
-const testFiles = (
-  state: State,
-  scope: Scope,
-  name: string,
-  def: Record<string, unknown>,
-  tested?: string,
-): TestModuleData => {
+const testFiles = (state: State, scope: Scope, name: string, def: Record<string, unknown>): TestModuleData => {
   const where = `${scope.archetype}.${name}`;
   if (def.modules !== undefined) state.fail(`${where}: a files module has no modules; use dir for a folder of them`);
   const exposed = exposes(state, scope, `${where}.exposes`, def.exposes, undefined, false, true);
@@ -289,7 +281,6 @@ const testFiles = (
     kind: 'test',
     name,
     patterns: patterns(state, `${where}.files`, def.files),
-    ...(tested === undefined ? {} : { tested }),
     using: references(state, scope, `${where}.dependencies`, def.dependencies, true),
     ...(exposed && exposed.kind !== 'surfaces' ? { exposes: exposed } : {}),
     ...rulesetsAt(state, scope, where, def.ruleset, undefined),
@@ -373,29 +364,18 @@ const filesModule = (state: State, scope: Scope, name: string, def: Record<strin
   for (const key of ['modules', 'entry'].filter((key) => def[key] !== undefined))
     state.fail(`${where}.${key}: a files module has no modules; use dir for a folder of them`);
   const exposed = exposes(state, scope, `${where}.exposes`, def.exposes, undefined, false, false);
-  const test = isRecord(def.test) ? def.test : {};
+  if (def.test !== undefined)
+    state.fail(`${where}.test: a files module has no tests of its own; declare them beside it, with of: [${name}]`);
   const module: FilesModuleData = {
     kind: 'files',
     name,
     patterns: patterns(state, `${where}.files`, def.files),
     using: references(state, scope, `${where}.dependencies`, def.dependencies, false),
     ...(exposed && exposed.kind !== 'surfaces' ? { exposes: exposed } : {}),
-    ...rulesetsAt(state, scope, where, def.ruleset, test.ruleset),
+    ...rulesetsAt(state, scope, where, def.ruleset, undefined),
     ...description(state, where, def.description),
   };
-  for (const key of Object.keys(test).filter((key) => key !== 'modules' && key !== 'ruleset'))
-    state.fail(`${where}.test.${key}: a files module's test block holds its test modules and ruleset only`);
-  const tests = test.modules === undefined ? {} : record(state, `${where}.test.modules`, test.modules);
-  const lifted = Object.entries(tests).map(([inner, raw]) => {
-    const testDef = record(state, `${where}.test.modules.${inner}`, raw);
-    checkKeys(state, `${where}.test.modules.${inner}`, testDef, testModuleKeys);
-    if (testDef.dir !== undefined || testDef.archetype !== undefined)
-      state.fail(`${where}.test.modules.${inner}: a files module's tests are files; use files`);
-    if (testDef.of !== undefined)
-      state.fail(`${where}.test.modules.${inner}.of: tests in a files module's test block already open ${name}`);
-    return testFiles(state, { ...scope, own: `${name}.${inner}` }, `${name}.${inner}`, testDef, name);
-  });
-  return [module, ...lifted];
+  return [module];
 };
 
 const entries = (state: State, where: string, value: unknown): [string, string][] => {
@@ -581,7 +561,13 @@ const surfaces = (
     state.fail(`${where}: expected a list of its modules, such as [render] or [ui.dsl]`);
     return {};
   }
-  const own: Scope = { archetype: scope.archetype, names: scope.names, inputs: new Set(), testInputs: new Set() };
+  const own: Scope = {
+    archetype: scope.archetype,
+    names: scope.names,
+    children: scope.children,
+    inputs: new Set(),
+    testInputs: new Set(),
+  };
   const result: Record<string, RefData[]> = {};
   for (const [key, entry] of entries(state, where, value)) {
     if (Object.hasOwn(result, key)) state.fail(`${where}: offers '${key}' twice; rename the module at its source`);

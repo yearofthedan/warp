@@ -130,8 +130,8 @@ those names in its `dependencies`. See [config.md](config.md#archetypes).
 
 A module of test code: test files and the drivers, fixtures and DSLs they share, declared under `test: { modules }`.
 `(root):tests` holds `src/api/orders.test.ts`. A test module reaches what any module does: its own files and what it
-names. With `of: [self]` it also opens the module that declares it, its files and what it reaches, as tests of that
-module need. A test module with `dir` is a folder and may hold test modules of its own, so a folder of shared helpers
+names. Its `of` opens the modules it tests: `self`, the module that declares it, or one of that module's own
+modules, each with its files and what it reaches. A test module with `dir` is a folder and may hold test modules of its own, so a folder of shared helpers
 keeps its shape. Only test code may import it: a production file that does is a
 [`import-outside-reach`](../src/builtins/import-outside-reach/README.md) finding. See [config.md](config.md#tests).
 

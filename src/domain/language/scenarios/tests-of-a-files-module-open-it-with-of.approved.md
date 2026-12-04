@@ -1,17 +1,15 @@
-Rule: test code names a files module's test module by its dotted name, and the test module can carry a ruleset.
+Rule: a files module's tests sit beside it and open it with of, and other test code names them as any test module.
 
 ```yaml warp.yaml
 root:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    help:
-      files: 'src/help/*.ts'
-      exposes: all
-      test: { modules: { t: { files: 'src/help/*.test.ts', ruleset: { rules: { dead-config: off } } } } }
+    help: { files: 'src/help/*.ts' }
   test:
     modules:
-      e2e: { dir: src/e2e, dependencies: [help.t] }
+      helpTests: { files: 'src/help/*.test.ts', of: [help] }
+      e2e: { dir: src/e2e, dependencies: [helpTests] }
 ```
 
 ```ts src/help/h.ts

@@ -127,10 +127,10 @@ describe('test modules', () => {
     });
   });
 
-  it("reach their own files, their module's files and modules, its children's surfaces, and what it uses", () => {
+  it("reach their own files, their module's files, its children's surfaces, and what it uses", () => {
     const { verdict } = shop();
     assert.equal(verdict('src/a/a.test.ts', 'src/a/a.test.ts'), 'allowed: own module src/a:tests');
-    assert.equal(verdict('src/a/a.test.ts', 'src/a/a.ts'), 'allowed: src/a:tests uses src/a');
+    assert.equal(verdict('src/a/a.test.ts', 'src/a/a.ts'), 'allowed: src/a uses src/a:logic');
     assert.equal(verdict('src/a/a.test.ts', 'src/a/b/b.dom.ts'), 'allowed: src/a uses src/a/b');
     assert.equal(verdict('src/a/a.test.ts', 'src/a/b/b.ts'), 'private to src/a/b');
     assert.equal(verdict('src/a/a.test.ts', 'src/domain/order.ts'), 'allowed: root.cards uses domain');
@@ -148,11 +148,19 @@ describe('test modules', () => {
 
   it('open the module that declares them only when of names self, and otherwise reach as any module does', () => {
     const { verdict } = shop();
-    assert.equal(verdict('src/a/a.test.ts', 'src/a/a.ts'), 'allowed: src/a:tests uses src/a');
+    assert.equal(verdict('src/a/a.test.ts', 'src/a/a.ts'), 'allowed: src/a uses src/a:logic');
     assert.equal(verdict('src/seed/orders.ts', 'src/domain/order.ts'), 'allowed: root.seed uses domain');
     assert.equal(verdict('src/seed/orders.ts', 'src/a/a.dom.ts'), 'not-in-dependencies');
     const plain = shop(shopYaml.replace("tests: { files: '*.test.ts', of: [self], ", "tests: { files: '*.test.ts', "));
     assert.equal(plain.verdict('src/a/a.test.ts', 'src/a/a.ts'), 'not-in-dependencies');
+  });
+
+  it('see a part of their module as its siblings do, and open every file of it only when of names it', () => {
+    const hidden = shopYaml.replace("logic: { files: '*.ts', exposes: all,", "logic: { files: '*.ts',");
+    assert.equal(shop(hidden).verdict('src/a/a.test.ts', 'src/a/a.ts'), 'private to src/a:logic');
+    const opened = shop(hidden.replace('of: [self], dependencies', 'of: [self, logic], dependencies'));
+    assert.equal(opened.verdict('src/a/a.test.ts', 'src/a/a.ts'), 'allowed: src/a:tests uses src/a:logic');
+    assert.equal(opened.verdict('src/a/a.test.ts', 'src/a/b/b.ts'), 'private to src/a/b:logic');
   });
 
   it("let a test reach another module's test code through a test surface, which production code never may", () => {

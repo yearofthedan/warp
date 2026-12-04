@@ -47,22 +47,14 @@ const tests = (config: ConfigData, module: ModuleView): Layer[] => [
   ...layered(config, module, true),
 ];
 
-const filesModuleOf = (config: ConfigData, holder: ModuleView, test: ModuleView): ModuleData | undefined => {
-  const of = (declarationOf(config, test) as { tested?: string } | undefined)?.tested;
-  return of === undefined ? undefined : archetypeOf(config, holder)!.modules.find((module) => module.name === of);
-};
-
 const layersOf = (config: ConfigData, module: ModuleView): Layer[] => {
   if (!module.test) return production(config, module);
   const chain: ModuleView[] = [];
   let holder = module;
   for (; holder.test && holder.parent; holder = holder.parent) chain.unshift(holder);
-  const files = filesModuleOf(config, holder, chain[0]!);
   return [
     ...production(config, holder),
-    { ruleset: files?.ruleset, holder },
     ...tests(config, holder),
-    { ruleset: (files as TestRulesetOf)?.testRuleset, holder },
     ...chain.flatMap((test) => layered(config, test, false)),
   ];
 };
