@@ -83,7 +83,7 @@ archetypes:
                 files: settings.ts
                 dependencies: [config, resolve]
                 exposes: all
-            test: { modules: { tests: { files: '*.test.ts', dependencies: [config, language, npm:yaml] } } }
+            test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [config, language, npm:yaml] } } }
           fixes:
             description: The config edits that would allow a refused import
             dir: fixes
@@ -101,7 +101,7 @@ archetypes:
               rule: { files: rule.ts, dependencies: [errors, config, model, facts], exposes: all }
               registry: { files: registry.ts, dependencies: [errors, rule], exposes: all }
               findings: { files: diff.ts, dependencies: [rule], exposes: all }
-            test: { modules: { tests: { files: '*.test.ts', dependencies: [facts] } } }
+            test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [facts] } } }
       builtins:
         dir: builtins
         archetype: builtins
@@ -120,7 +120,7 @@ archetypes:
         dir: app
         dependencies: [domain, 'node:crypto']
         exposes: all
-        test: { modules: { tests: { files: '*.test.ts', dependencies: [builtins, npm:yaml] } } }
+        test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [builtins, npm:yaml] } } }
       adapters:
         description: 'What app reaches through its ports, and the formats findings are printed in'
         dir: adapters
@@ -157,34 +157,34 @@ archetypes:
                 dir: declarations
                 dependencies: [source, domain.facts, npm:typescript]
                 exposes: all
-            test: { modules: { tests: { files: '*.test.ts', dependencies: [domain.facts] } } }
+            test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain.facts] } } }
           config:
             description: Reading a warp.yaml file and loading its plugins
             dir: config
             dependencies:
               [app, domain.errors, 'node:crypto', 'node:fs', 'node:module', 'node:path', 'node:url', npm:yaml]
             exposes: all
-            test: { modules: { tests: { files: '*.test.ts' } } }
+            test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
           git:
             description: 'Git: the caches under .git, keyed by the digest of warp itself, and the files at a commit'
             dir: git
             dependencies:
               [app, 'node:child_process', 'node:crypto', 'node:fs', 'node:module', 'node:os', 'node:path', 'node:url']
             exposes: all
-            test: { modules: { tests: { files: '*.test.ts' } } }
+            test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
           reporters:
             description: 'Formats for findings and the model: text, JSON, SARIF and agent hooks'
             dir: reporters
             dependencies: [domain.model, domain.rules]
             exposes: { files: [index.ts, model.ts, report.ts] }
-            test: { modules: { tests: { files: '*.test.ts', dependencies: [domain.language, npm:yaml] } } }
+            test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain.language, npm:yaml] } } }
       cli:
         description: The CLI, which wires adapters, reporters and the built-in rules together
         files: cli.ts
         dependencies: [adapters, app, domain, builtins, 'node:fs', 'node:path', 'node:util']
     test:
       modules:
-        tests: { files: '*.test.ts', dependencies: [adapters, app, builtins, domain] }
+        tests: { files: '*.test.ts', of: [self], dependencies: [adapters, app, builtins, domain] }
 
   builtins:
     description: "warp's own rules: one folder per rule, the list of them, and the helpers rules share"
@@ -218,7 +218,7 @@ archetypes:
     test:
       requires: [app]
       modules:
-        tests: { files: '*.test.ts', dependencies: [app, model, fixes, npm:yaml] }
+        tests: { files: '*.test.ts', of: [self], dependencies: [app, model, fixes, npm:yaml] }
 
   rule:
     description: 'One built-in rule: its rule, its tests, its scenarios and its page'
@@ -227,7 +227,7 @@ archetypes:
     test:
       requires: [app]
       modules:
-        tests: { files: '**/*.test.ts', dependencies: [app, npm:yaml] }
+        tests: { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml] }
 
   configRule:
     description: 'A built-in rule that reads the config as written, and the files it splits out of rule.ts'
@@ -243,4 +243,4 @@ archetypes:
     test:
       requires: [app]
       modules:
-        tests: { files: '**/*.test.ts', dependencies: [app, npm:yaml] }
+        tests: { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml] }

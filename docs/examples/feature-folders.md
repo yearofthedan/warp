@@ -53,7 +53,7 @@ root:
 archetypes:
   feature:
     entry: feature.ts
-    test: { modules: { tests: { files: '*.test.ts' } } }
+    test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
 ```
 
 ```ts src/api.ts

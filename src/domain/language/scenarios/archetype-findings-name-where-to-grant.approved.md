@@ -21,7 +21,7 @@ archetypes:
       api: { files: index.ts, dependencies: [src], exposes: all }
     test:
       modules:
-        tests: { files: '**/*.test.ts' }
+        tests: { files: '**/*.test.ts', of: [self] }
 
   component:
     marker: '{name}.dom.ts'

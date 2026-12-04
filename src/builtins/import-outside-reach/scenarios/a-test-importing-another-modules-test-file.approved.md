@@ -5,8 +5,8 @@ root:
   ruleset:
     extends: [warp:boundaries]
   modules:
-    log: { dir: src/log, exposes: all, test: { modules: { tests: { files: '*.test.ts' } } } }
-    ui: { dir: src/ui, test: { modules: { tests: { files: '*.test.ts', dependencies: [log] } } } }
+    log: { dir: src/log, exposes: all, test: { modules: { tests: { files: '*.test.ts', of: [self] } } } }
+    ui: { dir: src/ui, test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [log] } } } }
 ```
 
 ```ts src/log/log.ts

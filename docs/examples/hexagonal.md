@@ -36,8 +36,8 @@ root:
       exposes: { files: [orders.ts, placeOrder.ts] }
       test:
         modules:
-          fakes: { files: 'fake*.ts' }
-          tests: { files: '*.test.ts', dependencies: [fakes] }
+          fakes: { files: 'fake*.ts', of: [self] }
+          tests: { files: '*.test.ts', of: [self], dependencies: [fakes] }
     adapters:
       dir: src/adapters
       dependencies: [domain, application, npm:pg]
