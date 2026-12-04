@@ -192,25 +192,32 @@ const testReach = (state: State, module: ModuleView): Grant[] => [
 
 const inherited = (state: State, module: ModuleView): Grant[] => {
   const holder = module.parent!;
-  if (holder.test) return [...using(state, module, 'test'), ...inherited(state, holder)];
-  return outside(module, [
+  const own = [
     ...openedOf(state.config, module).flatMap((opened) => opens(state, module, opened)),
     ...using(state, module, 'test'),
-    ...kits(state, holder),
-  ]);
+  ];
+  if (holder.test) return [...own, ...inherited(state, holder)];
+  return outside(module, [...own, ...kits(state, holder)]);
 };
 
-const opens = (state: State, module: ModuleView, opened: OfData): Grant[] => {
-  const holder = module.parent!;
-  const targets =
-    opened.kind === 'self' ? [holder] : holder.children.filter((child) => !child.test && child.name === opened.name);
-  return targets.flatMap((target) => [
+const opens = (state: State, module: ModuleView, opened: OfData): Grant[] =>
+  openedModules(state, module.parent!, opened).flatMap((target) => [
     { owner: module.id, ref: target.id, files: new Set(target.files) },
     ...target.children
-      .filter((child) => !child.test)
+      .filter((child) => target.test || !child.test)
       .map((child) => ({ owner: target.id, ref: child.id, files: surface(state, child, undefined, 'test') })),
     ...using(state, target, 'test'),
   ]);
+
+const openedModules = (state: State, holder: ModuleView, opened: OfData): ModuleView[] => {
+  if (opened.kind === 'self') return [holder];
+  const found = concrete(state.config, holder, opened.ref, 'test');
+  if (!found || found.ref.kind !== 'module') return [];
+  const { module } = found.ref;
+  return opened.path.reduce(
+    (at, name) => at.flatMap((parent) => parent.children.filter((child) => child.name === name)),
+    found.holder.children.filter((child) => child.name === module),
+  );
 };
 
 const kits = (state: State, holder: ModuleView): Grant[] =>

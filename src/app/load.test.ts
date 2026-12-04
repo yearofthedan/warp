@@ -531,31 +531,55 @@ archetypes:
     );
   });
 
-  it('reads of on a test module as self or a module beside it, and keeps self from naming a module', () => {
+  it('reads of on a test module as self, or any module named as in dependencies or by its dotted path', () => {
     const yaml = `
 root:
   modules:
     d:
       dir: d
-      modules: { p: { files: p.ts } }
-      test: { modules: { u: { files: '*.test.ts', of: [self, p] } } }
+      modules: { p: { files: p.ts }, q: { dir: q, modules: { r: { files: r.ts } } } }
+      test: { modules: { u: { files: '*.test.ts', of: [self, p, q.r] } } }
+    e: { dir: e }
+  test:
+    modules:
+      flat: { dir: tests, of: [d.q.r, e] }
 `;
-    assert.deepEqual(load(yaml).config.archetypes['root.d']!.modules[1], {
-      kind: 'test',
-      name: 'u',
-      patterns: ['*.test.ts'],
-      of: [{ kind: 'self' }, { kind: 'child', name: 'p' }],
-      using: [],
-    });
-    assert.deepEqual(failures(yaml.replace('of: [self, p]', 'of: [g]')), [
-      'root.d.u.of: names self, or a module root.d declares, to open its files; g is neither',
+    const { archetypes } = load(yaml).config;
+    assert.deepEqual(
+      archetypes['root.d']!.modules.find((module) => module.name === 'u')!,
+      {
+        kind: 'test',
+        name: 'u',
+        patterns: ['*.test.ts'],
+        of: [
+          { kind: 'self' },
+          { kind: 'module', ref: { kind: 'module', module: 'p' }, path: [] },
+          { kind: 'module', ref: { kind: 'module', module: 'q' }, path: ['r'] },
+        ],
+        using: [],
+      },
+    );
+    assert.deepEqual((archetypes.root!.modules.find((module) => module.name === 'flat') as { of: unknown }).of, [
+      { kind: 'module', ref: { kind: 'module', module: 'd' }, path: ['q', 'r'] },
+      { kind: 'module', ref: { kind: 'module', module: 'e' }, path: [] },
     ]);
-    assert.deepEqual(failures(yaml.replace('of: [self, p]', 'of: [u]')), [
-      'root.d.u.of: names self, or a module root.d declares, to open its files; u is neither',
+    assert.deepEqual(failures(yaml.replace('of: [d.q.r, e]', 'of: [g, npm:x]')), [
+      "root.flat.of: 'g': no module or input called g here; in scope: d, e, flat",
+      "root.flat.of: 'npm:x': of opens self or a module, named as in dependencies or by its dotted path",
+    ]);
+    assert.deepEqual(failures(yaml.replace('of: [d.q.r, e]', 'of: [d.q.s]')), [
+      "root.flat.of: 'd.q.s': q declares no module s",
     ]);
     assert.deepEqual(failures('root: { modules: { self: { files: a.ts } } }'), [
       'root.self: self names the module that declares tests in of; give this module another name',
     ]);
+  });
+
+  it('keeps a test module from sharing a name with a module beside it', () => {
+    assert.deepEqual(
+      failures("root: { modules: { d: { dir: d } }, test: { modules: { d: { files: '*.test.ts' } } } }"),
+      ['root.test.modules.d: root has a module called d already; give one of them another name'],
+    );
   });
 
   it('keeps tests out of a files module, for the module beside it to declare', () => {
