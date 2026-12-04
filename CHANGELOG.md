@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/yearofthedan/warp/compare/warp-v0.9.0...warp-v0.9.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **model:** fill {name} for an instance whose dir names its folder ([5ba5500](https://github.com/yearofthedan/warp/commit/5ba550043c55b69538f520397c0e8b90c61eb8e8))
+
 ## [0.9.0](https://github.com/yearofthedan/warp/compare/warp-v0.8.0...warp-v0.9.0) (2026-12-04)
 
 
