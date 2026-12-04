@@ -355,29 +355,33 @@ archetypes:
     ]);
   });
 
-  it('points a literal dir whose marker needs a placeholder, among siblings that capture it, at a shared folder', () => {
-    const component = `
-archetypes:
-  component:
-    marker: '{name}.dom.ts'
-    modules:
-      dom: { files: '*.dom.ts' }
-`;
+  it('names an instance by its folder, whether its dir names the folder or matches it with *', () => {
     const root = `
 root:
   modules:
     header: { dir: header, archetype: component }
     components: { dir: '*', archetype: component }
-${component}`;
-    assert.deepEqual(errors(root, ['header/header.dom.ts', 'card/card.dom.ts']), [
-      "header: component's marker '{name}.dom.ts' names {name}, which its dir path doesn't capture. A literal dir " +
-        'binds no placeholders. If components use header, it is shared: move header out of the folders ' +
-        "dir: '*' matches, for example into shared/header, and declare it as its own module with dir: 'shared/*'",
-    ]);
-    const alone = `root: { modules: { header: { dir: header, archetype: component } } }\n${component}`;
-    assert.deepEqual(errors(alone, ['header/header.dom.ts']), [
-      "header: component's marker '{name}.dom.ts' names {name}, which its dir path doesn't capture",
-    ]);
+archetypes:
+  component:
+    marker: '{name}.dom.ts'
+    modules:
+      dom: { files: '{name}.dom.ts' }
+`;
+    const model = resolve(root, ['header/header.dom.ts', 'card/card.dom.ts']);
+    assert.deepEqual(
+      model.modules.filter((module) => module.files.length > 0).map((module) => [module.id, module.name, module.files]),
+      [
+        ['header:dom', 'dom', ['header/header.dom.ts']],
+        ['card:dom', 'dom', ['card/card.dom.ts']],
+      ],
+    );
+    assert.deepEqual(
+      model.modules.filter((module) => module.archetype === 'component').map((module) => [module.id, module.name]),
+      [
+        ['header', 'header'],
+        ['card', 'components'],
+      ],
+    );
   });
 
   it('keeps the files no module matches as loose in their folder module', () => {

@@ -110,12 +110,12 @@ warp model
 ```text stdout
 (root)  root: root
   loose: src/stray.ts
-  src/domain  domain: layer
+  src/domain  domain: layer {name=domain}
     src/domain:src  1 file
     src/domain:api  1 file
     src/domain:tests  1 test file
-  src/ui  ui: ui
-    src/ui/strings  strings: ui.strings, 1 file
+  src/ui  ui: ui {name=ui}
+    src/ui/strings  strings: ui.strings {name=ui}, 1 file
     src/ui/card  components: component {name=card}
       src/ui/card:logic  1 file
       src/ui/card:render  1 file
