@@ -33,7 +33,7 @@ diff    reports findings that are new or worse at <head> than at <base>, and tho
         Without <head>, compares the working tree.
         <base>...<head> compares from where <head> left <base>, as git does.
         With --since-last-run, compares the working tree with the last such run, or with <base> if there is none.
-model   prints the modules the config finds, and which module each file is in.
+model   prints the modules the config finds, their descriptions, and which module each file is in.
 
 --config          path to the config file (default: warp.yaml)
 --reporter        ${[...reporters.keys()].join(', ')} (default: text)
