@@ -212,6 +212,7 @@ warp model --json
         "repeated-derivation": {}
       }
     }
-  ]
+  ],
+  "archetypes": {}
 }
 ```
