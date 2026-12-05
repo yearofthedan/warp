@@ -191,14 +191,16 @@ const testReach = (state: State, module: ModuleView): Grant[] => [
 ];
 
 const inherited = (state: State, module: ModuleView): Grant[] => {
-  const holder = module.parent!;
   const own = [
     ...openedOf(state.config, module).flatMap((opened) => opens(state, module, opened)),
     ...using(state, module, 'test'),
   ];
-  if (holder.test) return [...own, ...inherited(state, holder)];
-  return outside(module, [...own, ...kits(state, holder)]);
+  const top = outermostTest(module);
+  return [...own, ...outside(top, kits(state, top.parent!))];
 };
+
+const outermostTest = (module: ModuleView): ModuleView =>
+  module.parent!.test ? outermostTest(module.parent!) : module;
 
 const opens = (state: State, module: ModuleView, opened: OfData): Grant[] =>
   openedModules(state, module.parent!, opened).flatMap((target) => [

@@ -148,7 +148,7 @@ describe('fixes for an import outside reach', () => {
     );
   });
 
-  it('opens the module to the outermost test module, whose of every test module inside it shares', () => {
+  it('opens the module above a nested test module with of on that test module, since a test module holding it passes none of its grants down', () => {
     const nested = `
 root:
   modules:
@@ -157,7 +157,7 @@ root:
       test: { modules: { kit: { dir: kit, modules: { steps: { files: '*.steps.ts' } } } } }
 `;
     const files = ['src/log/log.ts', 'src/log/kit/a.steps.ts'];
-    assert.equal(advice('src/log/kit/a.steps.ts', 'src/log/log.ts', files, nested), 'add self to root.log.kit.of');
+    assert.equal(advice('src/log/kit/a.steps.ts', 'src/log/log.ts', files, nested), 'add log to root.log.kit.steps.of');
   });
 
   it('opens a part of the module a test sits in with of, where the part keeps the file to itself', () => {
