@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/yearofthedan/warp/compare/warp-v0.9.1...warp-v0.10.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **model:** a test module inside another test module no longer reaches what the outer one's dependencies and of name. Name what it needs in its own dependencies or of. Advice for an import of the module above a nested test module now offers of on that test module.
+
+### Features
+
+* **model:** keep a test module's dependencies and of to itself ([c2f562f](https://github.com/yearofthedan/warp/commit/c2f562f06e5a5fcd29f02dad032fe476362361a9))
+* **model:** print each module's and archetype's description ([ad2d296](https://github.com/yearofthedan/warp/commit/ad2d296830b45fb0528aa488849d9c5b1e666ec0))
+
 ## [0.9.1](https://github.com/yearofthedan/warp/compare/warp-v0.9.0...warp-v0.9.1) (2026-12-04)
 
 
