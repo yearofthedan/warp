@@ -398,7 +398,7 @@ archetypes:
     assert.ok(tree.filter((file) => !file.startsWith('src/') || file.endsWith('.test.ts')).every(model.isTest));
   });
 
-  it("reach what their dependencies name and what the test module holding them names, never into their own folder through a test kit, and their own modules' surfaces", () => {
+  it("reach what their own dependencies name, never into their own folder through a test kit, and their own modules' surfaces", () => {
     const { verdict } = site();
     assert.equal(
       verdict('test-helpers/drivers/order.driver.ts', 'test-helpers/order.fixture.ts'),
@@ -409,12 +409,19 @@ archetypes:
       verdict('test-helpers/order.fixture.ts', 'test-helpers/drivers/order.driver.ts'),
       'not-in-dependencies',
     );
-    assert.equal(verdict('test-helpers/order.fixture.ts', 'src/domain/order.ts'), 'allowed: root.helpers uses domain');
+    assert.equal(verdict('test-helpers/setup.ts', 'src/domain/order.ts'), 'allowed: root.helpers uses domain');
     assert.equal(
       verdict('test-helpers/setup.ts', 'test-helpers/drivers/order.driver.ts'),
       'allowed: test-helpers uses test-helpers/drivers',
     );
     assert.equal(verdict('e2e/checkout.test.ts', 'e2e/checkout.dsl.ts'), 'allowed: e2e uses e2e:journeys');
+  });
+
+  it('leave what the test module holding them names to that module alone', () => {
+    const { verdict } = site((yaml) => yaml.replace('e2e: { dir: e2e,', 'e2e: { dir: e2e, dependencies: [domain],'));
+    assert.equal(verdict('e2e/checkout.test.ts', 'src/domain/order.ts'), 'allowed: root.e2e uses domain');
+    assert.equal(verdict('e2e/checkout.dsl.ts', 'src/domain/order.ts'), 'not-in-dependencies');
+    assert.equal(verdict('test-helpers/order.fixture.ts', 'src/domain/order.ts'), 'not-in-dependencies');
   });
 
   it('show tests outside only what they expose, and production code none of it', () => {
