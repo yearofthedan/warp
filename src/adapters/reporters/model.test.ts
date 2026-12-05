@@ -67,6 +67,62 @@ describe('modelText', () => {
   });
 });
 
+const described = () => {
+  const config = compileConfig(
+    parse(`
+root:
+  description: An order app
+  modules:
+    domain: { dir: src/domain, description: The model of an order }
+    components: { dir: 'src/*', archetype: component }
+    main: { files: src/main.ts, description: "Starts the app.\\nWires the adapters.\\n" }
+archetypes:
+  plain:
+    modules: {}
+  component:
+    description: A view the page shows
+    marker: '{name}.dom.ts'
+    modules:
+      dom: { files: '{name}.dom.ts', description: Draws it }
+`),
+  );
+  const files = ['src/main.ts', 'src/domain/order.ts', 'src/card/card.dom.ts'];
+  return resolveModel(
+    config,
+    {
+      folders: (dir) => ({ '': ['src'], src: ['card', 'domain'] })[dir] ?? [],
+      exists: (path) => files.includes(path),
+    },
+    files,
+  );
+};
+
+describe('modelText with descriptions', () => {
+  it('prints each description under its module, a line at a time, and each archetype description once', () => {
+    assert.equal(
+      modelText(described()),
+      [
+        '(root)  root: root',
+        '  An order app',
+        '  src/domain  domain: root.domain, 1 file',
+        '    The model of an order',
+        '  src/card  components: component {name=card}',
+        '    src/card:dom  1 file',
+        '      Draws it',
+        '  (root):main  1 file',
+        '    Starts the app.',
+        '    Wires the adapters.',
+        '',
+        'Archetypes:',
+        '  component',
+        '    A view the page shows',
+        '',
+        '5 modules, 3 files, 0 loose.',
+      ].join('\n'),
+    );
+  });
+});
+
 describe('modelText with rules', () => {
   it('lists what each module changes from the one above', () => {
     const { config, model } = resolved();
@@ -95,6 +151,15 @@ describe('modelText with rules', () => {
 });
 
 describe('modelJson', () => {
+  it('gives each described module its description, and the archetypes by name', () => {
+    const { modules, archetypes } = JSON.parse(modelJson(described()));
+    const descriptionOf = (id: string) => modules.find((module: { id: string }) => module.id === id).description;
+    assert.equal(descriptionOf('(root)'), 'An order app');
+    assert.equal(descriptionOf('src/card:dom'), 'Draws it');
+    assert.equal(descriptionOf('src/card'), undefined);
+    assert.deepEqual(archetypes, { component: 'A view the page shows' });
+  });
+
   it("gives each module's resolved rules when asked", () => {
     const { config, model } = resolved();
     const rules = rulesOf(config, model, [{ id: 'file-cycle' }]);

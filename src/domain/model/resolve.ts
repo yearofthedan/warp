@@ -21,6 +21,7 @@ export interface ModuleView {
   test?: true;
   dir: string;
   archetype?: string;
+  description?: string;
   captures: Record<string, string>;
   parent?: ModuleView;
   readonly instance: ModuleView;
@@ -32,6 +33,7 @@ export interface ModuleView {
 export interface Model {
   root: ModuleView;
   modules: ModuleView[];
+  archetypeDescriptions: Record<string, string>;
   moduleOf(file: string): ModuleView | undefined;
   isTest(file: string): boolean;
 }
@@ -123,7 +125,13 @@ export const fillPattern = (pattern: string, captures: Record<string, string>): 
 
 export const resolveModel = (config: ConfigData, folders: Folders, files: readonly string[]): Model => {
   const resolution: Resolution = { config, folders, byDir: new Map(), errors: new Set() };
-  const root = build(resolution, { dir: '', archetype: config.archetypes[config.root]!, captures: {} });
+  const rootArchetype = config.archetypes[config.root]!;
+  const root = build(resolution, {
+    dir: '',
+    archetype: rootArchetype,
+    captures: {},
+    description: rootArchetype.description,
+  });
   const moduleOf = new Map<string, ModuleView>();
   for (const file of [...files].sort()) moduleOf.set(file, assign(resolution, file));
   if (resolution.errors.size > 0) throw new ConfigError([...resolution.errors].join('\n'));
@@ -131,6 +139,11 @@ export const resolveModel = (config: ConfigData, folders: Folders, files: readon
   return {
     root,
     modules: [...walk(root)],
+    archetypeDescriptions: Object.fromEntries(
+      Object.values(config.archetypes).flatMap(({ name, description }) =>
+        name === config.root || description === undefined ? [] : [[name, description]],
+      ),
+    ),
     moduleOf: (file) => moduleOf.get(file),
     isTest: (file) => moduleOf.get(file)?.test === true,
   };
@@ -165,7 +178,7 @@ const place = (resolution: Resolution, folder: ModuleView, file: string): Module
     folder.looseFiles.push(file);
     return folder;
   }
-  return childModule(folder, name, 'files');
+  return childModule(folder, archetype, name, 'files');
 };
 
 const isEntry = (archetype: ArchetypeData, folder: ModuleView, file: string): boolean => {
@@ -178,16 +191,23 @@ const isEntry = (archetype: ArchetypeData, folder: ModuleView, file: string): bo
   });
 };
 
-const childModule = (folder: ModuleView, name: string, kind: 'files' | 'test'): ModuleView => {
+const childModule = (
+  folder: ModuleView,
+  archetype: ArchetypeData,
+  name: string,
+  kind: 'files' | 'test',
+): ModuleView => {
   const id = `${folder.id}:${name}`;
   let module = folder.children.find((child) => child.id === id);
   if (!module) {
+    const { description } = archetype.modules.find((declared) => declared.name === name)!;
     module = {
       id,
       name,
       kind,
       ...(kind === 'test' ? { test: true as const } : {}),
       dir: folder.dir,
+      ...(description === undefined ? {} : { description }),
       captures: folder.captures,
       parent: folder,
       children: [],
@@ -220,7 +240,7 @@ const claimOf = (resolution: Resolution, folder: ModuleView, file: string): Modu
       resolution.errors.add(
         `${file}: claimed by ${archetype.name}'s test modules ${[best, ...tied].map((claim) => claim.name).join(' and ')}, which are equally specific; narrow one of their patterns`,
       );
-    return childModule(level, best.name, 'test');
+    return childModule(level, archetype, best.name, 'test');
   }
   return undefined;
 };
@@ -242,12 +262,16 @@ interface Found {
   parent?: ModuleView;
   name?: string;
   test?: boolean;
+  description?: string;
 }
 
 const pathOf = (module: ModuleView): string =>
   module.parent?.name === undefined ? module.name! : `${pathOf(module.parent)}.${module.name}`;
 
-const build = (resolution: Resolution, { dir, archetype, captures, parent, name, test }: Found): ModuleView => {
+const build = (
+  resolution: Resolution,
+  { dir, archetype, captures, parent, name, test, description }: Found,
+): ModuleView => {
   const module: ModuleView = {
     id: dir === '' ? rootId : dir,
     ...(name === undefined ? {} : { name }),
@@ -255,6 +279,7 @@ const build = (resolution: Resolution, { dir, archetype, captures, parent, name,
     ...(test ? { test: true as const } : {}),
     dir,
     archetype: archetype.name,
+    ...(description === undefined ? {} : { description }),
     captures,
     ...(parent === undefined ? {} : { parent }),
     children: [],
@@ -285,6 +310,7 @@ const build = (resolution: Resolution, { dir, archetype, captures, parent, name,
         parent: module,
         name: winner.module.name,
         test: winner.module.test === true,
+        description: winner.module.description,
       }),
     );
   }

@@ -46,7 +46,7 @@ Every boundary the config declares is a module, a key under some `modules:`. A m
 
 | Key | Takes |
 | --- | --- |
-| `description` | what it is for, as a note for whoever reads the config |
+| `description` | what it is for, as a note for whoever reads the config. `warp model` prints it under the module, and an archetype's once, after the modules |
 | `dir` or `files` | the folder it owns, or the files: a pattern or a list of them |
 | `archetype` | the [archetype](#archetypes) that defines what is inside it |
 | `dependencies` | what its files may import, see [Names](#names) |

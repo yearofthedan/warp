@@ -6,6 +6,7 @@ export const modelText = (model: Model, rules?: RulesOf): string => {
   const visit = (module: ModuleView, depth: number) => {
     const indent = '  '.repeat(depth);
     lines.push(`${indent}${module.id}  ${heading(module)}`);
+    if (module.description !== undefined) lines.push(...described(module.description, `${indent}  `));
     if (rules) {
       const changed = changedRules(module, rules);
       if (changed) lines.push(`${indent}  rules: ${changed}`);
@@ -14,6 +15,9 @@ export const modelText = (model: Model, rules?: RulesOf): string => {
     for (const child of module.children) visit(child, depth + 1);
   };
   visit(model.root, 0);
+  const archetypes = Object.entries(model.archetypeDescriptions);
+  if (archetypes.length > 0) lines.push('', 'Archetypes:');
+  for (const [name, description] of archetypes) lines.push(`  ${name}`, ...described(description, '    '));
   const total = (modules: readonly ModuleView[]) => modules.reduce((sum, module) => sum + module.files.length, 0);
   const files = total(model.modules.filter((module) => !module.test));
   const tests = total(model.modules.filter((module) => module.test));
@@ -31,6 +35,12 @@ const changedRules = (module: ModuleView, rules: RulesOf): string => {
     .map(([id, setting]) => (setting === false ? `${id} off` : `${id} ${JSON.stringify(setting)}`))
     .join(', ');
 };
+
+const described = (description: string, indent: string): string[] =>
+  description
+    .trimEnd()
+    .split('\n')
+    .map((line) => `${indent}${line}`.trimEnd());
 
 const count = (n: number, noun = 'file'): string => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
@@ -54,6 +64,7 @@ export const modelJson = (model: Model, rules?: RulesOf): string =>
         kind: module.kind,
         ...(module.test ? { test: true } : {}),
         archetype: module.archetype,
+        description: module.description,
         captures: module.captures,
         parent: module.parent?.id,
         children: module.children.map((child) => child.id),
@@ -61,6 +72,7 @@ export const modelJson = (model: Model, rules?: RulesOf): string =>
         looseFiles: module.looseFiles,
         ...(rules ? { rules: rules.module(module) } : {}),
       })),
+      archetypes: model.archetypeDescriptions,
     },
     null,
     2,
