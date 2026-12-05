@@ -236,11 +236,10 @@ root:
     modules:
       fixtures:
         dir: src/test-helpers
-        dependencies: [domain]
         exposes: [seeds]
         modules:
-          builders: { files: '*.builder.ts' }
-          seeds: { files: '*.seed.ts', dependencies: [builders] }
+          builders: { files: '*.builder.ts', dependencies: [domain] }
+          seeds: { files: '*.seed.ts', dependencies: [builders, domain] }
       e2e:
         dir: e2e
         dependencies: [pages.driver]
@@ -268,12 +267,13 @@ src/cart/cart.driver.ts            src/cart:driver
 src/cart/cart.test.ts              src/cart:tests              reaches logic, render, the driver, the seeds and vitest
 src/test-helpers/order.seed.ts     src/test-helpers:seeds      reaches the builders, domain and vitest
 e2e/checkout.dsl.ts                e2e:journeys                reaches each page's render and driver, the seeds and vitest
-e2e/checkout.test.ts               e2e                         reaches the journeys and what they reach
+e2e/checkout.test.ts               e2e                         reaches the journeys, each page's driver, the seeds and vitest
 ```
 
 - A test module reaches what a production module does: its own files, its children's surfaces and what its
-  `dependencies` name. It also reaches what every module above it provides. `order.seed.ts` reaches `domain` only
-  because `fixtures` names it.
+  `dependencies` name. It also reaches what every module above it provides. As in production, what a module's
+  `dependencies` and `of` name is its own, and passes to no module inside it: `journeys` names `pages.driver` though
+  `e2e` names it too.
 - `of` on a test module names the modules it opens: `self`, the module that declares it, or any module, named as in
   `dependencies` or by its dotted path. Opening a module gives every file directly in it and what it reaches, as code
   inside it sees them: its own files, its children's surfaces and its `dependencies`. `cart.test.ts` reaches `logic`
@@ -304,8 +304,8 @@ e2e/checkout.test.ts               e2e                         reaches the journ
 
   | Written on | Grants | To |
   | --- | --- | --- |
-  | a test module's `of` | every file directly in each module it names, and what that module reaches | that test module and the test modules inside it |
-  | a test module's `dependencies` | the surface, test surface included, of each module it names | that test module and the test modules inside it |
+  | a test module's `of` | every file directly in each module it names, and what that module reaches | that test module |
+  | a test module's `dependencies` | the surface, test surface included, of each module it names | that test module |
   | a `test.provides` | each module and package it names | every test module inside, except inside the named module itself |
   | a `test.exposes` | the named test modules, to test code outside | test code that reaches the module |
 - A file is test code only when a test module claims it. A test file nothing claims is production code of its module,

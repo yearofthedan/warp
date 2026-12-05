@@ -84,7 +84,8 @@ const kitSite = (at: ModuleView): Site => {
 export const sitesOf = (config: ConfigData, model: Model, file: string): Site[] => {
   const module = model.moduleOf(file);
   if (!module || module.looseFiles.includes(file)) return [];
-  if (module.test) return lineage(module).map((at) => (at.test ? declarationSite(config, at) : kitSite(at)));
+  if (module.test)
+    return [declarationSite(config, module), ...[...ancestors(module)].filter((at) => !at.test).map(kitSite)];
   return module.parent ? [declarationSite(config, module)] : [];
 };
 
@@ -329,13 +330,13 @@ const loops = ({ model, from, to }: Search, config: ConfigData): boolean => {
 };
 
 export const openingFor = (config: ConfigData, model: Model, from: string, to: string): Fix | undefined =>
-  opening({ model, from, to }, config, true, false)?.fix;
+  opening({ model, from, to }, config, false)?.fix;
 
-const opening = (state: Search, config: ConfigData, hidden: boolean, near: boolean): Change | undefined => {
+const opening = (state: Search, config: ConfigData, near: boolean): Change | undefined => {
   const target = state.model.moduleOf(state.to)!;
-  for (const tests of lineage(state.model.moduleOf(state.from)!).filter((module) => module.test))
+  const tests = state.model.moduleOf(state.from)!;
+  if (tests.test)
     for (const opened of near && !beside(tests, target) ? [] : openings(config, tests.parent!, target)) {
-      if (opened.kind !== 'self' && !hidden) continue;
       const archetype = tests.parent!.archetype!;
       const of = [...openedOf(config, tests), opened];
       const changed = withModule(config, archetype, tests.name!, (data) => ({ ...data, of }) as ModuleData);
@@ -346,7 +347,10 @@ const opening = (state: Search, config: ConfigData, hidden: boolean, near: boole
 };
 
 const beside = (tests: ModuleView, target: ModuleView): boolean =>
-  target === tests.parent || target.parent === tests.parent;
+  target.parent === tests.parent || target === holderOfTests(tests);
+
+const holderOfTests = (tests: ModuleView): ModuleView =>
+  tests.parent!.test ? holderOfTests(tests.parent!) : tests.parent!;
 
 const openings = (config: ConfigData, holder: ModuleView, target: ModuleView): OfData[] => {
   if (target === holder) return [{ kind: 'self' }];
@@ -374,7 +378,8 @@ const ofText = (opened: OfData): string =>
 const search = (state: Search, config: ConfigData, fixes: Fix[]): Fix[] | undefined => {
   const verdict = verdicts(config, state.model).verdict(state.from, state.to)!;
   if (verdict.allowed) return fixes;
-  const opened = opening(state, config, verdict.reason === 'private', true);
+  const unnameable = verdict.reason === 'private' || verdict.reason === 'above';
+  const opened = unnameable && opening(state, config, true);
   if (opened) return [...fixes, opened.fix];
   if (verdict.reason === 'private') {
     const change = exposeChange(state, config, verdict.hiddenBy);
