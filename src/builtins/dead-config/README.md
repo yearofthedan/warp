@@ -14,8 +14,9 @@ fix, and the config stays a true picture of the code.
 The rule judges the model as a whole and reports one finding per declaration, at the config line that declares
 it. Its `details.kind` says which of three things it found:
 
-- `grant`: a `dependencies`, `requires` or `test.provides` entry, a test module's included, that no file it covers
-  imports through. An archetype's declarations are judged across all its instances: one that imports through it is
+- `grant`: a `dependencies` or `requires` entry, a test module's included, that no file it covers imports through.
+  A group's entry is judged across every module that takes the group, and an unused one is reported once, at the
+  group. An archetype's declarations are judged across all its instances: one that imports through it is
   enough. Each use of an archetype must bind what it `requires`, so a binding is judged with the `requires` it fills,
   and an unused one is reported once, on the `requires`.
 - `surface`: an `exposes`, `entry` or named surface, a test module's included, that no file outside the module

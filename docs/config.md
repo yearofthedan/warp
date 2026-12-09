@@ -53,6 +53,7 @@ Every boundary the config declares is a module, a key under some `modules:`. A m
 | `exposes` | what other modules may import from it: `all`, a list of its own modules, or `{ files: [...] }` |
 | `entry` | its one way in, in place of `exposes`: a file pattern |
 | `modules` | the modules inside it, on a `dir` module only: a folder holds modules, a list of files doesn't |
+| `provides` | named lists of modules and packages that its modules take together, see [Groups](#groups) |
 | `test` | its test code, see [Tests](#tests) |
 | `ruleset` | the rules for it and everything inside it, see [Rulesets](#rulesets) |
 
@@ -117,6 +118,45 @@ root:
 `api` reaches `src/feat/core`, the nearest `core`, and `jobs` reaches `src/core`. Inside an archetype, `top.` is the
 top of the archetype, never the root: a module outside the archetype comes in through its `requires`.
 
+## Groups
+
+A group names a list of modules and packages that several modules take together. `provides` declares groups on the
+root, a folder module or an archetype. A module takes a group by naming it in its `dependencies`, or through an
+archetype's `requires`, so every grant stays visible where it is taken: being inside the module that provides a group
+gives nothing.
+
+```yaml
+root:
+  modules:
+    domain: { dir: src/domain, exposes: all }
+    project: { dir: src/project, exposes: all }
+    engine:
+      dir: src/engine
+      provides: { base: [domain, project] }
+      modules:
+        main: { files: engine.ts, dependencies: [base, rename] }
+        helpers: { dir: helpers, exposes: all }
+        rename: { dir: rename, archetype: capability, dependencies: [helpers] }
+
+archetypes:
+  capability:
+    requires: [base, helpers]
+    exposes: all
+```
+
+```text
+src/engine/engine.ts         src/engine:main     reaches domain and project through base, and rename
+src/engine/rename/rename.ts  src/engine/rename   reaches domain and project through base, and helpers
+src/engine/helpers/text.ts   src/engine/helpers  reaches neither: it names no group
+```
+
+- A group's entries are names as in `dependencies`, read where the group is written. A group holds modules and
+  packages, never another group, and is never empty.
+- A group has no surfaces: `base.domain` fails to load. Name the module directly instead.
+- A group may not share a name with a module beside it, and `of`, `exposes` and rulesets name modules, never groups.
+- [`dead-config`](../src/builtins/dead-config/README.md) reports an entry that no module taking the group imports
+  through, once, at the group.
+
 ## Archetypes
 
 An archetype is a module defined on its own, behind a declared interface: what it requires and what it exposes. Use
@@ -156,8 +196,11 @@ An archetype takes a module's keys except `dir`, `files`, `archetype` and `depen
 - The module that uses an archetype gives `dir` and `archetype`, and its `dependencies` fill the archetype's
   `requires`, each by the entry's name. To bind a name to something called otherwise, use a map:
   `dependencies: { strings: copy, zod: npm:zod }`. An archetype reaches outside itself only through `requires`.
-- Each module inside takes only what its own `dependencies` name. A require no module names fails to load, and so
-  does a use of the archetype that leaves one unbound.
+- Each module inside takes only what its own `dependencies` name. A require no module names fails to load.
+- An archetype with no modules of its own is a shape: its own files take what it `requires`. `capability` in
+  [Groups](#groups) is one.
+- A require the use leaves unbound takes the module, group or input of the same name in scope where the archetype is
+  used, and fails to load when there is none. `rename` above binds `helpers` and leaves `base` to its name.
 - `dir: '*'` with an archetype makes each matching folder its own instance. Inside the archetype, `{name}` is the
   instance's folder name, whether `dir` matches the folder or names it: `files: '{name}.dom.ts'` in `cart/` means
   `cart.dom.ts`.
@@ -220,10 +263,10 @@ module has none: its tests are declared beside it.
 | Key | Takes |
 | --- | --- |
 | `modules` | its test modules: test files and the drivers, fixtures and DSLs they share |
-| `provides` | what every test module inside it may import, unasked: its test kit |
+| `provides` | named lists of modules and packages that test code takes together, see [Groups](#groups) |
 | `exposes` | what test code outside may import from it; production code never sees it |
 | `requires` | on an archetype, inputs only its tests need |
-| `dependencies` | on a use of an archetype, what fills its `test.requires` |
+| `dependencies` | on a use of an archetype, what fills its `test.requires`; an entry that fills none reaches that instance's test modules |
 | `ruleset` | the rules for its test code, see [Rulesets](#rulesets) |
 
 ```yaml
@@ -232,7 +275,7 @@ root:
     domain: { dir: src/domain, exposes: all }
     pages: { dir: 'src/*', archetype: page, dependencies: [domain] }
   test:
-    provides: [fixtures.seeds, npm:vitest]
+    provides: { testing: [fixtures.seeds, npm:vitest] }
     modules:
       fixtures:
         dir: src/test-helpers
@@ -242,9 +285,9 @@ root:
           seeds: { files: '*.seed.ts', dependencies: [builders, domain] }
       e2e:
         dir: e2e
-        dependencies: [pages.driver]
+        dependencies: [pages.driver, testing]
         modules:
-          journeys: { files: '*.dsl.ts', dependencies: [pages.render, pages.driver] }
+          journeys: { files: '*.dsl.ts', dependencies: [pages.render, pages.driver, testing] }
 
 archetypes:
   page:
@@ -255,23 +298,24 @@ archetypes:
       logic: { files: '*.ts', dependencies: [domain], exposes: all }
       render: { files: '{name}.dom.ts', dependencies: [logic], exposes: all }
     test:
+      requires: [testing]
       exposes: [driver]
       modules:
         driver: { files: '*.driver.ts', of: [self] }
-        tests: { files: '*.test.ts', of: [self], dependencies: [driver] }
+        tests: { files: '*.test.ts', of: [self], dependencies: [driver, testing] }
 ```
 
 ```text
 src/cart/cart.ts                   src/cart:logic
 src/cart/cart.driver.ts            src/cart:driver
 src/cart/cart.test.ts              src/cart:tests              reaches logic, render, the driver, the seeds and vitest
-src/test-helpers/order.seed.ts     src/test-helpers:seeds      reaches the builders, domain and vitest
+src/test-helpers/order.seed.ts     src/test-helpers:seeds      reaches the builders and domain
 e2e/checkout.dsl.ts                e2e:journeys                reaches each page's render and driver, the seeds and vitest
 e2e/checkout.test.ts               e2e                         reaches the journeys, each page's driver, the seeds and vitest
 ```
 
 - A test module reaches what a production module does: its own files, its children's surfaces and what its
-  `dependencies` name. It also reaches what every module above it provides. As in production, what a module's
+  `dependencies` name. As in production, what a module's
   `dependencies` and `of` name is its own, and passes to no module inside it: `journeys` names `pages.driver` though
   `e2e` names it too.
 - `of` on a test module names the modules it opens: `self`, the module that declares it, or any module, named as in
@@ -280,8 +324,10 @@ e2e/checkout.test.ts               e2e                         reaches the journ
   and `render` because its `of` names `self` and both expose all. Had `logic` exposed nothing, `of: [self, logic]`
   would open it. A folder of integration tests at the root opens one deep module with `of: [pages.checkout]`. No
   module may be called `self`, and no test module may share a name with a module beside it.
-- `provides` reaches every test module inside, through nested archetypes too, except a test module's own folder:
-  `fixtures.seeds` gives `builders` nothing, and `seeds` reaches `builders` because it names it.
+- A test group is taken as a production one is: `e2e` and `journeys` name `testing`, and `page` takes it through
+  `test.requires`, bound by name at `pages`. Only test code names a test group, and test code declares none.
+- On a use of an archetype, a `test.dependencies` entry that fills no `test.requires` reaches the test modules of that
+  instance alone: `pages: { ..., test: { dependencies: [fixtures.seeds] } }` gives every page's tests the seeds.
 - A test module with `dir` is a folder of test code, and may hold test modules of its own; it may use an archetype,
   which then holds test code only. A test module exposes all its files unless it says otherwise.
 - Tests that share a helpers folder are two test modules side by side, the tests naming the helpers:
@@ -292,7 +338,7 @@ e2e/checkout.test.ts               e2e                         reaches the journ
       helpers: { dir: test-helpers }
       tests: { files: '*.test.ts', dependencies: [helpers] }
   ```
-- Only test code reaches a test module: through a test module's `dependencies`, a `provides`, or a test surface.
+- Only test code reaches a test module: through a test module's `dependencies`, a test group, or a test surface.
   Naming a test module in production `dependencies` or `exposes` fails to load, and a production file that imports
   one is a [`import-outside-reach`](../src/builtins/import-outside-reach/README.md) finding.
 - A test surface passes up one module at a time. Had `pages` sat inside a `ui` module, `ui` would pass the drivers on
@@ -306,7 +352,7 @@ e2e/checkout.test.ts               e2e                         reaches the journ
   | --- | --- | --- |
   | a test module's `of` | every file directly in each module it names, and what that module reaches | that test module |
   | a test module's `dependencies` | the surface, test surface included, of each module it names | that test module |
-  | a `test.provides` | each module and package it names | every test module inside, except inside the named module itself |
+  | a use's `test.dependencies` | the surface of each module it names that fills no `test.requires` | the test modules of that instance |
   | a `test.exposes` | the named test modules, to test code outside | test code that reaches the module |
 - A file is test code only when a test module claims it. A test file nothing claims is production code of its module,
   or loose and reported by [`unclaimed-file`](../src/builtins/unclaimed-file/README.md).
@@ -357,9 +403,11 @@ archetypes:
     modules:
       src: { files: '**', exposes: all }
     test:
-      provides: [npm:vitest]
       modules:
-        tests: { files: '**/*.test.ts', ruleset: { rules: { file-cohesion: { maxLines: 400 } } } }
+        tests:
+          files: '**/*.test.ts'
+          dependencies: [npm:vitest]
+          ruleset: { rules: { file-cohesion: { maxLines: 400 } } }
 
 rulesets:
   legacy:

@@ -301,9 +301,9 @@ root:
       modules:
         a: { files: a.ts, dependencies: [b] }
         b: { files: b.ts, exposes: all }
-      test: { modules: { spec: { files: a.test.ts, of: [a] } } }
+      test: { modules: { spec: { files: a.test.ts, of: [a], dependencies: [testing] } } }
   test:
-    provides: [npm:vitest]
+    provides: { testing: [npm:vitest] }
     modules:
       kit: { dir: src/kit }
       e2e: { dir: e2e, dependencies: [ui] }
@@ -384,7 +384,7 @@ archetypes:
       'own module src/lib:spec',
       'src/lib:spec uses src/lib:a',
       'a uses b',
-      'root.test.provides uses npm:vitest',
+      'spec uses npm:vitest',
     ]);
   });
 });

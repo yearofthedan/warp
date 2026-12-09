@@ -7,9 +7,9 @@ root:
     store: { dir: src/store, dependencies: ['node:*'] }
     aws: { dir: src/aws, dependencies: ['npm:@aws-sdk/*'] }
   test:
-    provides: ['npm:*']
+    provides: { testing: ['npm:*'] }
     modules:
-      tests: { files: 'src/**/*.test.ts', dependencies: ['node:*'] }
+      tests: { files: 'src/**/*.test.ts', dependencies: [testing, 'node:*'] }
 ```
 
 ```ts src/store/disk.ts

@@ -37,14 +37,14 @@ root:
       test:
         modules:
           fakes: { files: 'fake*.ts', of: [self] }
-          tests: { files: '*.test.ts', of: [self], dependencies: [fakes] }
+          tests: { files: '*.test.ts', of: [self], dependencies: [fakes, testing] }
     adapters:
       dir: src/adapters
       dependencies: [domain, application, npm:pg]
       exposes: { files: [memoryOrders.ts, pgOrders.ts] }
     main: { files: src/main.ts, dependencies: [application, adapters], ruleset: [warp:wiring] }
   test:
-    provides: [npm:vitest]
+    provides: { testing: [npm:vitest] }
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 ```

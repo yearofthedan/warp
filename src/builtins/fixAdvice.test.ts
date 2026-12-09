@@ -277,17 +277,12 @@ archetypes:
     );
   });
 
-  it('lists the dependencies that grant a file its reach, nearest first', () => {
+  it("lists the one dependencies list that grants a file its reach, a test module's own included", () => {
     const { config, model } = setup();
     const labels = (file: string) => sitesOf(config, model, file).map((site) => site.label);
     assert.deepEqual(labels('src/ui/a/a.ts'), ['card.logic.dependencies']);
-    assert.deepEqual(labels('src/ui/a/a.page.ts'), [
-      'card.pages.dependencies',
-      'card.test.provides',
-      'ui.test.provides',
-      'root.test.provides',
-    ]);
-    assert.deepEqual(labels('e2e/flow.test.ts'), ['root.e2e.dependencies', 'root.test.provides']);
+    assert.deepEqual(labels('src/ui/a/a.page.ts'), ['card.pages.dependencies']);
+    assert.deepEqual(labels('e2e/flow.test.ts'), ['root.e2e.dependencies']);
     assert.deepEqual(labels('src/ui/notes.md'), []);
   });
 
@@ -301,12 +296,5 @@ archetypes:
       [{ kind: 'required', name: 'log' }, ref, { kind: 'module', module: 'sub', surface: 'render' }, undefined],
     );
     assert.equal(declared.archetypes.ui, config.archetypes.ui);
-    const [, card] = sitesOf(config, model, 'src/ui/a/a.page.ts');
-    assert.deepEqual(card!.add(config, ref).archetypes.card!.testUsing, [ref]);
-    const kit = {
-      ...config,
-      archetypes: { ...config.archetypes, card: { ...config.archetypes.card!, testUsing: [ref] } },
-    };
-    assert.deepEqual(card!.add(kit, ref).archetypes.card!.testUsing, [ref, ref]);
   });
 });

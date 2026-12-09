@@ -19,7 +19,7 @@ interface Declared {
   layer: Layer;
   holders: ModuleView[];
   ending: string;
-  kit?: true;
+  group?: true;
   inner?: true;
 }
 
@@ -27,11 +27,11 @@ export const unusedGrants = (context: Context): Finding[] => {
   const used = usedRefs(context);
   return declared(context, used)
     .filter(({ ref, holders }) => !used.has(ref) && holders.some((holder) => context.atModule(holder).on))
-    .map(({ ref, declaredIn, layer, holders, ending, kit, inner }) => {
+    .map(({ ref, declaredIn, layer, holders, ending, group, inner }) => {
       const using = show(ref);
       const modules = holders.map((holder) => holder.id);
       const names = holders.map(named).join(', ');
-      const files = kit ? `the tests of ${names}` : names;
+      const files = group ? `the modules that take ${declaredIn.slice(declaredIn.lastIndexOf('.') + 1)}` : names;
       const users = inner ? innerUsers(context, holders, ref, layer) : [];
       const owner = declaredIn.slice(0, -'.dependencies'.length);
       const sites = users.map((name) => `${owner}.${name}.dependencies`);
@@ -70,8 +70,9 @@ const childOf = (holder: ModuleView, module: ModuleView): ModuleView => {
   return at;
 };
 
-const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] =>
-  Object.values(context.config.archetypes).flatMap((archetype) => {
+const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] => {
+  const usedEntries = usedGroupEntries(used);
+  return Object.values(context.config.archetypes).flatMap((archetype) => {
     const instances = instancesOf(context, archetype.name);
     const unusedInputs = new Set(
       archetype.requires.filter((name) => !bindingsOf(context.config, archetype, name).some((ref) => used.has(ref))),
@@ -87,7 +88,7 @@ const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] =>
       const holders = childrenNamed(context, instances, module.name);
       const layer: Layer = isTestData(module) ? 'test' : 'production';
       return module.using
-        .filter((ref) => !fills(context.config, module, ref))
+        .filter((ref) => ref.group === undefined && !fills(context.config, module, ref))
         .filter((ref) => ref.kind !== 'required' || !unusedInputs.has(ref.name))
         .map((ref) => ({
           ref,
@@ -98,16 +99,21 @@ const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] =>
           inner: true as const,
         }));
     });
-    const kit = (archetype.testUsing ?? []).map((ref) => ({
-      ref,
-      declaredIn: `${archetype.name}.test.provides`,
-      layer: 'test' as const,
-      holders: instances,
-      ending: 'Remove it.',
-      kit: true as const,
-    }));
-    return [...requires, ...modules, ...kit];
+    const groups = (archetype.groups ?? []).flatMap((group) =>
+      group.refs
+        .filter((_, index) => !usedEntries.has(entryKey(group.at, index)))
+        .map((ref) => ({
+          ref,
+          declaredIn: group.at,
+          layer: group.test ? ('test' as const) : ('production' as const),
+          holders: instances,
+          ending: 'Remove it.',
+          group: true as const,
+        })),
+    );
+    return [...requires, ...modules, ...groups];
   });
+};
 
 const fills = (config: ConfigData, module: ModuleData, ref: RefData): boolean =>
   module.kind === 'dir' &&
@@ -116,7 +122,15 @@ const fills = (config: ConfigData, module: ModuleData, ref: RefData): boolean =>
   );
 
 const bindingsOf = (config: ConfigData, archetype: ArchetypeData, name: string): RefData[] =>
-  usersOf(config.archetypes, archetype).flatMap((module) => (module.inputs?.[name] ? [module.inputs[name]] : []));
+  usersOf(config.archetypes, archetype).flatMap((module) => [
+    ...(module.inputs?.[name] ? [module.inputs[name]] : []),
+    ...(module.groupInputs?.[name] ?? []),
+  ]);
+
+const entryKey = (at: string, index: number): string => `${at}#${index}`;
+
+const usedGroupEntries = (used: ReadonlySet<RefData>): Set<string> =>
+  new Set([...used].flatMap((ref) => (ref.group ? [entryKey(ref.group.at, ref.group.index)] : [])));
 
 const usedRefs = ({ project, verdicts }: Context): Set<RefData> => {
   const used = new Set<RefData>();

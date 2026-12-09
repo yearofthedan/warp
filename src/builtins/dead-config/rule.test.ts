@@ -75,9 +75,9 @@ root:
     ui: { dir: ui, archetype: ui }
     main: { files: main.ts, dependencies: [ui, ports, npm:react] }${extra}
   test:
-    provides: [npm:vitest]
+    provides: { testing: [npm:vitest] }
     modules:
-      mainTests: { files: main.test.ts, dependencies: [npm:jsdom] }
+      mainTests: { files: main.test.ts, dependencies: [npm:jsdom, testing] }
 archetypes:
   card:
     exposes: all
@@ -222,17 +222,50 @@ archetypes:
     );
   });
 
-  it('flags a testUsing entry that no test below imports through', () => {
+  it('flags a group entry that no module naming the group imports through, at the group alone', () => {
     const test = facts('main.test.ts', ['ui/view.driver.ts'], ['jsdom']);
     assert.deepEqual(
       check(app(), [...without('main.test.ts'), test]).map((finding) => [finding.key, finding.message]),
       [
         [
-          `${rule}:grant:root.test.provides->npm:vitest`,
-          'root.test.provides names npm:vitest, but nothing in the tests of the root imports through it. Remove it.',
+          `${rule}:grant:root.test.provides.testing->npm:vitest`,
+          'root.test.provides.testing names npm:vitest, but nothing in the modules that take testing imports through it. Remove it.',
         ],
       ],
     );
+  });
+
+  it('flags only the entries of a group that nothing imports through', () => {
+    const grouped = app().replace('testing: [npm:vitest]', 'testing: [npm:vitest, npm:chai]');
+    assert.deepEqual(keys(check(grouped, used)), [`${rule}:grant:root.test.provides.testing->npm:chai`]);
+  });
+
+  it('counts a require bound to a group by name as used once an instance imports through the group', () => {
+    const shaped = app({ archetype: `${ui}\n  shape:\n    requires: [base]\n    exposes: all` })
+      .replace('  modules:\n    domain:', '  provides: { base: [domain] }\n  modules:\n    domain:')
+      .replace(
+        'ports: { dir: ports, exposes: all, dependencies: [domain] }',
+        'ports: { dir: ports, archetype: shape }',
+      );
+    assert.deepEqual(check(shaped, used), []);
+  });
+
+  it('counts a group entry used when a module below the group imports through it', () => {
+    const nested = app()
+      .replace('  modules:\n    domain:', '  provides: { base: [domain] }\n  modules:\n    domain:')
+      .replace(
+        'ports: { dir: ports, exposes: all, dependencies: [domain] }',
+        'ports: { dir: ports, exposes: all, modules: { store: { files: store.ts, exposes: all, dependencies: [base] } } }',
+      );
+    assert.deepEqual(check(nested, used), []);
+  });
+
+  it('passes a group entry that one module naming the group imports through, though another never does', () => {
+    const grouped = app({ extra: '\n    extra: { files: extra.ts, dependencies: [testing] }' })
+      .replace('  test:\n    provides: { testing: [npm:vitest] }', '  provides: { testing: [npm:react] }\n  test:')
+      .replace('[ui, ports, npm:react]', '[ui, ports, testing]')
+      .replace('[npm:jsdom, testing]', '[npm:jsdom, npm:vitest]');
+    assert.deepEqual(check(grouped, used, { files: [...paths, 'extra.ts'] }), []);
   });
 
   it('flags a surface nothing outside the module imports, its own files and tests aside', () => {

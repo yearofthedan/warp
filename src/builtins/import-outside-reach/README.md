@@ -18,7 +18,7 @@ names imported, so importing more across the same boundary is worse. Type-only i
 import is outside the reach: the target is private to its module, the importer's `dependencies` lack it, or it is above
 the importer. Then it gives the smallest change to the config that would load and let the import through, such as the
 `dependencies` to extend, or importing what the target's module exposes instead. When no change to `dependencies`,
-`test.provides`, `exposes` or `requires` allows it without a loop between modules, the message says so: the import or
+`exposes` or `requires` allows it without a loop between modules, the message says so: the import or
 the structure is wrong. Package imports
 are [`package-outside-reach`](../package-outside-reach/README.md)'s.
 

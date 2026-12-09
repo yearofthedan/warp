@@ -338,7 +338,8 @@ describe('a warp.yaml with archetypes', () => {
       [
         'unclaimed-file:src/loose.ts',
         'import-outside-reach:src/domain/order.test.ts->src/main.ts',
-        'dead-config:grant:root.test.provides->node:*',
+        'dead-config:grant:layer.tests.dependencies->testing',
+        'dead-config:grant:root.test.provides.testing->node:*',
       ],
     );
   });
