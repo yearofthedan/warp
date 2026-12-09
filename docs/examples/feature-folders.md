@@ -46,14 +46,16 @@ root:
         feature: { dir: '*', archetype: feature, dependencies: [helpers, api] }
     main: { files: src/main.ts, dependencies: [features] }
   test:
-    provides: [npm:vitest]
+    provides: { testing: [npm:vitest] }
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 
 archetypes:
   feature:
     entry: feature.ts
-    test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+    test:
+      requires: [testing]
+      modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } }
 ```
 
 ```ts src/api.ts

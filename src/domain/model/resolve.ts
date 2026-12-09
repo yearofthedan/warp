@@ -79,6 +79,32 @@ export const concrete = (config: ConfigData, holder: ModuleView, ref: RefData, v
   return found && { ...found, via: [bound, ...found.via] };
 };
 
+export const groupBindingOf = (
+  config: ConfigData,
+  holder: ModuleView,
+  name: string,
+  view: View,
+): RefData[] | undefined => {
+  const declared = declarationOf(config, holder.instance) as DirModuleData | undefined;
+  return (view === 'test' ? declared?.testGroupInputs?.[name] : undefined) ?? declared?.groupInputs?.[name];
+};
+
+export const concreteAll = (config: ConfigData, holder: ModuleView, ref: RefData, view: View): Concrete[] => {
+  if (ref.kind !== 'required') return [concrete(config, holder, ref, view) ?? []].flat();
+  const group = groupBindingOf(config, holder, ref.name, view);
+  const outside = holder.instance.parent;
+  if (!group || !outside) {
+    const bound = bindingOf(config, holder, ref.name, view);
+    if (bound?.kind !== 'required' || !outside) return [concrete(config, holder, ref, view) ?? []].flat();
+    const surface = ref.surface ?? bound.surface;
+    const next: RefData = surface === undefined ? bound : { ...bound, surface };
+    return concreteAll(config, outside, next, view).map((found) => ({ ...found, via: [bound, ...found.via] }));
+  }
+  return group.flatMap((member) =>
+    concreteAll(config, outside, member, view).map((found) => ({ ...found, via: [member, ...found.via] })),
+  );
+};
+
 export const modulesNamed = (config: ConfigData, holder: ModuleView, ref: RefData): ModuleView[] => {
   const found = concrete(config, holder, ref, 'production');
   if (!found || found.ref.kind !== 'module') return [];

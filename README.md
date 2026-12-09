@@ -33,9 +33,8 @@ root:
     api: { dir: src/api, dependencies: [db, lib, utils, npm:zod], exposes: { files: [orders.ts] } }
     main: { files: src/index.ts, dependencies: [api] }
   test:
-    provides: [npm:vitest]
     modules:
-      tests: { files: 'src/**/*.test.ts', of: [self], ruleset: [warp:test] }
+      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest], ruleset: [warp:test] }
 ```
 
 Then check it, and after an edit, see what the edit broke:

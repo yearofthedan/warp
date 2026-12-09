@@ -31,7 +31,7 @@ export interface Site {
 export type Fix =
   | { kind: 'using'; site: string; ref: RefData }
   | { kind: 'of'; name: string; site: string }
-  | { kind: 'require'; archetype: string; name: string; sites: string[]; module: string }
+  | { kind: 'require'; archetype: string; name: string; sites: string[]; module: string; tests?: true }
   | { kind: 'expose'; archetype: string; ref: RefData }
   | { kind: 'test-expose'; archetype: string; ref: RefData }
   | { kind: 'expose-file'; archetype: string; pattern: string };
@@ -70,22 +70,9 @@ const declarationSite = (config: ConfigData, module: ModuleView): Site => {
   };
 };
 
-const kitSite = (at: ModuleView): Site => {
-  const archetype = at.archetype!;
-  return {
-    label: `${archetype}.test.provides`,
-    holder: at,
-    add: (from, ref) =>
-      withArchetype(from, archetype, (data) => ({ ...data, testUsing: [...(data.testUsing ?? []), ref] })),
-    tests: true,
-  };
-};
-
 export const sitesOf = (config: ConfigData, model: Model, file: string): Site[] => {
   const module = model.moduleOf(file);
   if (!module || module.looseFiles.includes(file)) return [];
-  if (module.test)
-    return [declarationSite(config, module), ...[...ancestors(module)].filter((at) => !at.test).map(kitSite)];
   return module.parent ? [declarationSite(config, module)] : [];
 };
 
@@ -214,25 +201,46 @@ const requirement = (
   module: ModuleView,
 ): Change[] | undefined => {
   const name = module.name!;
-  if (config.archetypes[chain[0]!]!.requires.includes(name)) return undefined;
+  const inputs = (data: ArchetypeData) => [...data.requires, ...(site.tests ? (data.testRequires ?? []) : [])];
+  if (inputs(config.archetypes[chain[0]!]!).includes(name)) return undefined;
   const passing = new Set(chain);
   let required = config;
   const fixes: Change[] = [];
-  for (const archetype of chain.filter((at) => !config.archetypes[at]!.requires.includes(name))) {
+  for (const archetype of chain.filter((at) => !inputs(config.archetypes[at]!).includes(name))) {
     const uses = usesOf(config, archetype);
     const bindings = uses.map((use) => bindingAt(config, passing, use, name));
     if (bindings.includes(undefined)) return undefined;
-    required = withArchetype(required, archetype, (data) => ({ ...data, requires: [...data.requires, name] }));
-    for (const [index, use] of uses.entries())
-      required = withModule(required, use.holder, use.name, (declared) => {
-        const dir = declared as DirModuleData;
-        return { ...dir, inputs: { ...dir.inputs, [name]: bindings[index]! } };
-      });
+    required = requireAt(required, archetype, name, site.tests === true, bindings as RefData[]);
     const sites = uses.map((use) => `${use.holder}.${use.name}`);
-    fixes.push({ fix: { kind: 'require', archetype, name, sites, module: name }, config: required });
+    const fix: Fix = { kind: 'require', archetype, name, sites, module: name, ...(site.tests ? { tests: true } : {}) };
+    fixes.push({ fix, config: required });
   }
   const ref: RefData = { kind: 'required', name };
   return [...fixes, { fix: { kind: 'using', site: site.label, ref }, config: site.add(required, ref) }];
+};
+
+const requireAt = (
+  config: ConfigData,
+  archetype: string,
+  name: string,
+  tests: boolean,
+  bindings: readonly RefData[],
+): ConfigData => {
+  const required = withArchetype(config, archetype, (data) =>
+    tests
+      ? { ...data, testRequires: [...(data.testRequires ?? []), name] }
+      : { ...data, requires: [...data.requires, name] },
+  );
+  return usesOf(config, archetype).reduce(
+    (bound, use, index) =>
+      withModule(bound, use.holder, use.name, (declared) => {
+        const dir = declared as DirModuleData;
+        return tests
+          ? { ...dir, testInputs: { ...dir.testInputs, [name]: bindings[index]! } }
+          : { ...dir, inputs: { ...dir.inputs, [name]: bindings[index]! } };
+      }),
+    required,
+  );
 };
 
 const relative = (module: ModuleView, file: string): string =>

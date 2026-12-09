@@ -13,14 +13,12 @@ cross-module-reexport:src/application/project.ts->src/ports/projects-folder.ts
 dead-config:empty:root.shell
 dead-config:empty:root.styles
 dead-config:grant:component.requires->ports
-dead-config:grant:component.test.provides->npm:@playwright/*
-dead-config:grant:component.test.provides->ports
+dead-config:grant:component.test.provides.driving->npm:@playwright/*
+dead-config:grant:component.test.provides.driving->ports
 dead-config:grant:root.adapters.dependencies->npm:*
 dead-config:grant:root.app.dependencies->shell
 dead-config:grant:root.app.dependencies->styles
-dead-config:grant:root.domain.test.provides->methods
-dead-config:grant:root.lint.test.provides->methods
-dead-config:grant:root.test.provides->shell
+dead-config:grant:root.test.provides.testing->shell
 dead-config:grant:ui.requires->ports
 dead-config:surface:ui:test.exposes testPage
 export-spread:src/ui/project:src/ui/strings/strings.ts#strings

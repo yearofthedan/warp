@@ -13,8 +13,9 @@ change to the config, where it is reviewed.
 ## Rule details
 
 The rule reports each bare `'npm:*'` or `'node:*'` in a production module's `dependencies`, a binding of a `requires`
-included, once per declaration. A scoped glob such as `'npm:@aws-sdk/*'` names one vendor and passes. Test modules and
-`test.provides` pass: a test may use whatever tooling it needs. A test that imports a package through a production
+included, once per declaration. A glob in a production group is reported once, at the group, with the packages its
+takers import through it. A scoped glob such as `'npm:@aws-sdk/*'` names one vendor and passes. Test modules and test
+groups pass: a test may use whatever tooling it needs. A test that imports a package through a production
 glob is not counted, so the list grants production code only what it uses.
 
 A glob nothing imports through is [`dead-config`](../dead-config/README.md)'s to report. The finding sits on the config

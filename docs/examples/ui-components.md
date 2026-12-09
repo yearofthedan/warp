@@ -46,7 +46,7 @@ root:
         components: { dir: '*', archetype: component, dependencies: [strings, icons] }
     main: { files: src/main.ts, dependencies: [ui] }
   test:
-    provides: [npm:vitest]
+    provides: { testing: [npm:vitest] }
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 
@@ -60,9 +60,10 @@ archetypes:
       logic: { files: '*.ts', dependencies: [strings], exposes: all }
       render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render, strings, icons], exposes: all }
     test:
+      requires: [testing]
       modules:
         driver: { files: '*.driver.ts', of: [self] }
-        tests: { files: '*.test.ts', of: [self], dependencies: [driver] }
+        tests: { files: '*.test.ts', of: [self], dependencies: [driver, testing] }
 ```
 
 ```ts src/ui/strings.ts

@@ -60,7 +60,7 @@ root:
     cards: { dir: 'src/*', archetype: card, dependencies: [domain] }
     main: { files: src/main.ts, dependencies: [cards.render] }
   test:
-    provides: [seed, npm:vitest]
+    provides: { testing: [seed, npm:vitest] }
     modules:
       seed: { dir: src/seed, dependencies: [domain] }
       e2e: { dir: e2e }
@@ -145,7 +145,7 @@ root:
     domain: { dir: src/domain, exposes: all }
     main: { files: src/main.ts, dependencies: [domain] }
   test:
-    provides: [helpers.drivers, npm:vitest]
+    provides: { testing: [helpers.drivers, npm:vitest] }
     modules:
       helpers: { dir: test-helpers, archetype: kit }
       e2e: { dir: e2e, modules: { journeys: { files: '*.dsl.ts' } } }

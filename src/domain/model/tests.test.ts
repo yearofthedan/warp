@@ -67,14 +67,14 @@ root:
     domain:
       dir: src/domain
       exposes: all
-      test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+      test: { modules: { tests: { files: '*.test.ts', dependencies: [testing], of: [self] } } }
     cards: { dir: 'src/*', archetype: card, dependencies: [domain] }
     main: { files: src/main.ts, dependencies: [cards.render] }
   test:
-    provides: [seed, npm:vitest]
+    provides: { testing: [seed, npm:vitest] }
     modules:
       seed: { dir: src/seed, dependencies: [domain] }
-      e2e: { dir: e2e, dependencies: [cards] }
+      e2e: { dir: e2e, dependencies: [cards, testing] }
 archetypes:
   card:
     marker: '{name}.dom.ts'
@@ -86,10 +86,11 @@ archetypes:
       render: { files: '{name}.dom.ts', exposes: all }
     test:
       exposes: [dsl]
+      requires: [testing]
       modules:
         dsl: { files: '*.dsl.ts' }
         fixture: { files: '*.fixture.ts' }
-        tests: { files: '*.test.ts', of: [self], dependencies: [dsl, fixture, sub.dsl] }
+        tests: { files: '*.test.ts', of: [self], dependencies: [dsl, fixture, sub.dsl, testing] }
 `;
 
 const shop = (yaml = shopYaml) => {
@@ -136,14 +137,18 @@ describe('test modules', () => {
     assert.equal(verdict('src/a/a.test.ts', 'src/domain/order.ts'), 'allowed: root.cards uses domain');
   });
 
-  it('reach a test module only where its dependencies or a test.provides names it', () => {
+  it('reach a test module only where their dependencies name it, or a group they name holds it', () => {
     const { verdict } = shop();
     assert.equal(verdict('src/a/a.test.ts', 'src/a/a.dsl.ts'), 'allowed: tests uses dsl');
     assert.equal(verdict('src/a/a.test.ts', 'src/a/b/b.dsl.ts'), 'allowed: src/a uses src/a/b');
     assert.equal(verdict('src/a/a.test.ts', 'src/a/b/b.fixture.ts'), 'private to src/a/b');
     assert.equal(verdict('src/a/a.dsl.ts', 'src/a/a.test.ts'), 'not-in-dependencies');
-    assert.equal(verdict('src/a/b/b.test.ts', 'src/seed/orders.ts'), 'allowed: root.test.provides uses seed');
-    assert.equal(verdict('src/domain/order.test.ts', 'src/seed/orders.ts'), 'allowed: root.test.provides uses seed');
+    assert.equal(
+      verdict('src/a/b/b.test.ts', 'src/seed/orders.ts'),
+      'allowed: tests uses testing (input of src/a/b = root.test.provides.testing)',
+    );
+    assert.equal(verdict('src/domain/order.test.ts', 'src/seed/orders.ts'), 'allowed: tests uses seed');
+    assert.equal(verdict('src/a/a.dsl.ts', 'src/seed/orders.ts'), 'not-in-dependencies');
   });
 
   it('open the module that declares them only when of names self, and otherwise reach as any module does', () => {
@@ -203,7 +208,7 @@ ${ui}`);
     assert.deepEqual(judge('    test: { exposes: [components.dsl] }'), [true, true]);
   });
 
-  it('pass each test.provides to every test module at and below its modules, never to production code', () => {
+  it('take a test.provides group only where they name it, or their archetype requires it, never in production code', () => {
     const { judge } = shop();
     const packages = (file: string) =>
       judge
@@ -212,6 +217,7 @@ ${ui}`);
         .join(', ');
     assert.equal(packages('src/a/b/b.test.ts'), 'vitest');
     assert.equal(packages('e2e/flow.test.ts'), 'vitest');
+    assert.equal(packages('src/a/a.dsl.ts'), '');
     assert.equal(packages('src/a/a.ts'), '');
   });
 
@@ -357,11 +363,11 @@ root:
     domain: { dir: src/domain, exposes: all }
     main: { files: src/main.ts, dependencies: [domain] }
   test:
-    provides: [helpers.drivers, npm:vitest]
+    provides: { testing: [helpers.drivers, npm:vitest] }
     modules:
       helpers: { dir: test-helpers, archetype: kit, dependencies: [domain] }
-      e2e: { dir: e2e, modules: { journeys: { files: '*.dsl.ts' } } }
-      tests: { files: '**/*.test.ts', dependencies: [helpers] }
+      e2e: { dir: e2e, dependencies: [testing], modules: { journeys: { files: '*.dsl.ts' } } }
+      tests: { files: '**/*.test.ts', dependencies: [helpers, testing] }
 archetypes:
   kit:
     test:
@@ -398,7 +404,7 @@ archetypes:
     assert.ok(tree.filter((file) => !file.startsWith('src/') || file.endsWith('.test.ts')).every(model.isTest));
   });
 
-  it("reach what their own dependencies name, never into their own folder through a test kit, and their own modules' surfaces", () => {
+  it("reach what their own dependencies name, and their own modules' surfaces", () => {
     const { verdict } = site();
     assert.equal(
       verdict('test-helpers/drivers/order.driver.ts', 'test-helpers/order.fixture.ts'),
@@ -418,7 +424,9 @@ archetypes:
   });
 
   it('leave what the test module holding them names to that module alone', () => {
-    const { verdict } = site((yaml) => yaml.replace('e2e: { dir: e2e,', 'e2e: { dir: e2e, dependencies: [domain],'));
+    const { verdict } = site((yaml) =>
+      yaml.replace('dependencies: [testing], modules', 'dependencies: [testing, domain], modules'),
+    );
     assert.equal(verdict('e2e/checkout.test.ts', 'src/domain/order.ts'), 'allowed: root.e2e uses domain');
     assert.equal(verdict('e2e/checkout.dsl.ts', 'src/domain/order.ts'), 'not-in-dependencies');
     assert.equal(verdict('test-helpers/order.fixture.ts', 'src/domain/order.ts'), 'not-in-dependencies');

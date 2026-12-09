@@ -31,14 +31,23 @@ export const packageGlob: ProjectRule = {
 };
 
 const globs = ({ config, model }: Context): Glob[] =>
-  Object.values(config.archetypes).flatMap((archetype) =>
-    archetype.modules.flatMap((module) => {
+  Object.values(config.archetypes).flatMap((archetype) => [
+    ...archetype.modules.flatMap((module) => {
       const holders = model.modules.filter((view) => declarationOf(config, view) === module);
       return module.using
-        .filter((ref) => show(ref) in everything)
+        .filter((ref) => ref.group === undefined && show(ref) in everything)
         .map((ref) => ({ ref, declaredIn: `${archetype.name}.${module.name}.dependencies`, holders }));
     }),
-  );
+    ...(archetype.groups ?? []).flatMap((group) =>
+      group.refs
+        .filter((ref) => show(ref) in everything)
+        .map((ref) => ({
+          ref,
+          declaredIn: group.at,
+          holders: model.modules.filter((view) => declarationOf(config, view)?.using.includes(ref)),
+        })),
+    ),
+  ]);
 
 const usedThrough = ({ project, model, verdicts }: Context, ref: RefData): string[] => {
   const packages = new Set<string>();

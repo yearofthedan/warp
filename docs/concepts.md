@@ -27,9 +27,8 @@ root:
     api: { dir: src/api, dependencies: [db, lib, utils, 'npm:*'], exposes: all }
     main: { files: src/index.ts, dependencies: [api] }
   test:
-    provides: [npm:vitest]
     modules:
-      tests: { files: 'src/**/*.test.ts', of: [self] }
+      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 ```
@@ -124,6 +123,13 @@ barrel on a surface lets its importers through to the files behind it.
 How an archetype reaches outside itself: it names what it needs in `requires`, and each module that uses it binds
 those names in its `dependencies`. See [config.md](config.md#archetypes).
 
+### Group
+
+A named list of modules and packages that several modules take together, declared with `provides`. A module takes a
+group by naming it in its `dependencies`, or through an archetype's `requires`; being inside the module that provides
+it gives nothing. A group declared with `test: { provides }` is taken by test code alone. See
+[config.md](config.md#groups).
+
 ## Tests
 
 ### Test module
@@ -140,11 +146,6 @@ keeps its shape. Only test code may import it: a production file that does is a
 What a module offers tests outside it, declared with `test: { exposes }`. A component's DSL goes on its test surface,
 so an end-to-end test may drive the component while its production surface stays production code. See
 [config.md](config.md#tests).
-
-### Test kit
-
-What every test module inside a module may import, declared with `test: { provides }`. The root's kit is `vitest`,
-so every test may import it, and a module deeper down adds to what it inherits.
 
 ## Checking
 

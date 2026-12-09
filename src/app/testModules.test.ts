@@ -90,7 +90,7 @@ root:
     cards: { dir: 'src/*', archetype: card, dependencies: [domain] }
     main: { files: src/main.ts, dependencies: [cards.render] }
   test:
-    provides: [seed, npm:vitest]
+    provides: { testing: [seed, npm:vitest] }
     modules:
       seed: { dir: src/seed, dependencies: [domain] }
       e2e: { dir: e2e }
@@ -153,7 +153,7 @@ describe('test modules', () => {
     );
   });
 
-  it('tell a test reaching above its module to name it in a test.provides', () => {
+  it("tell a test reaching above its archetype to bring it in through the archetype's test.requires", () => {
     const { config, model } = shop();
     const [finding] = checkModel(
       config,
@@ -163,7 +163,7 @@ describe('test modules', () => {
     );
     assert.equal(
       finding!.message,
-      "src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of root (root)), which is above src/a. Add 'src/main.ts' to the files of root.main.exposes and add main to root.test.provides, or move the code. (+10 more in reach)",
+      "src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of root (root)), which is above src/a. Add 'src/main.ts' to the files of root.main.exposes, add main to card.test.requires, bound in the test.dependencies of card.sub and root.cards and add main to card.tests.dependencies, or move the code. (+8 more in reach)",
     );
   });
 });
@@ -190,7 +190,7 @@ root:
     domain: { dir: src/domain, exposes: all }
     main: { files: src/main.ts, dependencies: [domain] }
   test:
-    provides: [helpers.drivers, npm:vitest]
+    provides: { testing: [helpers.drivers, npm:vitest] }
     modules:
       helpers: { dir: test-helpers, archetype: kit }
       e2e: { dir: e2e, modules: { journeys: { files: '*.dsl.ts' } } }

@@ -4,14 +4,15 @@ import {
   archetypeOf,
   areSiblings,
   ancestors,
+  type Concrete,
   concrete,
+  concreteAll,
   declarationOf,
   fillPattern,
   globRegex,
   type Model,
   openedOf,
   type ModuleView,
-  subtree,
   type View,
 } from './resolve.ts';
 
@@ -129,36 +130,38 @@ const exposed = (state: State, module: ModuleView, name: string | undefined): Re
   return new Set([...all].filter((file) => patterns.some((pattern) => globRegex(pattern).test(inside(file)))));
 };
 
-const resolve = (state: State, module: ModuleView, ref: RefData, view: View): ReadonlySet<string> => {
-  const found = concrete(state.config, module, ref, view);
-  if (!found || found.ref.kind !== 'module') return none;
-  const { holder, ref: target } = found;
-  return union(
-    holder.children
-      .filter((child) => child.name === target.module)
-      .map((child) => surface(state, child, target.surface, view)),
-  );
-};
+const resolve = (state: State, module: ModuleView, ref: RefData, view: View): ReadonlySet<string> =>
+  union(concreteAll(state.config, module, ref, view).map((found) => filesOf(state, found, view)));
+
+const filesOf = (state: State, { holder, ref }: Concrete, view: View): ReadonlySet<string> =>
+  ref.kind !== 'module'
+    ? none
+    : union(
+        holder.children
+          .filter((child) => child.name === ref.module)
+          .map((child) => surface(state, child, ref.surface, view)),
+      );
 
 const describe = (state: State, module: ModuleView, ref: RefData, view: View = 'production'): string => {
   if (ref.kind !== 'required') return show(ref);
   const instance = module.instance;
   const found = concrete(state.config, module, ref, view);
-  const bound = found ? ` = ${show(found.ref)} in ${found.holder.id}` : '';
+  const group = concreteAll(state.config, module, ref, view)[0]?.via.find((bound) => bound.group)?.group?.at;
+  const bound = found ? ` = ${show(found.ref)} in ${found.holder.id}` : group ? ` = ${group}` : '';
   return `${show(ref)} (input of ${instance.id}${bound})`;
 };
 
 const grants = (state: State, holder: ModuleView, owner: string, refs: readonly RefData[], view: View): Grant[] =>
-  refs.map((ref) => {
-    const found = concrete(state.config, holder, ref, view);
-    return {
-      owner,
-      ref: describe(state, holder, ref, view),
-      files: resolve(state, holder, ref, view),
-      ...(found?.ref.kind === 'package' ? { package: found.ref.pattern } : {}),
-      declared: ref,
-      ...(found && found.via.length > 0 ? { via: found.via } : {}),
-    };
+  refs.flatMap((ref) => {
+    const granted = { owner, ref: describe(state, holder, ref, view), declared: ref };
+    const found = concreteAll(state.config, holder, ref, view);
+    if (found.length === 0) return [{ ...granted, files: none }];
+    return found.map((at) => ({
+      ...granted,
+      files: filesOf(state, at, view),
+      ...(at.ref.kind === 'package' ? { package: at.ref.pattern } : {}),
+      ...(at.via.length > 0 ? { via: at.via } : {}),
+    }));
   });
 
 const reach = (state: State, file: string): readonly Grant[] | undefined => {
@@ -191,16 +194,31 @@ const testReach = (state: State, module: ModuleView): Grant[] => [
 ];
 
 const inherited = (state: State, module: ModuleView): Grant[] => {
-  const own = [
+  return [
     ...openedOf(state.config, module).flatMap((opened) => opens(state, module, opened)),
     ...using(state, module, 'test'),
+    ...extras(state, module),
   ];
-  const top = outermostTest(module);
-  return [...own, ...outside(top, kits(state, top.parent!))];
 };
 
-const outermostTest = (module: ModuleView): ModuleView =>
-  module.parent!.test ? outermostTest(module.parent!) : module;
+const extras = (state: State, module: ModuleView): Grant[] => {
+  const instance = module.parent!;
+  const declared = declarationOf(state.config, instance);
+  if (instance.test || declared?.kind !== 'dir' || !instance.parent) return [];
+  const required = new Set(archetypeOf(state.config, instance)!.testRequires ?? []);
+  const owner = `${instance.parent.archetype}.${declared.name}.test.dependencies`;
+  const added = (bound: Record<string, RefData | RefData[]> | undefined) =>
+    Object.entries(bound ?? {})
+      .filter(([name]) => !required.has(name))
+      .flatMap(([, refs]) => [refs].flat());
+  return grants(
+    state,
+    instance.parent,
+    owner,
+    [...added(declared.testInputs), ...added(declared.testGroupInputs)],
+    'test',
+  );
+};
 
 const opens = (state: State, module: ModuleView, opened: OfData): Grant[] =>
   openedModules(state, module.parent!, opened).flatMap((target) => [
@@ -221,17 +239,6 @@ const openedModules = (state: State, holder: ModuleView, opened: OfData): Module
     found.holder.children.filter((child) => child.name === module),
   );
 };
-
-const kits = (state: State, holder: ModuleView): Grant[] =>
-  [holder, ...ancestors(holder)].flatMap((at) => testKit(state, at));
-
-const outside = (module: ModuleView, granted: readonly Grant[]): Grant[] => {
-  const inside = new Set(subtree(module).flatMap((at) => at.files));
-  return granted.map((grant) => ({ ...grant, files: new Set([...grant.files].filter((file) => !inside.has(file))) }));
-};
-
-const testKit = (state: State, at: ModuleView): Grant[] =>
-  grants(state, at, `${at.archetype}.test.provides`, archetypeOf(state.config, at)!.testUsing ?? [], 'test');
 
 const using = (state: State, module: ModuleView, view: View): Grant[] => {
   const declared = declarationOf(state.config, module);

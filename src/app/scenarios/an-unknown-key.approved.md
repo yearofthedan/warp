@@ -17,7 +17,7 @@ warp check
 ```
 
 ```text stderr
-warp config: warp.yaml:5: root.src: unknown key export; a module takes description, dir, files, entry, archetype, dependencies, exposes, modules, test, ruleset
+warp config: warp.yaml:5: root.src: unknown key export; a module takes description, dir, files, entry, archetype, dependencies, exposes, modules, provides, test, ruleset
 ```
 
 ```text exit

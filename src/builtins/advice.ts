@@ -24,7 +24,9 @@ const step = (model: Model, fix: Fix, refs: readonly RefData[]): string => {
     case 'of':
       return `add ${fix.name} to ${fix.site}`;
     case 'require':
-      return `add ${fix.name} to ${fix.archetype}.requires, bound in the dependencies of ${sentence(fix.sites)}`;
+      return fix.tests
+        ? `add ${fix.name} to ${fix.archetype}.test.requires, bound in the test.dependencies of ${sentence(fix.sites)}`
+        : `add ${fix.name} to ${fix.archetype}.requires, bound in the dependencies of ${sentence(fix.sites)}`;
     case 'expose':
       return `add ${sentence(refs.map(refText))} to ${fix.archetype}.exposes${instances(model, fix.archetype)}`;
     case 'test-expose':
