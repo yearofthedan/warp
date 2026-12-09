@@ -72,7 +72,7 @@ root:
     plugins: { dir: plugins, archetype: plugins, dependencies: { platform: 'node:*' } }
     unused: { files: none.ts, dependencies: ['node:*'] }${extra}
   test:
-    provides: ['npm:*']
+    provides: { testing: ['npm:*'] }
     modules:
       tests: { files: 'ui/*.test.ts', dependencies: ['node:*'] }
 archetypes:
@@ -127,6 +127,45 @@ describe('package-glob', () => {
         },
       ],
     );
+  });
+
+  it('reports a glob in a production group once, at the group, with what the modules that take it import', () => {
+    const yaml = `
+root:
+  ruleset: { rules: { package-glob: on } }
+  provides: { platform: ['node:*', npm:yaml] }
+  modules:
+    store: { dir: store, dependencies: [platform] }
+    aws: { dir: aws, dependencies: [platform, 'npm:@aws-sdk/*'] }
+  test:
+    provides: { testing: ['node:*'] }
+    modules:
+      tests: { files: 'ui/*.test.ts', dependencies: [testing] }
+`;
+    assert.deepEqual(
+      run(yaml).map(({ key, details }) => ({ key, details })),
+      [
+        {
+          key: 'package-glob:root.provides.platform->node:*',
+          details: {
+            declaredIn: 'root.provides.platform',
+            glob: 'node:*',
+            packages: ['node:fs', 'node:os', 'node:path'],
+          },
+        },
+      ],
+    );
+  });
+
+  it('passes a glob in a group where every module that takes it turns the rule off', () => {
+    const yaml = `
+root:
+  ruleset: { rules: { package-glob: on } }
+  provides: { platform: ['node:*'] }
+  modules:
+    store: { dir: store, dependencies: [platform], ruleset: { rules: { package-glob: off } } }
+`;
+    assert.deepEqual(run(yaml), []);
   });
 
   it('is judged on the module that declares the glob', () => {

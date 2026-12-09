@@ -3,6 +3,7 @@ import type {
   DirModuleData,
   ExposesData,
   FilesModuleData,
+  GroupData,
   ModuleData,
   OfData,
   PackageRefData,
@@ -27,14 +28,30 @@ export interface Structure {
   pending: PendingRef[];
 }
 
+interface Group {
+  name: string;
+  at: string;
+  refs: RefData[];
+  test: boolean;
+}
+
 interface Scope {
   archetype: string;
   names: ReadonlySet<string>;
+  groups: ReadonlyMap<string, Group>;
   parent?: Scope;
   inputs: ReadonlySet<string>;
   testInputs: ReadonlySet<string>;
   own?: string;
 }
+
+interface GroupUse {
+  kind: 'group';
+  group: Group;
+  refs: RefData[];
+}
+
+type Resolved = RefData | GroupUse;
 
 interface State {
   defs: Record<string, unknown>;
@@ -55,11 +72,22 @@ const moduleKeys = [
   'dependencies',
   'exposes',
   'modules',
+  'provides',
   'test',
   'ruleset',
 ];
-const archetypeKeys = ['description', 'marker', 'requires', 'entry', 'exposes', 'modules', 'test', 'ruleset'];
-const rootKeys = ['description', 'modules', 'test', 'ruleset'];
+const archetypeKeys = [
+  'description',
+  'marker',
+  'requires',
+  'entry',
+  'exposes',
+  'provides',
+  'modules',
+  'test',
+  'ruleset',
+];
+const rootKeys = ['description', 'provides', 'modules', 'test', 'ruleset'];
 const testKeys = ['requires', 'dependencies', 'provides', 'exposes', 'modules', 'ruleset'];
 const kindOf = new Map<readonly string[], string>([
   [archetypeKeys, 'an archetype'],
@@ -135,13 +163,17 @@ const archetype = (state: State, name: string, def: Record<string, unknown>, opt
     );
   const data = options.parent ? inlineData(state, name, where, test) : namedData(state, name, def, test);
   if (options.test) data.test = true;
+  const groups = new Map<string, Group>();
   const scope: Scope = {
     archetype: name,
     names: new Set([...Object.keys(modules), ...Object.keys(testModules)]),
+    groups,
     ...(options.parent ? { parent: options.parent } : {}),
     inputs: options.parent?.inputs ?? new Set(data.requires),
     testInputs: options.parent?.testInputs ?? new Set(data.testRequires),
   };
+  declareGroups(state, scope, where, groups, { production: def.provides, test: test.provides }, options.test === true);
+  if (groups.size > 0) data.groups = [...groups.values()].map(groupData);
   Object.assign(data, rulesetsAt(state, scope, where, def.ruleset, test.ruleset));
   state.archetypes[name] = data;
   const build = options.test ? testModule : productionModule;
@@ -152,6 +184,59 @@ const archetype = (state: State, name: string, def: Record<string, unknown>, opt
   Object.assign(data, testSurfaces(state, scope, where, test, options.test === true));
   return data;
 };
+
+const declareGroups = (
+  state: State,
+  scope: Scope,
+  where: string,
+  groups: Map<string, Group>,
+  provides: { production: unknown; test: unknown },
+  testCode: boolean,
+) => {
+  for (const [key, value, test] of [
+    [`${where}.provides`, provides.production, false],
+    [`${where}.test.provides`, provides.test, true],
+  ] as const) {
+    if (testCode && value !== undefined) state.fail(`${key}: ${where} is test code; give its modules dependencies`);
+    else groupsOf(state, scope, key, value, test, groups);
+  }
+};
+
+const groupData = ({ at, refs, test }: Group): GroupData => ({ at, refs, ...(test ? { test: true } : {}) });
+
+const groupsOf = (
+  state: State,
+  scope: Scope,
+  where: string,
+  value: unknown,
+  test: boolean,
+  groups: Map<string, Group>,
+) => {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    state.fail(`${where}: expected named groups, such as { base: [domain, project] }`);
+    return;
+  }
+  for (const [name, entries] of Object.entries(value)) {
+    const at = `${where}.${name}`;
+    if (nameProblem(name)) state.fail(`${at}: a group's name has no dots, not '${name}'`);
+    else if (scope.names.has(name))
+      state.fail(`${at}: ${scope.archetype} has a module called ${name}; give the group another name`);
+    else if (groups.has(name)) state.fail(`${at}: ${scope.archetype} has a group called ${name} already`);
+    if ([entries ?? []].flat().length === 0)
+      state.fail(`${at}: expected the names the group holds, such as [domain, npm:zod]`);
+    const refs = groupEntries(state, scope, at, entries ?? [], test);
+    groups.set(name, { name, at, refs: refs.map((ref, index) => ({ ...ref, group: { at, index } })), test });
+  }
+};
+
+const groupEntries = (state: State, scope: Scope, where: string, value: unknown, test: boolean): RefData[] =>
+  entries(state, where, value).flatMap(([, entry]) => {
+    const resolved = resolveName(state, scope, entry, test, where);
+    if (resolved?.kind !== 'group') return resolved ? [resolved] : [];
+    state.fail(`${where}: '${entry}': ${entry} is a group; a group holds modules and packages, not another group`);
+    return [];
+  });
 
 const namedData = (
   state: State,
@@ -183,7 +268,7 @@ const rulesetsAt = (
   ruleset: unknown,
   testRuleset: unknown,
 ): Pick<ArchetypeData, 'ruleset' | 'testRuleset'> => {
-  const names = (entry: string, at: string) => resolveName(state, scope, entry, false, at);
+  const names = (entry: string, at: string) => moduleOrPackage(state, scope, entry, false, at);
   const own = state.ruleset(ruleset, `${where}.ruleset`, names);
   const tests = state.ruleset(testRuleset, `${where}.test.ruleset`, names);
   return { ...(own ? { ruleset: own } : {}), ...(tests ? { testRuleset: tests } : {}) };
@@ -215,15 +300,11 @@ const testSurfaces = (
   where: string,
   test: Record<string, unknown>,
   isTest: boolean,
-): Pick<ArchetypeData, 'testExposes' | 'testUsing'> => {
-  const data: Pick<ArchetypeData, 'testExposes' | 'testUsing'> = {};
+): Pick<ArchetypeData, 'testExposes'> => {
+  const data: Pick<ArchetypeData, 'testExposes'> = {};
   if (test.exposes !== undefined) {
     if (isTest) state.fail(`${where}.test.exposes: ${where} is test code; what it exposes is for tests already`);
     else data.testExposes = surfaces(state, scope, `${where}.test.exposes`, test.exposes, true);
-  }
-  if (test.provides !== undefined) {
-    if (isTest) state.fail(`${where}.test.provides: ${where} is test code; give its modules dependencies`);
-    else data.testUsing = references(state, scope, `${where}.test.provides`, test.provides, true);
   }
   return data;
 };
@@ -275,7 +356,7 @@ const tests = (state: State, scope: Scope, where: string, value: unknown): OfDat
       state.fail(`${where}.of: '${entry}': of opens self or a module, named as in dependencies or by its dotted path`);
       return [];
     }
-    const ref = resolveName(state, scope, top ? `top.${first}` : first, true, `${where}.of`);
+    const ref = moduleOrPackage(state, scope, top ? `top.${first}` : first, true, `${where}.of`);
     if (!ref) return [];
     state.pending.at(-1)!.opens = path;
     return [{ kind: 'module', ref, path }];
@@ -331,18 +412,68 @@ const instance = (
   for (const key of Object.keys(testBlock).filter((key) => key !== 'dependencies' && key !== 'ruleset'))
     state.fail(`${where}.test.${key}: ${named} defines its test code; declare ${key} there`);
   const tests = bindings(state, scope, `${where}.test.dependencies`, testBlock.dependencies, true);
+  const raw = isRecord(state.defs[named]) ? state.defs[named] : {};
+  bindByName(state, scope, own, requiresOf(raw.requires), test, `${where}.dependencies`);
+  bindByName(
+    state,
+    scope,
+    tests,
+    requiresOf(isRecord(raw.test) ? raw.test.requires : undefined),
+    true,
+    `${where}.test.dependencies`,
+  );
   return {
     kind: 'dir',
     name,
     paths: def.dir === undefined ? [] : dirPaths(state, `${where}.dir`, def.dir),
     archetype: named,
     ...(test ? { test: true as const } : {}),
-    using: Object.values(own),
-    ...(Object.keys(own).length > 0 ? { inputs: own } : {}),
-    ...(Object.keys(tests).length > 0 ? { testInputs: tests } : {}),
+    using: Object.values(own).flatMap(refsOf),
+    ...inputsOf(own, 'inputs', 'groupInputs'),
+    ...inputsOf(tests, 'testInputs', 'testGroupInputs'),
     ...rulesetsAt(state, scope, where, def.ruleset, testBlock.ruleset),
     ...description(state, where, def.description),
   };
+};
+
+const requiresOf = (value: unknown): string[] => [value ?? []].flat().filter(isName);
+
+const bindByName = (
+  state: State,
+  scope: Scope,
+  bound: Record<string, Resolved>,
+  requires: readonly string[],
+  tests: boolean,
+  where: string,
+) => {
+  for (const name of requires.filter((name) => !Object.hasOwn(bound, name) && inScope(scope, name, tests))) {
+    const ref = resolveName(state, scope, name, tests, where);
+    if (ref) bound[name] = ref;
+  }
+};
+
+const inScope = (scope: Scope, name: string, tests: boolean): boolean =>
+  levelsOf(scope).some(
+    (level) => level.names.has(name) || (level.groups.has(name) && (tests || !level.groups.get(name)!.test)),
+  ) ||
+  scope.inputs.has(name) ||
+  (tests && scope.testInputs.has(name));
+
+const refsOf = (resolved: Resolved): RefData[] => (resolved.kind === 'group' ? resolved.refs : [resolved]);
+
+const inputsOf = <Single extends string, Many extends string>(
+  bound: Record<string, Resolved>,
+  single: Single,
+  many: Many,
+): Partial<Record<Single, Record<string, RefData>> & Record<Many, Record<string, RefData[]>>> => {
+  const singles = Object.entries(bound).filter((entry): entry is [string, RefData] => entry[1].kind !== 'group');
+  const groups = Object.entries(bound).flatMap(([name, resolved]): [string, RefData[]][] =>
+    resolved.kind === 'group' ? [[name, resolved.refs]] : [],
+  );
+  return {
+    ...(singles.length > 0 ? { [single]: Object.fromEntries(singles) } : {}),
+    ...(groups.length > 0 ? { [many]: Object.fromEntries(groups) } : {}),
+  } as Partial<Record<Single, Record<string, RefData>> & Record<Many, Record<string, RefData[]>>>;
 };
 
 const inlineDir = (
@@ -412,7 +543,7 @@ const keyOf = (entry: string): string => {
 const references = (state: State, scope: Scope, where: string, value: unknown, tests: boolean): RefData[] =>
   entries(state, where, value).flatMap(([, entry]) => {
     const ref = resolveName(state, scope, entry, tests, where);
-    return ref ? [ref] : [];
+    return ref ? refsOf(ref) : [];
   });
 
 const bindings = (
@@ -421,8 +552,8 @@ const bindings = (
   where: string,
   value: unknown,
   tests: boolean,
-): Record<string, RefData> => {
-  const bound: Record<string, RefData> = {};
+): Record<string, Resolved> => {
+  const bound: Record<string, Resolved> = {};
   for (const [key, entry] of entries(state, where, value)) {
     if (Object.hasOwn(bound, key)) state.fail(`${where}: two entries are named ${key}; rename one with a map`);
     const ref = resolveName(state, scope, entry, tests, where);
@@ -437,7 +568,25 @@ const packageOf = (entry: string): PackageRefData | undefined => {
   return undefined;
 };
 
-const resolveName = (state: State, scope: Scope, entry: string, tests: boolean, where: string): RefData | undefined => {
+const moduleOrPackage = (
+  state: State,
+  scope: Scope,
+  entry: string,
+  tests: boolean,
+  where: string,
+): RefData | undefined => {
+  const resolved = resolveName(state, scope, entry, tests, where);
+  if (resolved?.kind !== 'group') return resolved;
+  return fail(state, where, entry, `${entry} is a group, ${resolved.group.at}; name a module here`);
+};
+
+const resolveName = (
+  state: State,
+  scope: Scope,
+  entry: string,
+  tests: boolean,
+  where: string,
+): Resolved | undefined => {
   const pkg = packageOf(entry);
   if (pkg)
     return pkg.pattern === '' || pkg.pattern === 'virtual:' ? fail(state, where, entry, 'a package has a name') : pkg;
@@ -451,6 +600,8 @@ const resolveName = (state: State, scope: Scope, entry: string, tests: boolean, 
     ? [whole, undefined]
     : (parts as [string, string | undefined]);
   const name: Name = { module, ...(surface === undefined ? {} : { surface }), top, tests, where, entry };
+  const group = top ? undefined : groupRef(state, scope, name, parts.length);
+  if (group !== undefined) return group ?? undefined;
   const named = moduleRef(state, scope, name);
   if (named !== undefined) return named ?? undefined;
   return inputRef(state, scope, name) ?? outOfScope(state, scope, name);
@@ -474,6 +625,20 @@ const levelsOf = (scope: Scope): Scope[] => {
 const searchedFrom = (scope: Scope, top: boolean): Scope[] => {
   const levels = levelsOf(scope);
   return top ? [levels.at(-1)!] : levels;
+};
+
+const groupRef = (state: State, scope: Scope, name: Name, parts: number): GroupUse | null | undefined => {
+  const levels = levelsOf(scope);
+  const up = levels.findIndex((level) => level.names.has(name.module) || level.groups.has(name.module));
+  const group = up === -1 || levels[up]!.names.has(name.module) ? undefined : levels[up]!.groups.get(name.module);
+  if (!group) return undefined;
+  if (parts > 1) return fail(state, name.where, name.entry, `${name.module} is a group, which has no surfaces`) ?? null;
+  if (group.test && !name.tests)
+    return fail(state, name.where, name.entry, `${group.at} is a test group, which only test code may name`) ?? null;
+  const refs = group.refs.map((ref) =>
+    ref.kind === 'module' && !ref.top && up > 0 ? { ...ref, up: (ref.up ?? 0) + up } : ref,
+  );
+  return { kind: 'group', group, refs };
 };
 
 const moduleRef = (state: State, scope: Scope, name: Name): RefData | null | undefined => {
@@ -508,11 +673,7 @@ const inputRef = (state: State, scope: Scope, name: Name): RefData | undefined =
 };
 
 const outOfScope = (state: State, scope: Scope, { module, top, tests, where, entry }: Name): undefined => {
-  const inputs = top ? [] : [...scope.inputs, ...(tests ? scope.testInputs : [])];
-  const names = searchedFrom(scope, top).flatMap((level) =>
-    [...level.names].filter((name) => level !== scope || name !== scope.own),
-  );
-  const inScope = [...new Set([...names, ...inputs])];
+  const inScope = visibleNames(scope, top, tests);
   const testInput =
     !tests && scope.testInputs.has(module) ? `; ${module} is a test input, which only test code may name` : '';
   const named = scope.archetype.split('.')[0]!;
@@ -531,6 +692,15 @@ const outOfScope = (state: State, scope: Scope, { module, top, tests, where, ent
     `no module or input called ${module} here${testInput}; in scope: ${list(inScope.sort(), 'nothing')}` +
       hints.map((hint) => `. ${hint[0]!.toUpperCase()}${hint.slice(1)}`).join(''),
   );
+};
+
+const visibleNames = (scope: Scope, top: boolean, tests: boolean): string[] => {
+  const inputs = top ? [] : [...scope.inputs, ...(tests ? scope.testInputs : [])];
+  const names = searchedFrom(scope, top).flatMap((level) => [
+    ...[...level.names].filter((name) => level !== scope || name !== scope.own),
+    ...(top ? [] : [...level.groups.values()].filter((group) => tests || !group.test).map((group) => group.name)),
+  ]);
+  return [...new Set([...names, ...inputs])];
 };
 
 const fail = (state: State, where: string, entry: string, problem: string): undefined => {
@@ -575,13 +745,14 @@ const surfaces = (
   const own: Scope = {
     archetype: scope.archetype,
     names: scope.names,
+    groups: new Map(),
     inputs: new Set(),
     testInputs: new Set(),
   };
   const result: Record<string, RefData[]> = {};
   for (const [key, entry] of entries(state, where, value)) {
     if (Object.hasOwn(result, key)) state.fail(`${where}: offers '${key}' twice; rename the module at its source`);
-    const ref = resolveName(state, own, entry, tests, where);
+    const ref = moduleOrPackage(state, own, entry, tests, where);
     if (ref?.kind === 'package') state.fail(`${where}: '${entry}': exposes names the module's own modules`);
     else if (ref) {
       state.pending.at(-1)!.surface = true;

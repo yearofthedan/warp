@@ -27,9 +27,9 @@ root:
     ui: { dir: src/ui, archetype: ui, dependencies: { domain: domain, react: npm:react } }
     main: { files: src/main.ts, dependencies: [ui.render, 'node:*'] }
   test:
-    provides: [npm:vitest]
+    provides: { testing: [npm:vitest] }
     modules:
-      e2e: { dir: e2e }
+      e2e: { dir: e2e, dependencies: [testing] }
 archetypes:
   ui:
     requires: [domain, react]
@@ -49,7 +49,7 @@ archetypes:
 `;
 
 describe('loadConfigData', () => {
-  it('turns the language into plain data: dependencies, inputs, surfaces, an entry, a marker and a test kit', () => {
+  it('turns the language into plain data: dependencies, inputs, surfaces, an entry, a marker and a group', () => {
     assert.deepEqual(load(shop).config, {
       file: 'warp.yaml',
       root: 'root',
@@ -118,9 +118,22 @@ describe('loadConfigData', () => {
                 { kind: 'package', pattern: 'node:*' },
               ],
             },
-            { kind: 'dir', name: 'e2e', paths: ['e2e'], archetype: 'root.e2e', test: true, using: [] },
+            {
+              kind: 'dir',
+              name: 'e2e',
+              paths: ['e2e'],
+              archetype: 'root.e2e',
+              test: true,
+              using: [{ kind: 'package', pattern: 'vitest', group: { at: 'root.test.provides.testing', index: 0 } }],
+            },
           ],
-          testUsing: [{ kind: 'package', pattern: 'vitest' }],
+          groups: [
+            {
+              at: 'root.test.provides.testing',
+              refs: [{ kind: 'package', pattern: 'vitest', group: { at: 'root.test.provides.testing', index: 0 } }],
+              test: true,
+            },
+          ],
         },
         'root.domain': { name: 'root.domain', inline: true, requires: [], modules: [], exposes: { kind: 'all' } },
         'root.e2e': { name: 'root.e2e', inline: true, test: true, requires: [], modules: [] },
@@ -213,7 +226,7 @@ archetypes:
     );
   });
 
-  it('refuses a requirement nothing uses, and a call site that leaves one unbound', () => {
+  it('refuses a requirement nothing uses, and a call site that leaves one unbound with nothing of its name in scope', () => {
     assert.deepEqual(
       failures(`
 root:
@@ -231,7 +244,6 @@ archetypes:
         'ui requires icons, which none of its modules names in dependencies',
         'root.ui uses ui, which requires react; bind the package by name in root.ui.dependencies, { react: npm:react }',
         'root.ui uses ui, which requires icons; name it in root.ui.dependencies',
-        'root.other uses ui, which requires domain; name it in root.other.dependencies',
         'root.other uses ui, which requires react; name it in root.other.dependencies',
         'root.other uses ui, which requires icons; name it in root.other.dependencies',
       ],
@@ -267,7 +279,7 @@ archetypes:
       [
         'layers: unknown key; a config takes root, archetypes, rulesets, plugins, tsconfig',
         'archetypes.root: root is the repository; name the archetype otherwise',
-        'card: unknown key usings; an archetype takes description, marker, requires, entry, exposes, modules, test, ruleset',
+        'card: unknown key usings; an archetype takes description, marker, requires, entry, exposes, provides, modules, test, ruleset',
         'card.test.requires: expected a name or a list of names',
         "card.marker: expected a file pattern, such as '{name}.dom.ts'",
         'card.exposes: expected all, a list of its modules, or { files: [...] }',
@@ -276,7 +288,7 @@ archetypes:
         'root.both: a module has dir or files, not both',
         'root.none: expected dir, files or an archetype',
         'root.flat.modules: a files module has no modules; use dir for a folder of them',
-        'root.typo: unknown key dependecies; a module takes description, dir, files, entry, archetype, dependencies, exposes, modules, test, ruleset',
+        'root.typo: unknown key dependecies; a module takes description, dir, files, entry, archetype, dependencies, exposes, modules, provides, test, ruleset',
         'root.open.exposes: expected all, or { files: [...] }',
         'root.named: an archetype makes a folder module; give it a dir',
         'root.named.files: card defines what is inside; declare files there',
@@ -452,7 +464,7 @@ root:
     m: { dir: m, dependencies: 3 }
 `),
       [
-        'root: unknown key bogus; the root takes description, modules, test, ruleset',
+        'root: unknown key bogus; the root takes description, provides, modules, test, ruleset',
         'root.x: expected a mapping',
         'root.x: expected dir, files or an archetype',
         "root.a.b: a module's name has no dots, not 'a.b'",
@@ -493,8 +505,8 @@ archetypes:
       [
         'root.c.dependencies: two entries are named a; rename one with a map',
         'root.fx: unknown key test; a module takes description, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
-        'root.fx.test.exposes: root.fx is test code; what it exposes is for tests already',
         'root.fx.test.provides: root.fx is test code; give its modules dependencies',
+        'root.fx.test.exposes: root.fx is test code; what it exposes is for tests already',
       ],
     );
   });

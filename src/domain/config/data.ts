@@ -1,5 +1,11 @@
+export interface GroupOrigin {
+  at: string;
+  index: number;
+}
+
 export interface ModuleRefData {
   kind: 'module';
+  group?: GroupOrigin;
   module: string;
   surface?: string;
   up?: number;
@@ -8,12 +14,14 @@ export interface ModuleRefData {
 
 export interface RequiredRefData {
   kind: 'required';
+  group?: GroupOrigin;
   name: string;
   surface?: string;
 }
 
 export interface PackageRefData {
   kind: 'package';
+  group?: GroupOrigin;
   pattern: string;
 }
 
@@ -50,6 +58,8 @@ export interface DirModuleData {
   using: RefData[];
   inputs?: Record<string, RefData>;
   testInputs?: Record<string, RefData>;
+  groupInputs?: Record<string, RefData[]>;
+  testGroupInputs?: Record<string, RefData[]>;
   ruleset?: RulesetData;
   testRuleset?: RulesetData;
   description?: string;
@@ -67,6 +77,12 @@ export interface TestModuleData {
 }
 
 export type ModuleData = FilesModuleData | DirModuleData | TestModuleData;
+
+export interface GroupData {
+  at: string;
+  refs: RefData[];
+  test?: true;
+}
 
 export const isTestData = (module: ModuleData): boolean =>
   module.kind === 'test' || (module.kind === 'dir' && module.test === true);
@@ -86,7 +102,7 @@ export interface ArchetypeData {
   modules: ModuleData[];
   exposes?: ExposesData;
   testExposes?: Record<string, RefData[]>;
-  testUsing?: RefData[];
+  groups?: GroupData[];
   ruleset?: RulesetData;
   testRuleset?: RulesetData;
 }

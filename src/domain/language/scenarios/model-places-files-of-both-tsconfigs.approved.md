@@ -11,7 +11,7 @@ root:
     ui: { dir: src/ui, archetype: ui, dependencies: [domain] }
     main: { files: src/main.ts, dependencies: [domain, ui] }
   test:
-    provides: ['node:*']
+    provides: { testing: ['node:*'] }
 
 archetypes:
   layer:
@@ -20,8 +20,9 @@ archetypes:
       src: { files: '**', exposes: all }
       api: { files: index.ts, dependencies: [src], exposes: all }
     test:
+      requires: [testing]
       modules:
-        tests: { files: '**/*.test.ts' }
+        tests: { files: '**/*.test.ts', dependencies: [testing] }
 
   component:
     marker: '{name}.dom.ts'

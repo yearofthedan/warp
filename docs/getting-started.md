@@ -177,9 +177,8 @@ root:
     api: { dir: src/api, dependencies: [db, lib, utils, npm:zod], exposes: all }
     main: { files: src/index.ts, dependencies: [api] }
   test:
-    provides: [npm:vitest]
     modules:
-      tests: { files: 'src/**/*.test.ts', of: [self] }
+      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 ```
@@ -188,10 +187,11 @@ root:
   `of: [self]` opens the root to them: its tests reach what the root reaches, each module's surface. A test that
   needs a file a module keeps private names that module too, as `of: [self, api]`. Nothing in production may import
   them.
-- `provides: [npm:vitest]` is the [test kit](concepts.md#test-kit): every test module inside the root may import
-  vitest. A module deeper down adds to it for its own tests: with
-  `test: { provides: [npm:testcontainers], modules: { tests: { files: '*.test.ts', of: [self] } } }` on `db`, the tests in
-  `src/db` import vitest and testcontainers, and the tests in `src/api` import vitest alone.
+- `dependencies: [npm:vitest]` gives the tests the test runner. A module deeper down declares its own tests with what
+  they need: with
+  `test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [npm:vitest, npm:testcontainers] } } }`
+  on `db`, the tests in `src/db` import vitest and testcontainers, and the tests in `src/api` import vitest alone.
+  When several test modules take the same list, a [group](concepts.md#group) names it once.
 - The test block's `ruleset: [warp:test]` turns `function-cohesion` and `cognitive-complexity` off for every test
   module inside the root, since a `describe` callback holds `it` calls that share no locals, which those rules would
   report as one function to split. Production code keeps them. To quiet a rule for one test module alone, give that

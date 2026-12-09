@@ -4,19 +4,19 @@ root:
     domain:
       dir: src/domain
       exposes: all
-      test: { provides: [methods], modules: { tests: { files: '**/*.test.ts' } } }
+      test: { modules: { tests: { files: '**/*.test.ts', dependencies: [testing] } } }
     ports: { dir: src/ports, dependencies: [domain], exposes: all }
     methods: { dir: src/methods, dependencies: [domain], exposes: all }
     application:
       dir: src/application
       dependencies: [domain, ports]
       exposes: all
-      test: { provides: [methods], modules: { tests: { files: '**/*.test.ts' } } }
+      test: { modules: { tests: { files: '**/*.test.ts', dependencies: [testing] } } }
     adapters:
       dir: src/adapters
       dependencies: [domain, ports, 'npm:*']
       exposes: all
-      test: { provides: [methods], modules: { tests: { files: '**/*.test.ts' } } }
+      test: { modules: { tests: { files: '**/*.test.ts', dependencies: [testing] } } }
     ui: { dir: src/ui, archetype: ui, dependencies: [application, ports] }
     styles: { files: 'src/*.css', exposes: all }
     shell: { files: src/shell.ts, dependencies: [application, ui.strings], exposes: all }
@@ -28,20 +28,24 @@ root:
       dir: lint
       dependencies: ['npm:*']
       exposes: all
-      test: { provides: [methods], modules: { tests: { files: '**/*.test.ts' } } }
+      test: { modules: { tests: { files: '**/*.test.ts', dependencies: [testing] } } }
     tooling: { files: ['*.ts', 'scripts/**/*.ts'], dependencies: [lint, 'npm:*'] }
   test:
-    provides: [domain, application, adapters, methods, app, shell, ports, testHelpers, 'npm:vite-plus/*', 'npm:*']
+    provides:
+      { testing: [domain, application, adapters, methods, app, shell, ports, testHelpers, 'npm:vite-plus/*', 'npm:*'] }
     modules:
       testHelpers:
         dir: src/test-helpers
+        dependencies: [testing]
         modules:
-          contract: { files: [driver.ts, steps.ts, seed.ts, narrowing.ts, scenario-file.ts, ids.ts] }
+          contract:
+            { files: [driver.ts, steps.ts, seed.ts, narrowing.ts, scenario-file.ts, ids.ts], dependencies: [testing] }
       e2e:
         dir: e2e
+        dependencies: [testing]
         modules:
-          journeys: { files: '*.dsl.ts' }
-      tests: { files: ['*.test.ts', 'scripts/**/*.test.ts'] }
+          journeys: { files: '*.dsl.ts', dependencies: [testing] }
+      tests: { files: ['*.test.ts', 'scripts/**/*.test.ts'], dependencies: [testing] }
 
 archetypes:
   ui:
@@ -56,9 +60,10 @@ archetypes:
       icons: { dir: icons, exposes: all }
       transition: { files: transition.ts, exposes: all }
     test:
+      requires: [testing]
       exposes: [components.dsl, components.testPage]
       modules:
-        tests: { files: '*.test.ts' }
+        tests: { files: '*.test.ts', dependencies: [testing] }
 
   component:
     marker: '{name}.dom.ts'
@@ -75,10 +80,11 @@ archetypes:
         dependencies: [logic, subcomponent.dom, icons, strings, transition, application, ports]
         exposes: all
     test:
-      provides: [dsl, testPage, harness, ports, 'npm:@playwright/*']
+      requires: [testing]
+      provides: { driving: [dsl, testPage, harness, ports, 'npm:@playwright/*'] }
       exposes: [dsl, testPage]
       modules:
-        dsl: { files: '*.dsl.ts' }
-        testPage: { files: '*.test-page.ts' }
-        harness: { files: '*.harness.ts' }
-        tests: { files: '*.test.ts' }
+        dsl: { files: '*.dsl.ts', dependencies: [testing, driving] }
+        testPage: { files: '*.test-page.ts', dependencies: [testing, driving] }
+        harness: { files: '*.harness.ts', dependencies: [testing, driving] }
+        tests: { files: '*.test.ts', dependencies: [testing, driving] }

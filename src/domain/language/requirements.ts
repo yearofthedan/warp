@@ -1,4 +1,4 @@
-import { type ArchetypeData, type DirModuleData, type RefData, usersOf } from '../config/data.ts';
+import { type ArchetypeData, type DirModuleData, isTestData, type RefData, usersOf } from '../config/data.ts';
 import type { PendingRef } from './structure.ts';
 import { exposedProblem } from './references.ts';
 import { show } from '../config/text.ts';
@@ -40,7 +40,8 @@ export const checkInputs = (archetypes: Record<string, ArchetypeData>, pending: 
     for (const [module, name] of shadowed) fail(`${module} shadows the input ${name}; rename one`);
     const used = new Set(usesOf(archetype.name).map((entry) => (entry.ref as { name: string }).name));
     const names = new Set(shadowed.map(([, name]) => name));
-    for (const name of inputs.filter((input) => !used.has(input) && !names.has(input)))
+    const ownFiles = isShapeOnly(archetypes, archetype) ? archetype.requires : [];
+    for (const name of inputs.filter((input) => !used.has(input) && !names.has(input) && !ownFiles.includes(input)))
       fail(`${archetype.name} requires ${name}, which none of its modules names in dependencies`);
   }
   for (const site of sitesOf(archetypes)) {
@@ -48,6 +49,11 @@ export const checkInputs = (archetypes: Record<string, ArchetypeData>, pending: 
     if (archetype) checkSite(archetypes, site, archetype, usesOf(archetype.name), fail);
   }
 };
+
+const isShapeOnly = (archetypes: Record<string, ArchetypeData>, archetype: ArchetypeData): boolean =>
+  Object.values(archetypes)
+    .filter((candidate) => namedOf(candidate.name) === archetype.name)
+    .every((candidate) => candidate.modules.every(isTestData));
 
 const shadowsOf = (
   archetypes: Record<string, ArchetypeData>,
@@ -70,13 +76,18 @@ const checkSite = (
   fail: Fail,
 ) => {
   const where = `${holder.name}.${module.name}`;
-  for (const name of archetype.requires.filter((input) => !module.inputs?.[input]))
+  for (const name of archetype.requires.filter((input) => !module.inputs?.[input] && !module.groupInputs?.[input]))
     fail(`${where} uses ${archetype.name}, which requires ${name}; ${binding(module.inputs, name, where)}`);
-  for (const name of (archetype.testRequires ?? []).filter((input) => !module.testInputs?.[input]))
+  const testBound = (input: string) => module.testInputs?.[input] ?? module.testGroupInputs?.[input];
+  for (const name of (archetype.testRequires ?? []).filter((input) => !testBound(input)))
     fail(`${where} uses ${archetype.name}, whose tests require ${name}; name it in ${where}.test.dependencies`);
   const bound = { ...module.inputs, ...module.testInputs };
   for (const entry of uses) {
     const ref = entry.ref as { name: string; surface?: string };
+    if (ref.surface !== undefined && (module.groupInputs?.[ref.name] ?? module.testGroupInputs?.[ref.name]))
+      fail(
+        `${entry.where}: '${ref.name}.${ref.surface}': ${where} binds ${ref.name} to a group, which has no surfaces`,
+      );
     const given = bound[ref.name];
     if (!given || ref.surface === undefined) continue;
     const problem = surfaceProblem(archetypes, holder, given, ref.surface, entry.tests);
