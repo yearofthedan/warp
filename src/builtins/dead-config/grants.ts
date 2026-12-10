@@ -111,8 +111,25 @@ const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] => {
           group: true as const,
         })),
     );
-    return [...requires, ...modules, ...groups];
+    const extras = archetype.modules.flatMap((module) =>
+      testExtras(context.config, module).map((ref) => ({
+        ref,
+        declaredIn: `${archetype.name}.${module.name}.test.dependencies`,
+        layer: 'test' as const,
+        holders: childrenNamed(context, instances, module.name),
+        ending: 'Remove it.',
+      })),
+    );
+    return [...requires, ...modules, ...groups, ...extras];
   });
+};
+
+const testExtras = (config: ConfigData, module: ModuleData): RefData[] => {
+  if (module.kind !== 'dir' || !module.testInputs) return [];
+  const required = archetypeOf(config, module)!.testRequires ?? [];
+  return Object.entries(module.testInputs)
+    .filter(([name]) => !required.includes(name))
+    .map(([, ref]) => ref);
 };
 
 const fills = (config: ConfigData, module: ModuleData, ref: RefData): boolean =>

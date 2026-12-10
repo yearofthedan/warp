@@ -16,7 +16,8 @@ it. Its `details.kind` says which of three things it found:
 
 - `grant`: a `dependencies` or `requires` entry, a test module's included, that no file it covers imports through.
   A group's entry is judged across every module that takes the group, and an unused one is reported once, at the
-  group. An archetype's declarations are judged across all its instances: one that imports through it is
+  group.
+  A use's `test.dependencies` entry that fills no `test.requires` is judged on that instance's tests. An archetype's declarations are judged across all its instances: one that imports through it is
   enough. Each use of an archetype must bind what it `requires`, so a binding is judged with the `requires` it fills,
   and an unused one is reported once, on the `requires`.
 - `surface`: an `exposes`, `entry` or named surface, a test module's included, that no file outside the module
