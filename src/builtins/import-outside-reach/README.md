@@ -17,7 +17,9 @@ names imported, so importing more across the same boundary is worse. Type-only i
 [config.md](../../../docs/config.md#reach) says how an import is judged, barrels included. The message says why the
 import is outside the reach: the target is private to its module, the importer's `dependencies` lack it, or it is above
 the importer. Then it gives the smallest change to the config that would load and let the import through, such as the
-`dependencies` to extend, or importing what the target's module exposes instead. When no change to `dependencies`,
+`dependencies` to extend, or importing what the target's module exposes instead. Where a [group](../../../docs/config.md#groups) in scope holds the
+target's module and every other name in the group is already in those `dependencies`, the message offers the group in
+their place, so taking it grants nothing the module does not use. When no change to `dependencies`,
 `exposes` or `requires` allows it without a loop between modules, the message says so: the import or
 the structure is wrong. Package imports
 are [`package-outside-reach`](../package-outside-reach/README.md)'s.
