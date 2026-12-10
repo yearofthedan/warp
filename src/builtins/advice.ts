@@ -20,7 +20,10 @@ const instances = (model: Model, archetype: string): string => {
 const step = (model: Model, fix: Fix, refs: readonly RefData[]): string => {
   switch (fix.kind) {
     case 'using':
-      return `add ${refText(fix.ref)} to ${fix.site}`;
+      if (!fix.group) return `add ${refText(fix.ref)} to ${fix.site}`;
+      return fix.group.replaces.length === 0
+        ? `add ${fix.group.name} to ${fix.site}`
+        : `add ${fix.group.name} to ${fix.site} in place of ${sentence(fix.group.replaces)}`;
     case 'of':
       return `add ${fix.name} to ${fix.site}`;
     case 'require':

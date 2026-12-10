@@ -29,7 +29,7 @@ export interface Site {
 }
 
 export type Fix =
-  | { kind: 'using'; site: string; ref: RefData }
+  | { kind: 'using'; site: string; ref: RefData; group?: { name: string; replaces: string[] } }
   | { kind: 'of'; name: string; site: string }
   | { kind: 'require'; archetype: string; name: string; sites: string[]; module: string; tests?: true }
   | { kind: 'expose'; archetype: string; ref: RefData }
@@ -142,9 +142,44 @@ const usingChanges = function* (search: Search, config: ConfigData): Generator<C
           return up === scopes.length - 1 ? moduleRefs(config, module, site.tests, up, true) : [];
         }),
     );
-    for (const ref of [...own, ...inputsOf(config, site)])
-      yield [{ fix: { kind: 'using', site: site.label, ref }, config: site.add(config, ref) }];
+    for (const ref of [...own, ...inputsOf(config, site)]) {
+      const group = groupTaking(config, site, ref);
+      yield [
+        { fix: { kind: 'using', site: site.label, ref, ...(group ? { group } : {}) }, config: site.add(config, ref) },
+      ];
+    }
   }
+};
+
+const refKey = (ref: RefData): string => `${show(ref)}@${ref.kind === 'module' ? (ref.up ?? 0) : 0}`;
+
+const groupsInScope = (config: ConfigData, site: Site): { name: string; refs: RefData[] }[] =>
+  levels(config, site.holder).flatMap((level, up) =>
+    (archetypeOf(config, level)!.groups ?? [])
+      .filter((group) => site.tests || !group.test)
+      .map((group) => ({
+        name: group.at.slice(group.at.lastIndexOf('.') + 1),
+        refs: group.refs.map((ref) =>
+          ref.kind === 'module' && !ref.top && up > 0 ? { ...ref, up: (ref.up ?? 0) + up } : ref,
+        ),
+      })),
+  );
+
+const groupTaking = (
+  config: ConfigData,
+  site: Site,
+  ref: RefData,
+): { name: string; replaces: string[] } | undefined => {
+  const declared = archetypeOf(config, site.holder)!.modules.find((module) => module.name === site.self);
+  const named = new Set((declared?.using ?? []).map(refKey));
+  const found = groupsInScope(config, site).find(
+    (group) =>
+      group.refs.some((member) => refKey(member) === refKey(ref)) &&
+      group.refs.every((member) => refKey(member) === refKey(ref) || named.has(refKey(member))),
+  );
+  if (!found) return undefined;
+  const replaces = found.refs.filter((member) => refKey(member) !== refKey(ref)).map(show);
+  return { name: found.name, replaces };
 };
 
 interface Use {

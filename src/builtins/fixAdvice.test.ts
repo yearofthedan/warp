@@ -211,6 +211,68 @@ root:
     assert.equal(fixed('src/adapters/db/db.test.ts'), 'add domain to root.adapters.db.tests.dependencies');
   });
 
+  it('offers a group in place of the names it holds, only where the module already reaches the rest of it', () => {
+    const files = [
+      'src/domain/order.ts',
+      'src/project/project.ts',
+      'src/engine/imports/imports.ts',
+      'src/engine/rename/rename.ts',
+      'src/engine/move/move.ts',
+    ];
+    const { config } = loadConfigData(
+      parse(`
+root:
+  provides: { known: [domain], base: [domain, project] }
+  modules:
+    domain: { dir: src/domain, exposes: all }
+    project: { dir: src/project, exposes: all }
+    engine:
+      dir: src/engine
+      modules:
+        imports: { dir: imports, dependencies: [domain] }
+        rename: { dir: rename, dependencies: ['npm:ts-morph'] }
+        move: { dir: move, dependencies: [base] }
+  test:
+    provides: { testing: [project] }
+`),
+    );
+    const model = resolveModel(config, folders(files), files);
+    const fixed = (from: string) => sentence(fixSteps(model, fixesFor(config, model, from, 'src/project/project.ts')!));
+    assert.equal(
+      fixed('src/engine/imports/imports.ts'),
+      'add base to root.engine.imports.dependencies in place of domain',
+    );
+    assert.equal(fixed('src/engine/rename/rename.ts'), 'add project to root.engine.rename.dependencies');
+  });
+
+  it('offers a group of the one name alone, and never where a nearer module shadows a name the group holds', () => {
+    const files = [
+      'src/domain/order.ts',
+      'src/project/project.ts',
+      'src/engine/domain/d.ts',
+      'src/engine/imports/i.ts',
+    ];
+    const { config } = loadConfigData(
+      parse(`
+root:
+  provides: { base: [domain, project], tools: [project] }
+  modules:
+    domain: { dir: src/domain, exposes: all }
+    project: { dir: src/project, exposes: all }
+    engine:
+      dir: src/engine
+      modules:
+        domain: { dir: domain, exposes: all }
+        imports: { dir: imports, dependencies: [domain] }
+`),
+    );
+    const model = resolveModel(config, folders(files), files);
+    assert.equal(
+      sentence(fixSteps(model, fixesFor(config, model, 'src/engine/imports/i.ts', 'src/project/project.ts')!)),
+      'add tools to root.engine.imports.dependencies',
+    );
+  });
+
   it('requires a module from above an inline module that holds the archetype', () => {
     const nested = `
 root:
