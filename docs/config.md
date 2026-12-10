@@ -81,7 +81,7 @@ root:
   ending after its last `*` (`*.dom.ts` beats `*.ts`), with `**` last. A tie fails to load and names both modules.
 - A file belongs to its deepest folder module, then to the files module there that matches it. A file in a folder
   module that has modules, which none of them matches, is loose. A folder module's entry is never loose.
-  [`unclaimed-file`](../src/builtins/unclaimed-file/README.md) reports loose files, and `warp model` lists them.
+  [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) reports loose files, and `warp model` lists them.
 - Each module names its own `dependencies`: nothing passes down from the module that holds it. `db` above names
   `domain` itself. `adapters` holds modules, so its `dependencies` are also a [fence](#fences): `db` may name `domain`
   because the fence lets it out.
@@ -166,7 +166,7 @@ src/adapters/jobs/jobs.ts  src/adapters/jobs  reaches log; naming domain.model h
   Its `of` entries come in through it as names do.
 - A fence inside a fence takes its entries from inside the one around it.
 - A ruleset on the fenced module names entries the way its modules do, so `ignore: [rules]` names `domain.rules`.
-- [`dead-config`](../src/builtins/dead-config/README.md) reports an entry that nothing inside imports through, and a
+- [`dead-config`](../src/builtins/config/dead-config/README.md) reports an entry that nothing inside imports through, and a
   `dependencies` entry that only test code inside imports through.
 
 ## Groups
@@ -206,7 +206,7 @@ src/engine/helpers/text.ts   src/engine/helpers  reaches neither: it names no gr
   an archetype they fill, see [Archetypes](#archetypes).
 - A group has no surfaces: `base.domain` fails to load. Name the module directly instead.
 - A group may not share a name with a module beside it, and `of`, `exposes` and rulesets name modules, never groups.
-- [`dead-config`](../src/builtins/dead-config/README.md) reports an entry that no module taking the group imports
+- [`dead-config`](../src/builtins/config/dead-config/README.md) reports an entry that no module taking the group imports
   through, once, at the group.
 
 ## Archetypes
@@ -276,7 +276,7 @@ An archetype takes a module's keys except `dir`, `files`, `archetype` and `depen
 ## Reach
 
 `check` and `diff` judge every import between project files against the importer's reach, and report each one
-outside it as [`import-outside-reach`](../src/builtins/import-outside-reach/README.md):
+outside it as [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md):
 
 - A file reaches the rest of its own module, and what its module's `dependencies` name.
 - A module's surface is what it exposes, and is empty until it says. `exposes: all` opens its own files and what its
@@ -312,7 +312,7 @@ src/core/order.ts  src/core, reached from outside src only through index.ts
 ```
 
 A package import is judged against the packages in the file's reach, and one outside it is reported as
-[`package-outside-reach`](../src/builtins/package-outside-reach/README.md). A bare specifier that resolves to no project file
+[`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md). A bare specifier that resolves to no project file
 is a package import. Its package is the specifier's first segment, or two for a scoped package, so
 `@aws-sdk/client-s3/commands` is `npm:@aws-sdk/client-s3`. A Node built-in is `node:` and its name, so `fs/promises`
 is `node:fs`.
@@ -402,7 +402,7 @@ e2e/checkout.test.ts               e2e                         reaches the journ
   ```
 - Only test code reaches a test module: through a test module's `dependencies`, a test group, or a test surface.
   Naming a test module in production `dependencies` or `exposes` fails to load, and a production file that imports
-  one is a [`import-outside-reach`](../src/builtins/import-outside-reach/README.md) finding.
+  one is a [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) finding.
 - A test surface passes up one module at a time. Had `pages` sat inside a `ui` module, `ui` would pass the drivers on
   with `test: { exposes: [pages.driver] }`, since `exposes: all` carries production files alone.
 - A test module's `files` claim ahead of any production module. Where several match, the deepest module's wins, then
@@ -417,8 +417,8 @@ e2e/checkout.test.ts               e2e                         reaches the journ
   | a use's `test.dependencies` | the surface of each module it names that fills no `test.requires` | the test modules of that instance |
   | a `test.exposes` | the named test modules, to test code outside | test code that reaches the module |
 - A file is test code only when a test module claims it. A test file nothing claims is production code of its module,
-  or loose and reported by [`unclaimed-file`](../src/builtins/unclaimed-file/README.md).
-- [`module-cycle`](../src/builtins/module-cycle/README.md) leaves test modules' imports out.
+  or loose and reported by [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md).
+- [`module-cycle`](../src/builtins/code/module-cycle/README.md) leaves test modules' imports out.
 
 ## Rulesets
 
@@ -511,8 +511,8 @@ root:
 - Settings are `on`, `off` or options by rule id, and options turn the rule on. `'*': off` turns off every rule the
   ruleset doesn't name, and `rules: off` is `'*': off`. A rule comes on only where it is named or a ruleset that
   names it is extended, so the config shows what runs. Plugin rules are `namespace/id`.
-- An option that lists modules, such as `ignore` on [`export-spread`](../src/builtins/export-spread/README.md) and
-  [`module-dependencies`](../src/builtins/module-dependencies/README.md), names
+- An option that lists modules, such as `ignore` on [`export-spread`](../src/builtins/code/export-spread/README.md) and
+  [`module-dependencies`](../src/builtins/code/module-dependencies/README.md), names
   them as `dependencies` do, from inside the place the ruleset is written: on a module with `modules:` or an
   archetype, its own modules and inputs first, then the names above; on any other module, its siblings and the
   names above. A named ruleset holds no module names, since it is written nowhere in the tree.

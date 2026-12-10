@@ -165,10 +165,10 @@ archetypes:
             dependencies: [errors, config, model, rules, fixes, facts]
             exposes: all
             ruleset: [warp:toolkit]
-          rule: { dir: '*', archetype: rule, dependencies: [ruleBase], test: { dependencies: [app, testing] } }
+          rule: { dir: 'code/*', archetype: rule, dependencies: [ruleBase], test: { dependencies: [app, testing] } }
           configRule:
             description: The rules that read the config as written
-            dir: [dead-config, import-outside-reach, package-glob, package-outside-reach]
+            dir: 'config/*'
             archetype: configRule
             dependencies: [ruleBase, configAccess]
             test: { dependencies: [app, testing] }

@@ -74,7 +74,7 @@ place, named by its path. See [config.md](config.md#archetypes).
 ### Loose file
 
 A file in a folder module that none of its files modules matches. Before `lib` had a module, `src/lib/format.ts` was
-loose, and [`unclaimed-file`](../src/builtins/unclaimed-file/README.md) reported it.
+loose, and [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) reported it.
 
 ### Model
 
@@ -92,14 +92,14 @@ module names its own: `lib` names none, so its files import nothing outside it.
 
 An `npm:` or `node:` entry in `dependencies`, for imports of npm or Node packages. `'npm:*'` lets `api` import any
 package, and `npm:zod` only zod. A package import outside the importer's reach is a
-[`package-outside-reach`](../src/builtins/package-outside-reach/README.md) finding.
+[`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md) finding.
 
 ### Reach
 
 Everything one file may import: the rest of its module, and what its module's `dependencies` name.
 `src/api/orders.ts` reaches `src/db`, `src/lib`, `src/utils` and any package. `src/utils/slug.ts` reaches its own
 module's files alone, so an import of `src/lib/format.ts` there is a
-[`import-outside-reach`](../src/builtins/import-outside-reach/README.md) finding. See [config.md](config.md#reach).
+[`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) finding. See [config.md](config.md#reach).
 
 ### Exposes and surface
 
@@ -145,7 +145,7 @@ A module of test code: test files and the drivers, fixtures and DSLs they share,
 names. Its `of` opens the modules it tests, each with its files and what it reaches: `self`, the module that
 declares it, or any module by name or dotted path. A test module with `dir` is a folder and may hold test modules of its own, so a folder of shared helpers
 keeps its shape. Only test code may import it: a production file that does is a
-[`import-outside-reach`](../src/builtins/import-outside-reach/README.md) finding. See [config.md](config.md#tests).
+[`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) finding. See [config.md](config.md#tests).
 
 ### Test surface
 
