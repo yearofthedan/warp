@@ -5,6 +5,12 @@
 Every task runs through `./do`, and `./do` alone lists them. `./do check` is the one local check, and CI runs the
 same. `./do test --project unit` (or `integration`, `e2e`) runs one test tier.
 
+## Docs
+
+`./do docs` checks each page's links and headers. `src/docExamples.integration.test.ts` loads each `yaml` block and
+type-checks each `ts` block against warp's API, so a block that is only part of a config or of a user's code is marked
+`yaml fragment` or `ts fragment`.
+
 ## Running a clone
 
 To try a change on another project, link the CLI from a clone. Run `pnpm setup` first if pnpm has no global bin
