@@ -20,18 +20,20 @@ interface Declared {
   holders: ModuleView[];
   ending: string;
   group?: true;
+  onlyTests?: true;
 }
 
 export const unusedGrants = (context: Context): Finding[] => {
-  const used = usedRefs(context);
-  return declared(context, used)
+  const used = usedRefs(context, () => true);
+  const inProduction = usedRefs(context, (path) => !context.model.isTest(path));
+  return declared(context, used, inProduction)
     .filter(({ ref, holders }) => !used.has(ref) && holders.some((holder) => context.atModule(holder).on))
-    .map(({ ref, declaredIn, layer, holders, ending, group }) => {
+    .map(({ ref, declaredIn, layer, holders, ending, group, onlyTests }) => {
       const using = show(ref);
       const modules = holders.map((holder) => holder.id);
       const names = holders.map(named).join(', ');
       const files = group ? `the modules that take ${declaredIn.slice(declaredIn.lastIndexOf('.') + 1)}` : names;
-      const message = `${declaredIn} names ${using}, but nothing in ${files} imports through it. ${ending}`;
+      const message = `${declaredIn} names ${using}, but ${onlyTests ? 'only test code in' : 'nothing in'} ${files} imports through it. ${ending}`;
       return unused(context.config, `${declaredIn}->${using}`, message, {
         kind: 'grant',
         declaredIn,
@@ -42,28 +44,39 @@ export const unusedGrants = (context: Context): Finding[] => {
     });
 };
 
-const fenceEntries = (context: Context, archetype: ArchetypeData, used: ReadonlySet<RefData>): Declared[] => {
+const fenceEntries = (
+  context: Context,
+  archetype: ArchetypeData,
+  used: ReadonlySet<RefData>,
+  inProduction: ReadonlySet<RefData>,
+): Declared[] => {
   const instances = instancesOf(context, archetype.name);
-  const sides = [
-    ['production', archetype.requires, 'dependencies'],
-    ['test', archetype.testRequires ?? [], 'test.dependencies'],
-  ] as const;
-  return sides.flatMap(([layer, names, key]) =>
-    names
-      .filter(
-        (name) =>
-          !bindingsOf(context.config, archetype, name, layer).some((ref) =>
-            isUsed(context, ref, used, instances, layer),
-          ),
-      )
-      .map((name) => ({
-        ref: { kind: 'required' as const, name },
-        declaredIn: `${archetype.name}.${key}`,
-        layer,
-        holders: instances,
-        ending: 'Remove it.',
-      })),
-  );
+  const usedBy = (name: string, layer: Layer, refs: ReadonlySet<RefData>, counts: (path: string) => boolean) =>
+    bindingsOf(context.config, archetype, name, layer).some((ref) => isUsed(context, ref, refs, instances, counts));
+  const isTest = (path: string) => context.model.isTest(path);
+  const entry = (name: string, layer: Layer, key: string, ending: string, onlyTests?: true): Declared => ({
+    ref: { kind: 'required', name },
+    declaredIn: `${archetype.name}.${key}`,
+    layer,
+    holders: instances,
+    ending,
+    ...(onlyTests ? { onlyTests } : {}),
+  });
+  const production = archetype.requires
+    .filter((name) =>
+      archetype.test
+        ? !usedBy(name, 'production', used, isTest)
+        : !usedBy(name, 'production', inProduction, (path) => !isTest(path)),
+    )
+    .map((name) =>
+      usedBy(name, 'production', used, isTest)
+        ? entry(name, 'production', 'dependencies', `Move it to ${archetype.name}.test.dependencies.`, true)
+        : entry(name, 'production', 'dependencies', 'Remove it.'),
+    );
+  const tests = (archetype.testRequires ?? [])
+    .filter((name) => !usedBy(name, 'test', used, isTest))
+    .map((name) => entry(name, 'test', 'test.dependencies', 'Remove it.'));
+  return [...production, ...tests];
 };
 
 const isUsed = (
@@ -71,18 +84,18 @@ const isUsed = (
   ref: RefData,
   used: ReadonlySet<RefData>,
   instances: readonly ModuleView[],
-  layer: Layer,
+  counts: (path: string) => boolean,
 ): boolean =>
   used.has(ref) ||
   (ref.kind === 'package' &&
     context.project.files.some(
       (file) =>
-        (layer === 'production' || context.model.isTest(file.path)) &&
+        counts(file.path) &&
         instances.some((instance) => within(context.model.moduleOf(file.path), instance)) &&
         file.externals.some((external) => listsPackage(ref.pattern, external)),
     ));
 
-const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] => {
+const declared = (context: Context, used: ReadonlySet<RefData>, inProduction: ReadonlySet<RefData>): Declared[] => {
   const usedEntries = usedGroupEntries(used);
   return Object.values(context.config.archetypes).flatMap((archetype) => {
     const instances = instancesOf(context, archetype.name);
@@ -102,7 +115,7 @@ const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] => {
         holders: instances,
         ending: 'Remove it, with its binding at each use.',
       })),
-      ...(fenced ? fenceEntries(context, archetype, used) : []),
+      ...(fenced ? fenceEntries(context, archetype, used, inProduction) : []),
     ];
     const modules = archetype.modules.flatMap((module) => {
       const holders = childrenNamed(context, instances, module.name);
@@ -174,9 +187,9 @@ const entryKey = (at: string, index: number): string => `${at}#${index}`;
 const usedGroupEntries = (used: ReadonlySet<RefData>): Set<string> =>
   new Set([...used].flatMap((ref) => (ref.group ? [entryKey(ref.group.at, ref.group.index)] : [])));
 
-const usedRefs = ({ project, verdicts }: Context): Set<RefData> => {
+const usedRefs = ({ project, verdicts }: Context, counts: (path: string) => boolean): Set<RefData> => {
   const used = new Set<RefData>();
-  for (const file of project.files) {
+  for (const file of project.files.filter((candidate) => counts(candidate.path))) {
     const reach = verdicts.reach(file.path) ?? [];
     for (const grant of reach) {
       if (!grant.declared || !importsThrough(grant, file)) continue;

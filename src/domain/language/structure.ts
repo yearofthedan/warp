@@ -39,6 +39,7 @@ interface Group {
 interface Boundary {
   name: string;
   fence: boolean;
+  testKey: 'dependencies' | 'test.dependencies';
   packages: readonly string[];
   testPackages: readonly string[];
 }
@@ -234,7 +235,7 @@ const scopeOf = (
   data: ArchetypeData,
   names: readonly string[],
   kinds: ReadonlyMap<string, string>,
-  { parent, fence }: Options,
+  { parent, fence, test }: Options,
 ): Scope => {
   const inherits = parent && !fence ? parent : undefined;
   return {
@@ -244,15 +245,21 @@ const scopeOf = (
     ...(inherits ? { parent: inherits } : {}),
     inputs: inherits?.inputs ?? new Set(data.requires),
     testInputs: inherits?.testInputs ?? new Set(data.testRequires),
-    boundary: inherits?.boundary ?? boundaryOf(name, fence),
+    boundary: inherits?.boundary ?? boundaryOf(name, fence, test === true),
     kinds,
   };
 };
 
-const boundaryOf = (name: string, fence: Fence | undefined): Boundary => {
+const boundaryOf = (name: string, fence: Fence | undefined, test: boolean): Boundary => {
   const packages = (bound: Bound | undefined) =>
     (bound?.using ?? []).flatMap((ref) => (ref.kind === 'package' ? [ref.pattern] : []));
-  return { name, fence: fence !== undefined, packages: packages(fence?.own), testPackages: packages(fence?.tests) };
+  return {
+    name,
+    fence: fence !== undefined,
+    testKey: test ? 'dependencies' : 'test.dependencies',
+    packages: packages(fence?.own),
+    testPackages: packages(fence?.tests),
+  };
 };
 
 const scopedKinds = (
@@ -576,7 +583,7 @@ const inlineDir = (
   test: boolean,
 ): DirModuleData => {
   const where = `${scope.archetype}.${name}`;
-  const fenced = !test && def.modules !== undefined && def.dependencies !== undefined;
+  const fenced = def.modules !== undefined && def.dependencies !== undefined;
   const testDependencies = isRecord(def.test) ? def.test.dependencies : undefined;
   if (testDependencies !== undefined && !fenced)
     state.fail(
@@ -584,7 +591,7 @@ const inlineDir = (
     );
   const fence: Fence | undefined = fenced
     ? {
-        own: bindings(state, scope, `${where}.dependencies`, def.dependencies, false),
+        own: bindings(state, scope, `${where}.dependencies`, def.dependencies, test),
         tests: bindings(state, scope, `${where}.test.dependencies`, testDependencies, true),
       }
     : undefined;
@@ -724,7 +731,7 @@ const checkFenced = (state: State, scope: Scope, ref: Resolved, tests: boolean, 
   if (ref.kind !== 'package' || !boundary.fence) return;
   const allowed = [...boundary.packages, ...(tests ? boundary.testPackages : [])];
   if (allowed.some((pattern) => matches(pattern, ref.pattern))) return;
-  const key = tests ? 'test.dependencies' : 'dependencies';
+  const key = tests ? boundary.testKey : 'dependencies';
   fail(state, where, entry, `outside the fence of ${boundary.name}; add it to ${boundary.name}.${key}`);
 };
 
