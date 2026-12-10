@@ -74,16 +74,16 @@ database is a design change, so the usual fix is in the code: `slug.ts` takes th
 
 | Rule | Fix in the code | Fix in the config |
 | --- | --- | --- |
-| [`unclaimed-file`](../src/builtins/unclaimed-file/README.md) | Move the file into a module's folder. | Add a module that matches it. |
-| [`unresolved-import`](../src/builtins/unresolved-import/README.md) | Fix the path, or add the file it names. | Nothing: the code is wrong. |
-| [`import-outside-reach`](../src/builtins/import-outside-reach/README.md) | Import what the module exposes, or move the code. | Add the module to the importer's `dependencies`, or widen what the target exposes. |
-| [`package-outside-reach`](../src/builtins/package-outside-reach/README.md) | Move the package import into a module that lists it. | Add `npm:name` to the importer's `dependencies`. |
-| [`module-cycle`](../src/builtins/module-cycle/README.md), [`file-cycle`](../src/builtins/file-cycle/README.md) | Move what both sides need into a module or file they both use, or invert one import. | Turn `module-cycle` off on the module that holds modules meant to use each other. |
-| [`surface-overlap`](../src/builtins/surface-overlap/README.md) | Delete the barrel's re-export. | Expose only the barrel. |
-| [`cross-module-reexport`](../src/builtins/cross-module-reexport/README.md) | Have importers import the other module directly. | Move the other module inside the one that re-exports it. |
-| [`file-cohesion`](../src/builtins/file-cohesion/README.md), [`class-cohesion`](../src/builtins/class-cohesion/README.md), [`function-cohesion`](../src/builtins/function-cohesion/README.md) | Split along the groups the message names. | Turn the rule off on a module whose files are lists by design. |
-| [`cognitive-complexity`](../src/builtins/cognitive-complexity/README.md) | Find the separate ideas in the function and give each a name. | Turn the rule off on a module of generated code. |
-| [`dead-config`](../src/builtins/dead-config/README.md) | Nothing: the config holds more than the code uses. | Remove the declaration. |
+| [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) | Move the file into a module's folder. | Add a module that matches it. |
+| [`unresolved-import`](../src/builtins/code/unresolved-import/README.md) | Fix the path, or add the file it names. | Nothing: the code is wrong. |
+| [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) | Import what the module exposes, or move the code. | Add the module to the importer's `dependencies`, or widen what the target exposes. |
+| [`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md) | Move the package import into a module that lists it. | Add `npm:name` to the importer's `dependencies`. |
+| [`module-cycle`](../src/builtins/code/module-cycle/README.md), [`file-cycle`](../src/builtins/code/file-cycle/README.md) | Move what both sides need into a module or file they both use, or invert one import. | Turn `module-cycle` off on the module that holds modules meant to use each other. |
+| [`surface-overlap`](../src/builtins/code/surface-overlap/README.md) | Delete the barrel's re-export. | Expose only the barrel. |
+| [`cross-module-reexport`](../src/builtins/code/cross-module-reexport/README.md) | Have importers import the other module directly. | Move the other module inside the one that re-exports it. |
+| [`file-cohesion`](../src/builtins/code/file-cohesion/README.md), [`class-cohesion`](../src/builtins/code/class-cohesion/README.md), [`function-cohesion`](../src/builtins/code/function-cohesion/README.md) | Split along the groups the message names. | Turn the rule off on a module whose files are lists by design. |
+| [`cognitive-complexity`](../src/builtins/code/cognitive-complexity/README.md) | Find the separate ideas in the function and give each a name. | Turn the rule off on a module of generated code. |
+| [`dead-config`](../src/builtins/config/dead-config/README.md) | Nothing: the config holds more than the code uses. | Remove the declaration. |
 
 ## Make an exception as narrow as its true reason
 
@@ -133,7 +133,7 @@ domain:
 ```
 
 Before an exception removes a signal, name what still catches a regression there. With narrow `dependencies`, a new
-module that reaches into `domain` still has to be granted it, and [`repeated-derivation`](../src/builtins/repeated-derivation/README.md)
+module that reaches into `domain` still has to be granted it, and [`repeated-derivation`](../src/builtins/code/repeated-derivation/README.md)
 still reports readers that each rebuild the same fact from it. If nothing still catches the regression, the exception
 hides it.
 

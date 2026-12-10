@@ -1,26 +1,26 @@
 import { registry } from '../domain/rules/registry.ts';
 import type { Plugin, Rule, RulesetDefinition } from '../domain/rules/rule.ts';
-import { classCohesion } from './class-cohesion/rule.ts';
-import { cognitiveComplexity } from './cognitive-complexity/rule.ts';
-import { exportConsumers } from './export-consumers/rule.ts';
-import { exportSpread } from './export-spread/rule.ts';
-import { exportSurface } from './export-surface/rule.ts';
-import { importOutsideReach } from './import-outside-reach/rule.ts';
-import { fileCohesion } from './file-cohesion/rule.ts';
-import { functionCohesion } from './function-cohesion/rule.ts';
-import { moduleDependencies } from './module-dependencies/rule.ts';
-import { moduleSize } from './module-size/rule.ts';
-import { moduleCycle } from './module-cycle/rule.ts';
-import { packageGlob } from './package-glob/rule.ts';
-import { packageOutsideReach } from './package-outside-reach/rule.ts';
-import { crossModuleReexport } from './cross-module-reexport/rule.ts';
-import { fileCycle } from './file-cycle/rule.ts';
-import { surfaceOverlap } from './surface-overlap/rule.ts';
-import { unclaimedFile } from './unclaimed-file/rule.ts';
-import { unresolvedImport } from './unresolved-import/rule.ts';
-import { deadConfig } from './dead-config/rule.ts';
-import { unusedExport } from './unused-export/rule.ts';
-import { repeatedDerivation } from './repeated-derivation/rule.ts';
+import { classCohesion } from './code/class-cohesion/rule.ts';
+import { cognitiveComplexity } from './code/cognitive-complexity/rule.ts';
+import { exportConsumers } from './code/export-consumers/rule.ts';
+import { exportSpread } from './code/export-spread/rule.ts';
+import { exportSurface } from './code/export-surface/rule.ts';
+import { importOutsideReach } from './config/import-outside-reach/rule.ts';
+import { fileCohesion } from './code/file-cohesion/rule.ts';
+import { functionCohesion } from './code/function-cohesion/rule.ts';
+import { moduleDependencies } from './code/module-dependencies/rule.ts';
+import { moduleSize } from './code/module-size/rule.ts';
+import { moduleCycle } from './code/module-cycle/rule.ts';
+import { packageGlob } from './config/package-glob/rule.ts';
+import { packageOutsideReach } from './config/package-outside-reach/rule.ts';
+import { crossModuleReexport } from './code/cross-module-reexport/rule.ts';
+import { fileCycle } from './code/file-cycle/rule.ts';
+import { surfaceOverlap } from './code/surface-overlap/rule.ts';
+import { unclaimedFile } from './code/unclaimed-file/rule.ts';
+import { unresolvedImport } from './code/unresolved-import/rule.ts';
+import { deadConfig } from './config/dead-config/rule.ts';
+import { unusedExport } from './code/unused-export/rule.ts';
+import { repeatedDerivation } from './code/repeated-derivation/rule.ts';
 
 const ruleClasses = {
   boundaries: [
@@ -48,9 +48,11 @@ const on = (rules: readonly Rule[]): RulesetDefinition => ({
 
 const source = 'https://github.com/yearofthedan/warp/blob/main';
 
+const readConfig: readonly Rule[] = [deadConfig, importOutsideReach, packageGlob, packageOutsideReach];
+
 const documented = (rule: Rule): Rule => ({
   ...rule,
-  docs: `${source}/src/builtins/${rule.id}/README.md`,
+  docs: `${source}/src/builtins/${readConfig.includes(rule) ? 'config' : 'code'}/${rule.id}/README.md`,
 });
 
 export const builtinRegistry = registry(builtinRules.map(documented));

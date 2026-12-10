@@ -14,17 +14,17 @@ plugins: see [custom-rules.md](custom-rules.md).
 
 | Rule | Reports | Options |
 | --- | --- | --- |
-| [`unclaimed-file`](../src/builtins/unclaimed-file/README.md) | A loose file. | |
-| [`unresolved-import`](../src/builtins/unresolved-import/README.md) | A relative import that resolves to no file. | |
-| [`import-outside-reach`](../src/builtins/import-outside-reach/README.md) | An import outside the importer's reach. | |
-| [`package-outside-reach`](../src/builtins/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
-| [`package-glob`](../src/builtins/package-glob/README.md) | A `dependencies` entry of `npm:*` or `node:*`, with the packages to name instead. | |
-| [`surface-overlap`](../src/builtins/surface-overlap/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
-| [`module-cycle`](../src/builtins/module-cycle/README.md) | A loop among sibling modules. | `types` |
-| [`file-cycle`](../src/builtins/file-cycle/README.md) | A loop among files. | `types` |
-| [`cross-module-reexport`](../src/builtins/cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
-| [`dead-config`](../src/builtins/dead-config/README.md) | A `dependencies` entry, a surface or a module the code doesn't use. | |
-| [`unused-export`](../src/builtins/unused-export/README.md) | A name on a module's entry or exposed files that no other module imports. | |
+| [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) | A loose file. | |
+| [`unresolved-import`](../src/builtins/code/unresolved-import/README.md) | A relative import that resolves to no file. | |
+| [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) | An import outside the importer's reach. | |
+| [`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
+| [`package-glob`](../src/builtins/config/package-glob/README.md) | A `dependencies` entry of `npm:*` or `node:*`, with the packages to name instead. | |
+| [`surface-overlap`](../src/builtins/code/surface-overlap/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
+| [`module-cycle`](../src/builtins/code/module-cycle/README.md) | A loop among sibling modules. | `types` |
+| [`file-cycle`](../src/builtins/code/file-cycle/README.md) | A loop among files. | `types` |
+| [`cross-module-reexport`](../src/builtins/code/cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
+| [`dead-config`](../src/builtins/config/dead-config/README.md) | A `dependencies` entry, a surface or a module the code doesn't use. | |
+| [`unused-export`](../src/builtins/code/unused-export/README.md) | A name on a module's entry or exposed files that no other module imports. | |
 
 ## Cohesion
 
@@ -32,11 +32,11 @@ plugins: see [custom-rules.md](custom-rules.md).
 
 | Rule | Reports | Options |
 | --- | --- | --- |
-| [`function-cohesion`](../src/builtins/function-cohesion/README.md) | A function over a size tripwire whose statements fall into unrelated groups. | `maxLines` |
-| [`cognitive-complexity`](../src/builtins/cognitive-complexity/README.md) | A function harder to follow than `max`, by SonarSource's measure. | `max` |
-| [`class-cohesion`](../src/builtins/class-cohesion/README.md) | A class over a size tripwire whose stateful methods fall into groups that share no fields or calls (LCOM4). | `maxLines` |
-| [`file-cohesion`](../src/builtins/file-cohesion/README.md) | A file over a size tripwire whose top-level code falls into unrelated groups (LCOM4). | `maxLines` |
-| [`module-size`](../src/builtins/module-size/README.md) | A module whose own files hold more lines than `max`. | `max` |
+| [`function-cohesion`](../src/builtins/code/function-cohesion/README.md) | A function over a size tripwire whose statements fall into unrelated groups. | `maxLines` |
+| [`cognitive-complexity`](../src/builtins/code/cognitive-complexity/README.md) | A function harder to follow than `max`, by SonarSource's measure. | `max` |
+| [`class-cohesion`](../src/builtins/code/class-cohesion/README.md) | A class over a size tripwire whose stateful methods fall into groups that share no fields or calls (LCOM4). | `maxLines` |
+| [`file-cohesion`](../src/builtins/code/file-cohesion/README.md) | A file over a size tripwire whose top-level code falls into unrelated groups (LCOM4). | `maxLines` |
+| [`module-size`](../src/builtins/code/module-size/README.md) | A module whose own files hold more lines than `max`. | `max` |
 
 ## Coupling
 
@@ -44,11 +44,11 @@ plugins: see [custom-rules.md](custom-rules.md).
 
 | Rule | Reports | Options |
 | --- | --- | --- |
-| [`export-consumers`](../src/builtins/export-consumers/README.md) | An exported value used across more boundaries than `max`. | `max` |
-| [`export-spread`](../src/builtins/export-spread/README.md) | A module more of whose children use one outside value than `max`. | `max`, `ignore` |
-| [`export-surface`](../src/builtins/export-surface/README.md) | A module from whose own files other modules import more names than `max`. | `max` |
-| [`module-dependencies`](../src/builtins/module-dependencies/README.md) | A module whose imports cross more boundaries than `max`. | `max`, `ignore` |
-| [`repeated-derivation`](../src/builtins/repeated-derivation/README.md) | The same join on other modules' data, made by hand in two or more modules. | |
+| [`export-consumers`](../src/builtins/code/export-consumers/README.md) | An exported value used across more boundaries than `max`. | `max` |
+| [`export-spread`](../src/builtins/code/export-spread/README.md) | A module more of whose children use one outside value than `max`. | `max`, `ignore` |
+| [`export-surface`](../src/builtins/code/export-surface/README.md) | A module from whose own files other modules import more names than `max`. | `max` |
+| [`module-dependencies`](../src/builtins/code/module-dependencies/README.md) | A module whose imports cross more boundaries than `max`. | `max`, `ignore` |
+| [`repeated-derivation`](../src/builtins/code/repeated-derivation/README.md) | The same join on other modules' data, made by hand in two or more modules. | |
 
 ## Findings
 
@@ -64,7 +64,7 @@ gives every field:
   "value": 1,
   "message": "src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. ...",
   "details": { "from": "src/utils", "to": "src/db", "reason": "not-in-dependencies", "edges": ["..."] },
-  "docs": "https://github.com/yearofthedan/warp/blob/main/src/builtins/import-outside-reach/README.md",
+  "docs": "https://github.com/yearofthedan/warp/blob/main/src/builtins/config/import-outside-reach/README.md",
   "module": "src/utils"
 }
 ```

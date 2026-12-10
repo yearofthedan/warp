@@ -45,14 +45,14 @@ describe('check', () => {
   it('links each finding to its rule page', () => {
     assert.equal(
       byKey('cross-module-reexport:src/app/index.ts->src/domain/order.ts')?.docs,
-      'https://github.com/yearofthedan/warp/blob/main/src/builtins/cross-module-reexport/README.md',
+      'https://github.com/yearofthedan/warp/blob/main/src/builtins/code/cross-module-reexport/README.md',
     );
   });
 
   it('links a loose file to the unclaimed-file page', () => {
     assert.equal(
       byKey('unclaimed-file:src/stray.ts')?.docs,
-      'https://github.com/yearofthedan/warp/blob/main/src/builtins/unclaimed-file/README.md',
+      'https://github.com/yearofthedan/warp/blob/main/src/builtins/code/unclaimed-file/README.md',
     );
   });
 
