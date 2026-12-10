@@ -19,8 +19,9 @@ it. Its `details.kind` says which of three things it found:
   group.
   A use's `test.dependencies` entry that fills no `test.requires` is judged on that instance's tests. An archetype's declarations are judged across all its instances: one that imports through it is
   enough. Each use of an archetype must fill every slot it `requires`, so an entry is judged with the slot it fills,
-  and an unused one is reported once, on the `requires`. A fence entry is judged on everything inside the fence,
-  its test code included for a `test.dependencies` entry.
+  and an unused one is reported once, on the `requires`. A fence entry is judged on everything inside the fence.
+  A `dependencies` entry that only test code inside imports through is reported too, with the advice to move it to
+  `test.dependencies`, where it keeps production code inside from reaching it.
 - `surface`: an `exposes`, `entry` or named surface, a test module's included, that no file outside the module
   imports. The root module's surface, and the `entry` of a module directly below it, are what the project offers
   its own users, so they always count as used.

@@ -169,28 +169,64 @@ root:
     );
   });
 
-  it("counts a fence's test entries only by the test code inside, and its production entries by any code inside", () => {
+  it("counts a fence's test entries by the test code inside, and moves a production entry only test code imports through", () => {
     const structure = `
 root:
   modules:
     domain: { dir: domain, exposes: all }
+    ports: { dir: ports, exposes: all }
     adapters:
       dir: adapters
-      dependencies: [npm:yaml]
+      dependencies: [npm:yaml, ports]
       test: { dependencies: [domain, npm:vitest] }
       modules:
         git:
           dir: git
-          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain, npm:yaml] } } }
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain, npm:yaml, ports] } } }
 `;
-    const files = ['domain/order.ts', 'adapters/index.ts', 'adapters/git/git.ts', 'adapters/git/git.test.ts'];
+    const files = [
+      'domain/order.ts',
+      'ports/store.ts',
+      'adapters/index.ts',
+      'adapters/git/git.ts',
+      'adapters/git/git.test.ts',
+    ];
     const analyzed = [
       facts('adapters/git/git.ts', [], ['vitest']),
-      facts('adapters/git/git.test.ts', ['domain/order.ts'], ['yaml']),
+      facts('adapters/git/git.test.ts', ['domain/order.ts', 'ports/store.ts'], ['yaml']),
     ];
     assert.deepEqual(
       check(structure, analyzed, { files }).map((finding) => finding.message),
-      ['root.adapters.test.dependencies names npm:vitest, but nothing in adapters imports through it. Remove it.'],
+      [
+        'root.adapters.dependencies names npm:yaml, but only test code in adapters imports through it. Move it to root.adapters.test.dependencies.',
+        'root.adapters.dependencies names ports, but only test code in adapters imports through it. Move it to root.adapters.test.dependencies.',
+        'root.adapters.test.dependencies names npm:vitest, but nothing in adapters imports through it. Remove it.',
+      ],
+    );
+  });
+
+  it('judges the entries of a fence around test code by that test code', () => {
+    const structure = `
+root:
+  modules:
+    domain: { dir: domain, exposes: all }
+  test:
+    modules:
+      helpers:
+        dir: helpers
+        dependencies: [domain, npm:yaml]
+        modules:
+          seeds: { dir: seeds, dependencies: [domain, npm:yaml] }
+`;
+    const files = ['domain/order.ts', 'helpers/index.ts', 'helpers/seeds/seed.ts'];
+    assert.deepEqual(
+      check(structure, [facts('helpers/seeds/seed.ts', ['domain/order.ts'])], { files }).map(
+        (finding) => finding.message,
+      ),
+      [
+        'root.helpers.dependencies names npm:yaml, but nothing in helpers imports through it. Remove it.',
+        'root.helpers.seeds.dependencies names npm:yaml, but nothing in helpers/seeds imports through it. Remove it.',
+      ],
     );
   });
 

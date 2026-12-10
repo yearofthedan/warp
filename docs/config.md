@@ -162,9 +162,12 @@ src/adapters/jobs/jobs.ts  src/adapters/jobs  reaches log; naming domain.model h
   inside names what it reaches from outside.
 - The fence holds the test code inside too. `test.dependencies` on the fenced module adds what only that test code may
   reach, such as a test group.
+- A test module that holds test modules and names `dependencies` is a fence the same way, around test code only.
+  Its `of` entries come in through it as names do.
 - A fence inside a fence takes its entries from inside the one around it.
 - A ruleset on the fenced module names entries the way its modules do, so `ignore: [rules]` names `domain.rules`.
-- [`dead-config`](../src/builtins/dead-config/README.md) reports an entry that nothing inside imports through.
+- [`dead-config`](../src/builtins/dead-config/README.md) reports an entry that nothing inside imports through, and a
+  `dependencies` entry that only test code inside imports through.
 
 ## Groups
 
@@ -344,7 +347,7 @@ root:
           seeds: { files: '*.seed.ts', dependencies: [builders, domain] }
       e2e:
         dir: e2e
-        dependencies: [pages.driver, testing]
+        dependencies: [pages.render, pages.driver, testing]
         modules:
           journeys: { files: '*.dsl.ts', dependencies: [pages.render, pages.driver, testing] }
 
