@@ -268,6 +268,32 @@ archetypes:
     assert.deepEqual(check(grouped, used, { files: [...paths, 'extra.ts'] }), []);
   });
 
+  it("flags an extra a use's test.dependencies names that its tests never import through, and passes one they do", () => {
+    const extra = app().replace(
+      'ui: { dir: ui, archetype: ui }',
+      'ui: { dir: ui, archetype: ui, test: { dependencies: [domain] } }',
+    );
+    assert.deepEqual(
+      check(extra, used).map((finding) => [finding.key, finding.message]),
+      [
+        [
+          `${rule}:grant:root.ui.test.dependencies->domain`,
+          'root.ui.test.dependencies names domain, but nothing in ui imports through it. Remove it.',
+        ],
+      ],
+    );
+    assert.deepEqual(check(extra, [...used, facts('ui/view.test.ts', ['domain/order.ts'])]), []);
+  });
+
+  it("leaves a use's test.dependencies entry that fills the archetype's test.requires to the archetype's own modules", () => {
+    const required = app({
+      archetype: ui.replace('    test:\n      exposes', '    test:\n      requires: [domain]\n      exposes'),
+    })
+      .replace('ui: { dir: ui, archetype: ui }', 'ui: { dir: ui, archetype: ui, test: { dependencies: [domain] } }')
+      .replace("tests: { files: '*.test.ts' }", "tests: { files: '*.test.ts', dependencies: [domain] }");
+    assert.deepEqual(keys(check(required, used)), [`${rule}:grant:ui.tests.dependencies->domain`]);
+  });
+
   it('flags a surface nothing outside the module imports, its own files and tests aside', () => {
     const findings = check(app(), [
       ...without('ports/store.ts'),
