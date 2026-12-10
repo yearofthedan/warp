@@ -14,57 +14,20 @@ for the config language.
   and [docs/custom-rules.md](docs/custom-rules.md) covers plugins.
 - [docs/concepts.md](docs/concepts.md): what each of warp's terms means, on one example.
 - [docs/adr/](docs/adr/README.md): why each architectural decision was made. Read the record before changing what it decided.
-- [CONTRIBUTING.md](CONTRIBUTING.md): running a clone, and why each compiler, tool, CI and dependency setting is there.
+- [CONTRIBUTING.md](CONTRIBUTING.md): running a clone, the checks and test tiers, and why each compiler, tool, CI and
+  dependency setting is there.
+- [warp.yaml](warp.yaml): warp's own structure. A built-in rule is an instance of its `rule` or `configRule`
+  archetype, and its page gets a row in [docs/rules.md](docs/rules.md).
 
 ## Running tasks
 
-Every task runs through `./do`, never the tools underneath: `./do` alone lists them. A new task is a file in
-`scripts/`, never a `package.json` script. A dependency is added with `./do add`, never `pnpm add`: it audits what the
-resolution brought in first, and whatever warp depends on ships to its users. `typescript` and `yaml` are the only
-runtime dependencies; adding another needs an ADR.
+Every task runs through `./do`, never the tools underneath. A new task is a file in `scripts/`, never a `package.json`
+script. A dependency is added with `./do add`, never `pnpm add`: it audits what the resolution brought in first. A new
+runtime dependency needs an ADR, since it ships to warp's users ([ADR 0001](docs/adr/0001-toolchain.md)).
 
-`./do check` is the one local check, and CI runs it. It ends with warp checking itself from source against
-[warp.yaml](warp.yaml).
+## Comments
 
-## Tests
-
-Tests sit beside the code they test, in three tiers named by suffix:
-
-- `src/**/x.test.ts`: unit. In memory, on facts built by hand: no disk, no TypeScript program. `./do mutate` mutates
-  the modules these cover.
-- `src/**/x.integration.test.ts`: integration. Analysis and config loading against the small repos in `fixtures/`.
-- `e2e/*.test.ts`: end to end. Spawns `node src/cli.ts` against copies of `fixtures/`.
-- `src/**/scenarios/*.approved.md` and the pages in `docs/examples/`: scenarios, played in the e2e tier. Each gives a project's files and a warp command,
-  and holds everything warp printed. `./do approve <file>` records it; see [CONTRIBUTING.md](CONTRIBUTING.md#scenarios).
-
-`./do test --project unit` (or `integration`, `e2e`) runs one tier. `./do acceptance` checks working title at a pinned
-commit against approved findings; CI runs it after `./do check`.
-
-## Adding a rule
-
-A built-in rule is a folder in [src/builtins/code/](src/builtins/code), or in [src/builtins/config/](src/builtins/config)
-when it reads the config as written: the rule in `rule.ts`, its unit tests, its scenarios and its page as the folder's
-`README.md`. [src/builtins/index.ts](src/builtins/index.ts) lists it. A new rule's page has the
-same sections as the others, and gets a row in the rules table in [docs/rules.md](docs/rules.md).
-
-## Comments and docs
-
-Code explains itself through names, types and tests. A comment is for something temporary: it says why it is there
-and what ends it, in two lines.
-
-```ts fragment
-// why: type-aware linting runs on the TypeScript Vite+ bundles, older than the 7.1 warp builds with.
-// until: vite-plus bundles typescript@7.1
-```
-
-`until:` names something checkable: an issue or pull request, a URL, a `package@version` or a date. Free text passes
-and is listed for review. A reason that lasts belongs in a name, a test or a doc. Directives such as
-`@ts-expect-error` and `oxlint-disable` carry the same two lines, and in a test `// @ts-expect-error <what>` is an
-assertion that stands alone. `./do comments` checks every file warp keeps.
-
-`./do check` runs the docs check, and [src/docExamples.integration.test.ts](src/docExamples.integration.test.ts)
-type-checks each `ts` block against warp's API, so a block of a user's code is `ts fragment`. Keep pages short and
-current, changed in the same change as the code they describe.
+A comment carries one `why:` and one `until:` line naming something checkable; `./do comments` checks every file.
 
 ## How work lands
 
