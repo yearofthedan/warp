@@ -278,4 +278,37 @@ describe('a fence', () => {
       "root.app.test.dependencies: adds to the fence that dependencies draws around a module's modules; root.app has no fence",
     ]);
   });
+
+  it('fences a test module that holds modules, on the same terms as a production module', () => {
+    const helpers = (fence: string, inner: string) => `
+root:
+  modules:
+    domain: { dir: src/domain, exposes: all, modules: { rules: { dir: rules, exposes: all } } }
+    log: { dir: src/log, exposes: all }
+  test:
+    provides: { testing: [npm:vitest] }
+    modules:
+      helpers:
+        dir: src/helpers
+        dependencies: ${fence}
+        modules:
+          seeds: { dir: seeds, dependencies: ${inner} }
+`;
+    assert.doesNotThrow(() => compileConfig(parse(helpers('[domain, testing]', '[domain, testing]'))));
+    assert.deepEqual(failures(helpers('[domain, testing]', '[log, npm:pg]')), [
+      "root.helpers.seeds.dependencies: 'log': no module or input called log here; in scope: domain, testing. A module outside root.helpers comes in through root.helpers.dependencies",
+      "root.helpers.seeds.dependencies: 'npm:pg': outside the fence of root.helpers; add it to root.helpers.dependencies",
+    ]);
+    assert.deepEqual(
+      failures(
+        helpers('[domain]', '[domain]').replace(
+          'dependencies: [domain]\n',
+          'dependencies: [domain]\n        test: { dependencies: [testing] }\n',
+        ),
+      ),
+      [
+        'root.helpers: unknown key test; a module takes description, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
+      ],
+    );
+  });
 });
