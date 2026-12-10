@@ -17,7 +17,7 @@ root:
       dependencies: [domain, ports, 'npm:*']
       exposes: all
       test: { modules: { tests: { files: '**/*.test.ts', dependencies: [testing] } } }
-    ui: { dir: src/ui, archetype: ui, dependencies: [application, ports] }
+    ui: { dir: src/ui, archetype: ui, dependencies: [application, ports], test: { dependencies: [testing] } }
     styles: { files: 'src/*.css', exposes: all }
     shell: { files: src/shell.ts, dependencies: [application, ui.strings], exposes: all }
     app:
@@ -56,6 +56,7 @@ archetypes:
         dir: '*'
         archetype: component
         dependencies: [application, ports, strings, icons, transition]
+        test: { dependencies: [testing] }
       strings: { description: "The app's words", dir: strings, exposes: all }
       icons: { dir: icons, exposes: all }
       transition: { files: transition.ts, exposes: all }
@@ -74,6 +75,7 @@ archetypes:
         dir: '*'
         archetype: component
         dependencies: [application, ports, strings, icons, transition]
+        test: { dependencies: [testing] }
       logic: { files: '*.ts', dependencies: [strings, application], exposes: all }
       dom:
         files: '{name}.dom.ts'
