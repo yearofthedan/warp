@@ -21,7 +21,8 @@ src/
 
 `features` holds three kinds of module:
 
-- `feature` is every folder, `dir: '*'`, each one an instance of the `feature` archetype. Its `entry`, `feature.ts`,
+- `feature` is every folder, `dir: '*'`, each one an instance of the `feature` archetype, written under `features`.
+  Its `entry`, `feature.ts`,
   is its one way in, so the rest of the folder is the feature's own business. A feature reaches `helpers` and `api`,
   and no other feature.
 - `helpers` is the loose files beside the folders. They are independent helpers meant for every feature, so they
@@ -40,22 +41,21 @@ root:
       dir: src/features
       exposes: [list]
       ruleset: { rules: { export-spread: { ignore: [api] } } }
+      archetypes:
+        feature:
+          entry: feature.ts
+          test:
+            requires: [testing]
+            modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } }
       modules:
         list: { files: index.ts, dependencies: [feature], exposes: all, ruleset: [warp:wiring] }
         helpers: { files: '*.ts', exposes: all, ruleset: [warp:toolkit] }
-        feature: { dir: '*', archetype: feature, dependencies: [helpers, api] }
+        feature: { dir: '*', archetype: feature, dependencies: [helpers, api], test: { dependencies: [testing] } }
     main: { files: src/main.ts, dependencies: [features] }
   test:
     provides: { testing: [npm:vitest] }
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
-
-archetypes:
-  feature:
-    entry: feature.ts
-    test:
-      requires: [testing]
-      modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } }
 ```
 
 ```ts src/api.ts

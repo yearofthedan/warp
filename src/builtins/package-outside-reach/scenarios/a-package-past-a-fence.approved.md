@@ -1,0 +1,37 @@
+Rule: a package import from inside a fence names each fence that keeps the package out, as well as the module's own dependencies.
+
+```yaml warp.yaml
+root:
+  ruleset:
+    extends: [warp:boundaries]
+  modules:
+    adapters:
+      dir: src/adapters
+      dependencies: [npm:pg]
+      modules:
+        db: { dir: db, dependencies: [npm:pg] }
+        queue: { dir: queue }
+```
+
+```ts src/adapters/db/db.ts
+import { Pool } from 'pg';
+export const pool = new Pool();
+```
+
+```ts src/adapters/queue/queue.ts
+import { Queue } from 'bullmq';
+export const queue = new Queue('jobs');
+```
+
+```sh
+warp check
+```
+
+```text stdout
+src/adapters/queue/queue.ts:1 [package-outside-reach] src/adapters/queue/queue.ts (root.adapters.queue src/adapters/queue) imports bullmq, a package outside queue's reach. Add npm:bullmq to root.adapters.dependencies (warp.yaml:7) and root.adapters.queue.dependencies (warp.yaml:10), or move the code.
+
+By rule and module:
+  package-outside-reach  src/adapters/queue  1
+
+1 finding
+```

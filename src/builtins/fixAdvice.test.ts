@@ -135,6 +135,35 @@ describe('fixes for an import outside reach', () => {
     );
   });
 
+  it('adds what a module inside a fence needs to the fence and to the module, its tests to test.dependencies', () => {
+    const fenced = `
+root:
+  modules:
+    domain: { dir: src/domain, exposes: all }
+    log: { dir: src/log, exposes: all }
+    help:
+      dir: src/help
+      dependencies: [log]
+      modules:
+        a: { files: a.ts, dependencies: [log] }
+        b: { files: b.ts, exposes: all }
+      test: { modules: { tests: { files: '*.test.ts', of: [b] } } }
+`;
+    const files = ['src/domain/order.ts', 'src/log/log.ts', 'src/help/a.ts', 'src/help/b.ts', 'src/help/b.test.ts'];
+    assert.equal(
+      advice('src/help/a.ts', 'src/domain/order.ts', files, fenced),
+      'add domain to root.help.dependencies and add domain to root.help.a.dependencies',
+    );
+    assert.equal(
+      advice('src/help/b.test.ts', 'src/domain/order.ts', files, fenced),
+      'add domain to root.help.test.dependencies and add domain to root.help.tests.dependencies',
+    );
+    assert.equal(
+      advice('src/help/b.test.ts', 'src/log/log.ts', files, fenced),
+      'add log to root.help.tests.dependencies',
+    );
+  });
+
   it('opens the module a test sits in with of: [self], ahead of any other fix', () => {
     const plain = paths.filter((path) => path !== 'e2e/flow.test.ts');
     assert.equal(

@@ -76,6 +76,8 @@ const moduleKey =
   (key: string): Place => {
     if (key === 'modules') return { path: `${path}.modules`, inside: (child) => moduleAt(`${path}.${child}`) };
     if (key === 'test') return { path: `${path}.test`, inside: testKey(path) };
+    if (key === 'archetypes')
+      return { path: `${path}.archetypes`, inside: (name) => moduleAt(`${path}.archetypes.${name}`) };
     return plain(path)(key);
   };
 

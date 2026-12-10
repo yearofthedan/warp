@@ -31,7 +31,15 @@ export interface Site {
 export type Fix =
   | { kind: 'using'; site: string; ref: RefData; group?: { name: string; replaces: string[] } }
   | { kind: 'of'; name: string; site: string }
-  | { kind: 'require'; archetype: string; name: string; sites: string[]; module: string; tests?: true }
+  | {
+      kind: 'require';
+      archetype: string;
+      name: string;
+      sites: string[];
+      module: string;
+      tests?: true;
+      fence?: true;
+    }
   | { kind: 'expose'; archetype: string; ref: RefData }
   | { kind: 'test-expose'; archetype: string; ref: RefData }
   | { kind: 'expose-file'; archetype: string; pattern: string };
@@ -43,8 +51,12 @@ interface Change {
 
 const lineage = (module: ModuleView): ModuleView[] => [module, ...ancestors(module)];
 
-export const namedArchetype = (config: ConfigData, name: string): string =>
-  config.archetypes[name]!.inline ? namedArchetype(config, name.slice(0, name.lastIndexOf('.'))) : name;
+const continues = (archetype: ArchetypeData): boolean => archetype.inline === true && archetype.fence !== true;
+
+export const namedArchetype = (config: ConfigData, name: string): string => {
+  const archetype = config.archetypes[name]!;
+  return continues(archetype) ? namedArchetype(config, archetype.parent!) : name;
+};
 
 const withArchetype = (config: ConfigData, name: string, change: (archetype: ArchetypeData) => ArchetypeData) => ({
   ...config,
@@ -95,7 +107,7 @@ const moduleRefs = (config: ConfigData, module: ModuleView, tests: boolean, up =
 
 const levels = (config: ConfigData, holder: ModuleView): ModuleView[] => {
   const found = [holder];
-  for (let at = holder; archetypeOf(config, at)!.inline && at.parent; at = at.parent) found.push(at.parent);
+  for (let at = holder; continues(archetypeOf(config, at)!) && at.parent; at = at.parent) found.push(at.parent);
   return found;
 };
 
@@ -194,10 +206,11 @@ const bindingAt = (
   name: string,
 ): RefData | undefined => {
   for (let key = holder, up = 0; ; up += 1) {
-    if (config.archetypes[key]!.modules.some((module) => module.name === name))
+    const at = config.archetypes[key]!;
+    if (at.modules.some((module) => module.name === name))
       return { kind: 'module', module: name, ...(up > 0 ? { up } : {}) };
-    if (!config.archetypes[key]!.inline) break;
-    key = key.slice(0, key.lastIndexOf('.'));
+    if (!continues(at)) break;
+    key = at.parent!;
   }
   return chain.has(namedArchetype(config, holder)) ? { kind: 'required', name } : undefined;
 };
@@ -247,7 +260,15 @@ const requirement = (
     if (bindings.includes(undefined)) return undefined;
     required = requireAt(required, archetype, name, site.tests === true, bindings as RefData[]);
     const sites = uses.map((use) => `${use.holder}.${use.name}`);
-    const fix: Fix = { kind: 'require', archetype, name, sites, module: name, ...(site.tests ? { tests: true } : {}) };
+    const fix: Fix = {
+      kind: 'require',
+      archetype,
+      name,
+      sites,
+      module: name,
+      ...(site.tests ? { tests: true } : {}),
+      ...(config.archetypes[archetype]!.fence ? { fence: true } : {}),
+    };
     fixes.push({ fix, config: required });
   }
   const ref: RefData = { kind: 'required', name };

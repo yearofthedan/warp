@@ -142,14 +142,15 @@ describe(rule, () => {
     );
   });
 
-  it('names the modules inside that import through a dependency their parent names but never uses', () => {
+  it('reports a fence entry that nothing inside imports through, and counts one a module inside imports through', () => {
     const structure = `
 root:
   modules:
     domain: { dir: domain, exposes: all }
     adapters:
       dir: adapters
-      dependencies: [domain, 'node:*']
+      dependencies: [domain, 'node:*', npm:yaml]
+      test: { dependencies: [npm:vitest] }
       modules:
         git: { dir: git, dependencies: ['node:*'] }
         db: { dir: db, dependencies: [domain, 'node:*'] }
@@ -162,16 +163,38 @@ root:
     assert.deepEqual(
       check(structure, analyzed, { files }).map((finding) => finding.message),
       [
-        'root.adapters.dependencies names domain, but only its modules db import through it. ' +
-          "A module's dependencies are its own: name it in root.adapters.db.dependencies, and remove it here.",
-        "root.adapters.dependencies names node:*, but only its modules db, git import through it. A module's " +
-          'dependencies are its own: name it in root.adapters.db.dependencies and root.adapters.git.dependencies, ' +
-          'and remove it here.',
+        'root.adapters.dependencies names npm:yaml, but nothing in adapters imports through it. Remove it.',
+        'root.adapters.test.dependencies names npm:vitest, but nothing in adapters imports through it. Remove it.',
       ],
     );
   });
 
-  it('names the modules inside that import through an input their parent names, bound to a package', () => {
+  it("counts a fence's test entries only by the test code inside, and its production entries by any code inside", () => {
+    const structure = `
+root:
+  modules:
+    domain: { dir: domain, exposes: all }
+    adapters:
+      dir: adapters
+      dependencies: [npm:yaml]
+      test: { dependencies: [domain, npm:vitest] }
+      modules:
+        git:
+          dir: git
+          test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain, npm:yaml] } } }
+`;
+    const files = ['domain/order.ts', 'adapters/index.ts', 'adapters/git/git.ts', 'adapters/git/git.test.ts'];
+    const analyzed = [
+      facts('adapters/git/git.ts', [], ['vitest']),
+      facts('adapters/git/git.test.ts', ['domain/order.ts'], ['yaml']),
+    ];
+    assert.deepEqual(
+      check(structure, analyzed, { files }).map((finding) => finding.message),
+      ['root.adapters.test.dependencies names npm:vitest, but nothing in adapters imports through it. Remove it.'],
+    );
+  });
+
+  it('counts a fence entry used once a module inside imports through it, an input bound to a package included', () => {
     const structure = `
 root:
   modules:
@@ -187,13 +210,7 @@ archetypes:
           part: { dir: part, dependencies: [lib] }
 `;
     const files = ['ui/index.ts', 'ui/a/a.ts', 'ui/a/part/p.ts'];
-    assert.deepEqual(
-      check(structure, [facts('ui/a/part/p.ts', [], ['node:path'])], { files }).map((finding) => finding.message),
-      [
-        'feature.area.dependencies names lib, but only its modules part import through it. ' +
-          "A module's dependencies are its own: name it in feature.area.part.dependencies, and remove it here.",
-      ],
-    );
+    assert.deepEqual(check(structure, [facts('ui/a/part/p.ts', [], ['node:path'])], { files }), []);
   });
 
   it('counts a package using once any file it covers imports the package', () => {
@@ -240,12 +257,12 @@ archetypes:
     assert.deepEqual(keys(check(grouped, used)), [`${rule}:grant:root.test.provides.testing->npm:chai`]);
   });
 
-  it('counts a require bound to a group by name as used once an instance imports through the group', () => {
+  it('counts a require filled by a group named like it as used once an instance imports through the group', () => {
     const shaped = app({ archetype: `${ui}\n  shape:\n    requires: [base]\n    exposes: all` })
       .replace('  modules:\n    domain:', '  provides: { base: [domain] }\n  modules:\n    domain:')
       .replace(
         'ports: { dir: ports, exposes: all, dependencies: [domain] }',
-        'ports: { dir: ports, archetype: shape }',
+        'ports: { dir: ports, archetype: shape, dependencies: [base] }',
       );
     assert.deepEqual(check(shaped, used), []);
   });

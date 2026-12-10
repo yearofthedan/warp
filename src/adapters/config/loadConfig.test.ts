@@ -16,6 +16,8 @@ const text = `root:
 archetypes:
   card:
     requires: [log]
+    archetypes:
+      part: { exposes: all }
 rulesets:
   strict:
     rules: { file-cycle: off }
@@ -38,9 +40,12 @@ describe('parseConfig', () => {
         'root.tests',
         'card',
         'card.requires',
+        'card.archetypes',
+        'card.archetypes.part',
+        'card.archetypes.part.exposes',
         'rulesets.strict.rules',
       ].map((path) => lines.get(path)),
-      [2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 12, 13, 16],
+      [2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 12, 13, 14, 15, 15, 18],
     );
   });
 

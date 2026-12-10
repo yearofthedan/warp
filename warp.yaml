@@ -7,6 +7,7 @@ root:
     package:
       dir: src
       archetype: package
+      test: { dependencies: [testing] }
     tooling:
       description: The scripts behind ./do and the tool configs
       files: ['*.ts', 'scripts/*.ts']
@@ -110,8 +111,8 @@ archetypes:
               findings: { files: diff.ts, dependencies: [rule], exposes: all }
             test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [facts, testing] } } }
       builtins:
+        description: "warp's own rules: one folder per rule, the list of them, and the helpers rules share"
         dir: builtins
-        archetype: builtins
         dependencies:
           {
             errors: domain.errors,
@@ -121,7 +122,60 @@ archetypes:
             fixes: domain.fixes,
             facts: domain.facts,
           }
-        test: { dependencies: [app] }
+        exposes: [list]
+        ruleset: { rules: { export-spread: { ignore: [rules] } } }
+        provides:
+          ruleBase: [helpers, rules, model, facts]
+          configAccess: [config, fixes]
+        archetypes:
+          rule:
+            description: 'One built-in rule: its rule, its tests, its scenarios and its page'
+            marker: README.md
+            entry: rule.ts
+            requires: [helpers, rules, model, facts]
+            test:
+              requires: [app, testing]
+              modules:
+                tests: { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml, testing] }
+          configRule:
+            description: 'A built-in rule that reads the config as written, and the files it splits out of rule.ts'
+            marker: README.md
+            entry: rule.ts
+            requires: [helpers, rules, config, model]
+            modules:
+              parts:
+                description: What a rule splits out of rule.ts
+                files: '**'
+                dependencies: [helpers, rules, config, model]
+                exposes: all
+            test:
+              requires: [app, testing]
+              modules:
+                tests: { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml, testing] }
+        modules:
+          list:
+            description: The built-in rules with their docs links
+            files: index.ts
+            ruleset: [warp:wiring]
+            dependencies: [rule, configRule, rules]
+            exposes: all
+          helpers:
+            description: What more than one rule needs, such as advice text, loops and package names
+            files: '*.ts'
+            dependencies: [errors, config, model, rules, fixes, facts]
+            exposes: all
+            ruleset: [warp:toolkit]
+          rule: { dir: '*', archetype: rule, dependencies: [ruleBase], test: { dependencies: [app, testing] } }
+          configRule:
+            description: The rules that read the config as written
+            dir: [dead-config, import-outside-reach, package-glob, package-outside-reach]
+            archetype: configRule
+            dependencies: [ruleBase, configAccess]
+            test: { dependencies: [app, testing] }
+        test:
+          dependencies: [app, npm:yaml, testing]
+          modules:
+            tests: { files: '*.test.ts', of: [self], dependencies: [app, model, fixes, npm:yaml, testing] }
       app:
         description: Loading a config, running the rules on a model, and diffing two commits, behind ports
         dir: app
@@ -197,62 +251,3 @@ archetypes:
       requires: [testing]
       modules:
         tests: { files: '*.test.ts', of: [self], dependencies: [adapters, app, builtins, domain, testing] }
-
-  builtins:
-    description: "warp's own rules: one folder per rule, the list of them, and the helpers rules share"
-    requires: [errors, config, model, rules, fixes, facts]
-    exposes: [list]
-    ruleset: { rules: { export-spread: { ignore: [rules] } } }
-    modules:
-      list:
-        description: The built-in rules with their docs links
-        files: index.ts
-        ruleset: [warp:wiring]
-        dependencies: [rule, configRule, rules]
-        exposes: all
-      helpers:
-        description: What more than one rule needs, such as advice text, loops and package names
-        files: '*.ts'
-        dependencies: [errors, config, model, rules, fixes, facts]
-        exposes: all
-        ruleset: [warp:toolkit]
-      rule:
-        dir: '*'
-        archetype: rule
-        dependencies: [helpers, rules, model, facts]
-        test: { dependencies: [app] }
-      configRule:
-        description: The rules that read the config as written
-        dir: [dead-config, import-outside-reach, package-glob, package-outside-reach]
-        archetype: configRule
-        dependencies: [helpers, rules, config, model, fixes, facts]
-        test: { dependencies: [app] }
-    test:
-      requires: [app, testing]
-      modules:
-        tests: { files: '*.test.ts', of: [self], dependencies: [app, model, fixes, npm:yaml, testing] }
-
-  rule:
-    description: 'One built-in rule: its rule, its tests, its scenarios and its page'
-    marker: README.md
-    entry: rule.ts
-    test:
-      requires: [app, testing]
-      modules:
-        tests: { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml, testing] }
-
-  configRule:
-    description: 'A built-in rule that reads the config as written, and the files it splits out of rule.ts'
-    marker: README.md
-    entry: rule.ts
-    requires: [helpers, rules, config, model]
-    modules:
-      parts:
-        description: What a rule splits out of rule.ts
-        files: '**'
-        dependencies: [helpers, rules, config, model]
-        exposes: all
-    test:
-      requires: [app, testing]
-      modules:
-        tests: { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml, testing] }

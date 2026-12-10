@@ -67,7 +67,7 @@ root:
       dir: store
       dependencies: ['node:*', npm:yaml]
       test: { modules: { tests: { files: '*.test.ts', dependencies: [npm:vitest] } } }
-    aws: { dir: aws, dependencies: ['npm:@aws-sdk/*'], modules: { store: { dir: store, dependencies: ['node:*'] } } }
+    aws: { dir: aws, dependencies: ['npm:@aws-sdk/*', 'node:*'], modules: { store: { dir: store, dependencies: ['node:*'] } } }
     ui: { dir: ui, dependencies: ['npm:*'] }
     plugins: { dir: plugins, archetype: plugins, dependencies: { platform: 'node:*' } }
     unused: { files: none.ts, dependencies: ['node:*'] }${extra}

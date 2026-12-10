@@ -49,11 +49,12 @@ Every boundary the config declares is a module, a key under some `modules:`. A m
 | `description` | what it is for, as a note for whoever reads the config. `warp model` prints it under the module, and an archetype's once, after the modules |
 | `dir` or `files` | the folder it owns, or the files: a pattern or a list of them |
 | `archetype` | the [archetype](#archetypes) that defines what is inside it |
-| `dependencies` | what its files may import, see [Names](#names) |
+| `dependencies` | what its files may import, see [Names](#names); on a module with `modules`, also a [fence](#fences) |
 | `exposes` | what other modules may import from it: `all`, a list of its own modules, or `{ files: [...] }` |
 | `entry` | its one way in, in place of `exposes`: a file pattern |
 | `modules` | the modules inside it, on a `dir` module only: a folder holds modules, a list of files doesn't |
 | `provides` | named lists of modules and packages that its modules take together, see [Groups](#groups) |
+| `archetypes` | archetypes for it and everything inside it, see [Archetypes](#archetypes) |
 | `test` | its test code, see [Tests](#tests) |
 | `ruleset` | the rules for it and everything inside it, see [Rulesets](#rulesets) |
 
@@ -82,7 +83,8 @@ root:
   module that has modules, which none of them matches, is loose. A folder module's entry is never loose.
   [`unclaimed-file`](../src/builtins/unclaimed-file/README.md) reports loose files, and `warp model` lists them.
 - Each module names its own `dependencies`: nothing passes down from the module that holds it. `db` above names
-  `domain` itself.
+  `domain` itself. `adapters` holds modules, so its `dependencies` are also a [fence](#fences): `db` may name `domain`
+  because the fence lets it out.
 - [`warp model`](cli.md) shows how warp reads the config. A folder module's id is its folder (`(root)` for the root),
   and a files module's is its folder and name, `(root):main`.
 - warp reads every file of the programs its `tsconfig` files make, except declaration files. For a solution-style
@@ -94,10 +96,13 @@ root:
 dependencies: [domain, ports.store, top.adapters, npm:zod, 'npm:@aws-sdk/*', 'node:*', 'virtual:pwa-register']
 ```
 
-- A bare name is a sibling in the same `modules:`, then a module above it inside the same archetype or root, then
-  one of the archetype's inputs. A module named like an input shadows it, and fails to load.
+- A bare name is a sibling in the same `modules:`, then a module above it inside the same archetype, fence or root,
+  then one of the archetype's `requires` or the fence's entries. A module named like one of those shadows it, and
+  fails to load.
 - A dotted name is a module and one of its surfaces (`ports.store`), or with `top.` a module at the top of the
-  archetype or root it is written in.
+  archetype, fence or root it is written in.
+- A name is used exactly as it is written: nothing shortens `domain.rules` to `rules`. A map gives a local name,
+  `{ rules: domain.rules }`, where a use fills a slot or a fence lets a name in.
 - `npm:x` is a package and its subpaths, `node:x` a Node built-in, `virtual:x` a bundler's virtual module. `*` in a
   package matches any run of characters: `'npm:*'`, `'node:*'`, `'npm:@aws-sdk/*'`. Quote an entry that starts with
   `*` or holds `: `.
@@ -115,8 +120,51 @@ root:
         jobs: { dir: jobs, dependencies: [top.core] }
 ```
 
-`api` reaches `src/feat/core`, the nearest `core`, and `jobs` reaches `src/core`. Inside an archetype, `top.` is the
-top of the archetype, never the root: a module outside the archetype comes in through its `requires`.
+`api` reaches `src/feat/core`, the nearest `core`, and `jobs` reaches `src/core`. Inside an archetype or a fence, `top.`
+is its top, never the root: a module outside an archetype comes in through its `requires`, and one outside a fence
+through the fence's `dependencies`.
+
+## Fences
+
+A module that holds modules and names `dependencies` draws a fence: nothing inside it reaches outside except through
+those entries. The module's own files reach every entry, and each module inside names the ones it uses. The config
+then says in one place what a part of the tree takes from the rest.
+
+```yaml
+root:
+  modules:
+    domain:
+      dir: src/domain
+      exposes: [rules, model]
+      modules:
+        rules: { dir: rules, exposes: all }
+        model: { dir: model, exposes: all }
+    log: { dir: src/log, exposes: all }
+    adapters:
+      dir: src/adapters
+      dependencies: [domain.rules, log, npm:pg]
+      test: { dependencies: [npm:vitest] }
+      modules:
+        db: { dir: db, dependencies: [domain.rules, npm:pg] }
+        jobs: { dir: jobs, dependencies: [log] }
+```
+
+```text
+src/adapters/db/db.ts      src/adapters/db    reaches domain.rules and pg
+src/adapters/jobs/jobs.ts  src/adapters/jobs  reaches log; naming domain.model here fails to load
+```
+
+- A list entry is named inside as written: `db` names `domain.rules`. A map entry is named by its key: with
+  `dependencies: { rules: domain.rules, log: log }`, the modules inside write `rules`.
+- A name from outside that the fence does not hold fails to load, a package included. A package glob in the fence,
+  such as `'node:*'`, lets each package it matches out.
+- `dependencies: []` is a fence that lets nothing out. With no `dependencies`, there is no fence, and each module
+  inside names what it reaches from outside.
+- The fence holds the test code inside too. `test.dependencies` on the fenced module adds what only that test code may
+  reach, such as a test group.
+- A fence inside a fence takes its entries from inside the one around it.
+- A ruleset on the fenced module names entries the way its modules do, so `ignore: [rules]` names `domain.rules`.
+- [`dead-config`](../src/builtins/dead-config/README.md) reports an entry that nothing inside imports through.
 
 ## Groups
 
@@ -136,7 +184,7 @@ root:
       modules:
         main: { files: engine.ts, dependencies: [base, rename] }
         helpers: { dir: helpers, exposes: all }
-        rename: { dir: rename, archetype: capability, dependencies: [helpers] }
+        rename: { dir: rename, archetype: capability, dependencies: [base, helpers] }
 
 archetypes:
   capability:
@@ -151,7 +199,8 @@ src/engine/helpers/text.ts   src/engine/helpers  reaches neither: it names no gr
 ```
 
 - A group's entries are names as in `dependencies`, read where the group is written. A group holds modules and
-  packages, never another group, and is never empty.
+  packages, never another group, and is never empty. A map names its entries, `{ core: domain }`, for the slots of
+  an archetype they fill, see [Archetypes](#archetypes).
 - A group has no surfaces: `base.domain` fails to load. Name the module directly instead.
 - A group may not share a name with a module beside it, and `of`, `exposes` and rulesets name modules, never groups.
 - [`dead-config`](../src/builtins/dead-config/README.md) reports an entry that no module taking the group imports
@@ -159,25 +208,29 @@ src/engine/helpers/text.ts   src/engine/helpers  reaches neither: it names no gr
 
 ## Archetypes
 
-An archetype is a module defined on its own, behind a declared interface: what it requires and what it exposes. Use
-one when its inside deserves to be read on its own, or when the same kind of module repeats. Name it for what it is,
-not for its folder layout.
+An archetype is a kind of module, such as a component, an adapter or a rule, behind a declared interface: the slots it
+`requires` and what it exposes. Each module that uses it is an instance of that kind. Name it for the kind, not for
+its folder layout. A part of the tree that is no kind is written in place, with a [fence](#fences) where it needs one.
 
 ```yaml
 root:
   modules:
     strings: { dir: src/strings, exposes: all }
-    components: { dir: 'src/ui/*', archetype: component, dependencies: [strings] }
-
-archetypes:
-  component:
-    marker: '{name}.dom.ts'
-    requires: [strings]
-    exposes: [render]
-    modules:
-      subcomponent: { dir: '*', archetype: component, dependencies: [strings] }
-      logic: { files: '*.ts', dependencies: [strings], exposes: all }
-      render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render], exposes: all }
+    ui:
+      dir: src/ui
+      dependencies: [strings]
+      exposes: [components]
+      archetypes:
+        component:
+          marker: '{name}.dom.ts'
+          requires: [strings]
+          exposes: [render]
+          modules:
+            subcomponent: { dir: '*', archetype: component, dependencies: [strings] }
+            logic: { files: '*.ts', dependencies: [strings], exposes: all }
+            render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render], exposes: all }
+      modules:
+        components: { dir: '*', archetype: component, dependencies: [strings] }
 ```
 
 ```text
@@ -191,25 +244,31 @@ An archetype takes a module's keys except `dir`, `files`, `archetype` and `depen
 | Key | Takes |
 | --- | --- |
 | `marker` | a file that marks a folder as one of its instances, such as `'{name}.dom.ts'` |
-| `requires` | the names it needs from where it is used: a name or a list of them |
+| `requires` | its slots: the names it needs from where it is used, a name or a list of them |
 
-- The module that uses an archetype gives `dir` and `archetype`, and its `dependencies` fill the archetype's
-  `requires`, each by the entry's name. To bind a name to something called otherwise, use a map:
-  `dependencies: { strings: copy, zod: npm:zod }`. An archetype reaches outside itself only through `requires`.
-- Each module inside takes only what its own `dependencies` name. A require no module names fails to load.
+- The module that uses an archetype gives `dir` and `archetype`, and fills every slot in its own `dependencies`. An
+  entry fills the slot it is named as: `strings` fills `strings`. A map fills a slot from something called
+  otherwise, `dependencies: { strings: copy, zod: npm:zod }`. A slot left unfilled fails to load, and so does a map
+  key that names no slot.
+- A group named on a use fills the slot of its own name as a whole. Otherwise each of its entries fills the slot it
+  is named as. Two entries that fill one slot with different modules fail to load.
+- An entry that fills no slot adds to what the instance's own files reach.
+- Inside, an archetype names its own modules and its slots, and nothing of the place where it is written or used. Each
+  module inside takes only what its own `dependencies` name. A slot no module names fails to load.
 - An archetype with no modules of its own is a shape: its own files take what it `requires`. `capability` in
   [Groups](#groups) is one.
-- A require the use leaves unbound takes the module, group or input of the same name in scope where the archetype is
-  used, and fails to load when there is none. `rename` above binds `helpers` and leaves `base` to its name.
+- An archetype is written under the top-level `archetypes:`, or under `archetypes:` on a module or another archetype.
+  There it is in scope for that module and everything inside it, itself included, and its name may not repeat one in
+  scope. warp names it by its path, `root.ui.archetypes.component`.
 - `dir: '*'` with an archetype makes each matching folder its own instance. Inside the archetype, `{name}` is the
   instance's folder name, whether `dir` matches the folder or names it: `files: '{name}.dom.ts'` in `cart/` means
   `cart.dom.ts`.
-- With a `marker`, `dir` matches only folders that hold it: `dir: 'src/ui/*'` above takes `cart/`, which holds
+- With a `marker`, `dir` matches only folders that hold it: `dir: '*'` above takes `cart/`, which holds
   `cart.dom.ts`, and leaves `src/ui/icons/`, which holds no `icons.dom.ts`. The marker can be a file outside the
   program, such as `component.json`.
-- An archetype may use itself: `subcomponent` finds `cart/badge`, another component, and passes `strings` on.
-- A module with `modules:` and no `archetype` is an archetype of its own, written in place. warp names it by its
-  path, `root.adapters`.
+- An archetype may use itself: `subcomponent` finds `cart/badge`, another component, and fills `strings` from the
+  `strings` slot of `cart`.
+- A module with `modules:` and no `archetype` is written in place. warp names it by its path, `root.ui`.
 
 ## Reach
 
@@ -265,15 +324,15 @@ module has none: its tests are declared beside it.
 | `modules` | its test modules: test files and the drivers, fixtures and DSLs they share |
 | `provides` | named lists of modules and packages that test code takes together, see [Groups](#groups) |
 | `exposes` | what test code outside may import from it; production code never sees it |
-| `requires` | on an archetype, inputs only its tests need |
-| `dependencies` | on a use of an archetype, what fills its `test.requires`; an entry that fills none reaches that instance's test modules |
+| `requires` | on an archetype, slots only its tests need |
+| `dependencies` | on a use of an archetype, what fills its `test.requires`; an entry that fills none reaches that instance's test modules. On a fenced module, what only its test code may reach past the [fence](#fences) |
 | `ruleset` | the rules for its test code, see [Rulesets](#rulesets) |
 
 ```yaml
 root:
   modules:
     domain: { dir: src/domain, exposes: all }
-    pages: { dir: 'src/*', archetype: page, dependencies: [domain] }
+    pages: { dir: 'src/*', archetype: page, dependencies: [domain], test: { dependencies: [testing] } }
   test:
     provides: { testing: [fixtures.seeds, npm:vitest] }
     modules:
@@ -325,7 +384,7 @@ e2e/checkout.test.ts               e2e                         reaches the journ
   would open it. A folder of integration tests at the root opens one deep module with `of: [pages.checkout]`. No
   module may be called `self`, and no test module may share a name with a module beside it.
 - A test group is taken as a production one is: `e2e` and `journeys` name `testing`, and `page` takes it through
-  `test.requires`, bound by name at `pages`. Only test code names a test group, and test code declares none.
+  `test.requires`, filled at `pages`. Only test code names a test group, and test code declares none.
 - On a use of an archetype, a `test.dependencies` entry that fills no `test.requires` reaches the test modules of that
   instance alone: `pages: { ..., test: { dependencies: [fixtures.seeds] } }` gives every page's tests the seeds.
 - A test module with `dir` is a folder of test code, and may hold test modules of its own; it may use an archetype,

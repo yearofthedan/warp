@@ -11,6 +11,7 @@ import type {
   TestModuleData,
 } from '../config/data.ts';
 import { type Fail, isName, isRecord, list } from './shared.ts';
+import { show } from '../config/text.ts';
 import type { ParseRuleset } from './rulesets.ts';
 
 export interface PendingRef {
@@ -35,14 +36,33 @@ interface Group {
   test: boolean;
 }
 
+interface Boundary {
+  name: string;
+  fence: boolean;
+  packages: readonly string[];
+  testPackages: readonly string[];
+}
+
 interface Scope {
   archetype: string;
   names: ReadonlySet<string>;
-  groups: ReadonlyMap<string, Group>;
+  groups: Map<string, Group>;
   parent?: Scope;
   inputs: ReadonlySet<string>;
   testInputs: ReadonlySet<string>;
+  boundary: Boundary;
+  kinds: ReadonlyMap<string, string>;
   own?: string;
+}
+
+interface Fence {
+  own: Bound;
+  tests: Bound;
+}
+
+interface Bound {
+  bound: Record<string, Resolved>;
+  using: RefData[];
 }
 
 interface GroupUse {
@@ -73,6 +93,7 @@ const moduleKeys = [
   'exposes',
   'modules',
   'provides',
+  'archetypes',
   'test',
   'ruleset',
 ];
@@ -83,6 +104,7 @@ const archetypeKeys = [
   'entry',
   'exposes',
   'provides',
+  'archetypes',
   'modules',
   'test',
   'ruleset',
@@ -109,15 +131,16 @@ const testModuleKeys = [
 export const parseStructure = (root: unknown, archetypes: unknown, fail: Fail, ruleset: ParseRuleset): Structure => {
   const defs = archetypes === undefined ? {} : isRecord(archetypes) ? archetypes : {};
   if (archetypes !== undefined && !isRecord(archetypes)) fail('archetypes: expected archetypes by name');
-  const state: State = { defs, archetypes: {}, pending: [], fail, ruleset };
+  const state: State = { defs: { ...defs }, archetypes: {}, pending: [], fail, ruleset };
   if (Object.hasOwn(defs, rootName))
     fail(`archetypes.${rootName}: root is the repository; name the archetype otherwise`);
+  const kinds = new Map(Object.keys(defs).map((name) => [name, name]));
   for (const [name, def] of Object.entries(defs)) {
     if (!isName(name) || name.includes('.')) fail(`archetypes: a name has no dots, not '${name}'`);
-    archetype(state, name, record(state, `archetypes.${name}`, def), { keys: archetypeKeys });
+    archetype(state, name, record(state, `archetypes.${name}`, def), { keys: archetypeKeys, kinds });
   }
   if (!isRecord(root)) fail('root: expected the repository, root: { modules: ... }');
-  else archetype(state, rootName, root, { keys: rootKeys });
+  else archetype(state, rootName, root, { keys: rootKeys, kinds });
   return { root: rootName, archetypes: state.archetypes, pending: state.pending };
 };
 
@@ -147,35 +170,28 @@ const description = (state: State, where: string, value: unknown): { description
 
 interface Options {
   keys: readonly string[];
+  kinds: ReadonlyMap<string, string>;
   parent?: Scope;
   test?: boolean;
+  fence?: Fence;
 }
 
 const archetype = (state: State, name: string, def: Record<string, unknown>, options: Options): ArchetypeData => {
   const where = options.parent ? `${options.parent.archetype}.${name.slice(name.lastIndexOf('.') + 1)}` : name;
-  if (!options.parent) checkKeys(state, where, def, options.keys);
-  const test = testBlock(state, where, def.test);
-  const modules = def.modules === undefined ? {} : record(state, `${where}.modules`, def.modules);
-  const testModules = test.modules === undefined ? {} : record(state, `${where}.test.modules`, test.modules);
-  for (const both of Object.keys(testModules).filter((module) => Object.hasOwn(modules, module)))
-    state.fail(
-      `${where}.test.modules.${both}: ${where} has a module called ${both} already; give one of them another name`,
-    );
-  const data = options.parent ? inlineData(state, name, where, test) : namedData(state, name, def, test);
+  const test = header(state, where, def, options);
+  const { modules, testModules } = moduleDefs(state, where, def, test);
+  const data = options.parent
+    ? inlineData(state, options.parent, where, test, options.fence)
+    : namedData(state, name, def, test);
   if (options.test) data.test = true;
-  const groups = new Map<string, Group>();
-  const scope: Scope = {
-    archetype: name,
-    names: new Set([...Object.keys(modules), ...Object.keys(testModules)]),
-    groups,
-    ...(options.parent ? { parent: options.parent } : {}),
-    inputs: options.parent?.inputs ?? new Set(data.requires),
-    testInputs: options.parent?.testInputs ?? new Set(data.testRequires),
-  };
-  declareGroups(state, scope, where, groups, { production: def.provides, test: test.provides }, options.test === true);
-  if (groups.size > 0) data.groups = [...groups.values()].map(groupData);
+  const kinds = scopedKinds(state, where, def.archetypes, options.kinds);
+  const scope = scopeOf(name, data, [...Object.keys(modules), ...Object.keys(testModules)], kinds.all, options);
+  declareGroups(state, scope, where, scope.groups, def.provides, test.provides, options);
+  if (scope.groups.size > 0) data.groups = [...scope.groups.values()].map(groupData);
   Object.assign(data, rulesetsAt(state, scope, where, def.ruleset, test.ruleset));
   state.archetypes[name] = data;
+  for (const [key, raw] of kinds.own)
+    archetype(state, key, record(state, key, raw), { keys: archetypeKeys, kinds: kinds.all });
   const build = options.test ? testModule : productionModule;
   for (const [module, raw] of Object.entries(modules)) data.modules.push(...build(state, scope, module, raw));
   for (const [module, raw] of Object.entries(testModules)) data.modules.push(...testModule(state, scope, module, raw));
@@ -185,20 +201,98 @@ const archetype = (state: State, name: string, def: Record<string, unknown>, opt
   return data;
 };
 
+const header = (
+  state: State,
+  where: string,
+  def: Record<string, unknown>,
+  options: Options,
+): Record<string, unknown> => {
+  if (!options.parent) checkKeys(state, where, def, options.keys);
+  const test = testBlock(state, where, def.test);
+  if (!options.parent && test.dependencies !== undefined)
+    state.fail(`${where}.test.dependencies: fills an archetype's test.requires, where a module uses one`);
+  return test;
+};
+
+const moduleDefs = (
+  state: State,
+  where: string,
+  def: Record<string, unknown>,
+  test: Record<string, unknown>,
+): { modules: Record<string, unknown>; testModules: Record<string, unknown> } => {
+  const modules = def.modules === undefined ? {} : record(state, `${where}.modules`, def.modules);
+  const testModules = test.modules === undefined ? {} : record(state, `${where}.test.modules`, test.modules);
+  for (const both of Object.keys(testModules).filter((module) => Object.hasOwn(modules, module)))
+    state.fail(
+      `${where}.test.modules.${both}: ${where} has a module called ${both} already; give one of them another name`,
+    );
+  return { modules, testModules };
+};
+
+const scopeOf = (
+  name: string,
+  data: ArchetypeData,
+  names: readonly string[],
+  kinds: ReadonlyMap<string, string>,
+  { parent, fence }: Options,
+): Scope => {
+  const inherits = parent && !fence ? parent : undefined;
+  return {
+    archetype: name,
+    names: new Set(names),
+    groups: new Map<string, Group>(),
+    ...(inherits ? { parent: inherits } : {}),
+    inputs: inherits?.inputs ?? new Set(data.requires),
+    testInputs: inherits?.testInputs ?? new Set(data.testRequires),
+    boundary: inherits?.boundary ?? boundaryOf(name, fence),
+    kinds,
+  };
+};
+
+const boundaryOf = (name: string, fence: Fence | undefined): Boundary => {
+  const packages = (bound: Bound | undefined) =>
+    (bound?.using ?? []).flatMap((ref) => (ref.kind === 'package' ? [ref.pattern] : []));
+  return { name, fence: fence !== undefined, packages: packages(fence?.own), testPackages: packages(fence?.tests) };
+};
+
+const scopedKinds = (
+  state: State,
+  where: string,
+  value: unknown,
+  outer: ReadonlyMap<string, string>,
+): { all: ReadonlyMap<string, string>; own: [string, unknown][] } => {
+  if (value === undefined) return { all: outer, own: [] };
+  const all = new Map(outer);
+  const own: [string, unknown][] = [];
+  for (const [name, def] of Object.entries(record(state, `${where}.archetypes`, value))) {
+    const key = `${where}.archetypes.${name}`;
+    if (nameProblem(name)) state.fail(`${key}: an archetype's name has no dots, not '${name}'`);
+    else if (outer.has(name))
+      state.fail(`${key}: ${outer.get(name)} is called ${name} already, and is in scope here; give one another name`);
+    else {
+      all.set(name, key);
+      state.defs[key] = def;
+      own.push([key, def]);
+    }
+  }
+  return { all, own };
+};
+
 const declareGroups = (
   state: State,
   scope: Scope,
   where: string,
   groups: Map<string, Group>,
-  provides: { production: unknown; test: unknown },
-  testCode: boolean,
+  production: unknown,
+  test: unknown,
+  options: Options,
 ) => {
-  for (const [key, value, test] of [
-    [`${where}.provides`, provides.production, false],
-    [`${where}.test.provides`, provides.test, true],
+  for (const [key, value, tests] of [
+    [`${where}.provides`, production, false],
+    [`${where}.test.provides`, test, true],
   ] as const) {
-    if (testCode && value !== undefined) state.fail(`${key}: ${where} is test code; give its modules dependencies`);
-    else groupsOf(state, scope, key, value, test, groups);
+    if (options.test && value !== undefined) state.fail(`${key}: ${where} is test code; give its modules dependencies`);
+    else groupsOf(state, scope, key, value, tests, groups);
   }
 };
 
@@ -226,14 +320,22 @@ const groupsOf = (
     if ([entries ?? []].flat().length === 0)
       state.fail(`${at}: expected the names the group holds, such as [domain, npm:zod]`);
     const refs = groupEntries(state, scope, at, entries ?? [], test);
-    groups.set(name, { name, at, refs: refs.map((ref, index) => ({ ...ref, group: { at, index } })), test });
+    groups.set(name, {
+      name,
+      at,
+      refs: refs.map(([key, ref], index) => ({ ...ref, group: { at, index, key } })),
+      test,
+    });
   }
 };
 
-const groupEntries = (state: State, scope: Scope, where: string, value: unknown, test: boolean): RefData[] =>
-  entries(state, where, value).flatMap(([, entry]) => {
+const groupEntries = (state: State, scope: Scope, where: string, value: unknown, test: boolean): [string, RefData][] =>
+  entries(state, where, value).flatMap(([key, entry]): [string, RefData][] => {
     const resolved = resolveName(state, scope, entry, test, where);
-    if (resolved?.kind !== 'group') return resolved ? [resolved] : [];
+    if (resolved?.kind !== 'group') {
+      if (resolved) checkFenced(state, scope, resolved, test, where, entry);
+      return resolved ? [[key, resolved]] : [];
+    }
     state.fail(`${where}: '${entry}': ${entry} is a group; a group holds modules and packages, not another group`);
     return [];
   });
@@ -255,10 +357,25 @@ const namedData = (
   };
 };
 
-const inlineData = (state: State, name: string, where: string, test: Record<string, unknown>): ArchetypeData => {
+const inlineData = (
+  state: State,
+  parent: Scope,
+  where: string,
+  test: Record<string, unknown>,
+  fence: Fence | undefined,
+): ArchetypeData => {
   if (test.requires !== undefined)
-    state.fail(`${where}.test.requires: only an archetype requires; its modules see what it requires`);
-  return { name, inline: true, requires: [], modules: [] };
+    state.fail(`${where}.test.requires: only an archetype requires; a module names what it reaches in dependencies`);
+  const testRequires = Object.keys(fence?.tests.bound ?? {});
+  return {
+    name: where,
+    inline: true,
+    parent: parent.archetype,
+    ...(fence ? { fence: true as const } : {}),
+    requires: Object.keys(fence?.own.bound ?? {}),
+    ...(testRequires.length > 0 ? { testRequires } : {}),
+    modules: [],
+  };
 };
 
 const rulesetsAt = (
@@ -282,8 +399,6 @@ const testBlock = (state: State, where: string, value: unknown): Record<string, 
   }
   for (const key of Object.keys(value).filter((key) => !testKeys.includes(key)))
     state.fail(`${where}.test: unknown key ${key}; a test block takes ${testKeys.join(', ')}`);
-  if (value.dependencies !== undefined)
-    state.fail(`${where}.test.dependencies: fills an archetype's test.requires, where a module uses one`);
   return value;
 };
 
@@ -402,62 +517,39 @@ const instance = (
   test: boolean,
 ): DirModuleData => {
   const where = `${scope.archetype}.${name}`;
-  const named = String(def.archetype);
-  if (!Object.hasOwn(state.defs, named)) state.fail(`${where}.archetype: no archetype called ${named}`);
+  const written = String(def.archetype);
+  const key = scope.kinds.get(written);
+  if (key === undefined)
+    state.fail(
+      `${where}.archetype: no archetype called ${written} here; in scope: ${list([...scope.kinds.keys()].sort(), 'none')}`,
+    );
+  const named = key ?? written;
   if (def.dir === undefined) state.fail(`${where}: an archetype makes a folder module; give it a dir`);
-  for (const key of ['files', 'entry', 'exposes', 'modules'].filter((key) => def[key] !== undefined))
-    state.fail(`${where}.${key}: ${named} defines what is inside; declare ${key} there`);
-  const own = bindings(state, scope, `${where}.dependencies`, def.dependencies, test);
+  for (const field of ['files', 'entry', 'exposes', 'modules', 'archetypes'].filter((at) => def[at] !== undefined))
+    state.fail(`${where}.${field}: ${named} defines what is inside; declare ${field} there`);
+  const raw = key !== undefined && isRecord(state.defs[key]) ? state.defs[key] : {};
+  const slots = { archetype: named, requires: requiresOf(raw.requires) };
+  const own = bindings(state, scope, `${where}.dependencies`, def.dependencies, test, slots);
   const testBlock = isRecord(def.test) ? def.test : {};
-  for (const key of Object.keys(testBlock).filter((key) => key !== 'dependencies' && key !== 'ruleset'))
-    state.fail(`${where}.test.${key}: ${named} defines its test code; declare ${key} there`);
-  const tests = bindings(state, scope, `${where}.test.dependencies`, testBlock.dependencies, true);
-  const raw = isRecord(state.defs[named]) ? state.defs[named] : {};
-  bindByName(state, scope, own, requiresOf(raw.requires), test, `${where}.dependencies`);
-  bindByName(
-    state,
-    scope,
-    tests,
-    requiresOf(isRecord(raw.test) ? raw.test.requires : undefined),
-    true,
-    `${where}.test.dependencies`,
-  );
+  for (const field of Object.keys(testBlock).filter((at) => at !== 'dependencies' && at !== 'ruleset'))
+    state.fail(`${where}.test.${field}: ${named} defines its test code; declare ${field} there`);
+  const testSlots = { archetype: named, requires: requiresOf(isRecord(raw.test) ? raw.test.requires : undefined) };
+  const tests = bindings(state, scope, `${where}.test.dependencies`, testBlock.dependencies, true, testSlots);
   return {
     kind: 'dir',
     name,
     paths: def.dir === undefined ? [] : dirPaths(state, `${where}.dir`, def.dir),
     archetype: named,
     ...(test ? { test: true as const } : {}),
-    using: Object.values(own).flatMap(refsOf),
-    ...inputsOf(own, 'inputs', 'groupInputs'),
-    ...inputsOf(tests, 'testInputs', 'testGroupInputs'),
+    using: own.using,
+    ...inputsOf(own.bound, 'inputs', 'groupInputs'),
+    ...inputsOf(tests.bound, 'testInputs', 'testGroupInputs'),
     ...rulesetsAt(state, scope, where, def.ruleset, testBlock.ruleset),
     ...description(state, where, def.description),
   };
 };
 
 const requiresOf = (value: unknown): string[] => [value ?? []].flat().filter(isName);
-
-const bindByName = (
-  state: State,
-  scope: Scope,
-  bound: Record<string, Resolved>,
-  requires: readonly string[],
-  tests: boolean,
-  where: string,
-) => {
-  for (const name of requires.filter((name) => !Object.hasOwn(bound, name) && inScope(scope, name, tests))) {
-    const ref = resolveName(state, scope, name, tests, where);
-    if (ref) bound[name] = ref;
-  }
-};
-
-const inScope = (scope: Scope, name: string, tests: boolean): boolean =>
-  levelsOf(scope).some(
-    (level) => level.names.has(name) || (level.groups.has(name) && (tests || !level.groups.get(name)!.test)),
-  ) ||
-  scope.inputs.has(name) ||
-  (tests && scope.testInputs.has(name));
 
 const refsOf = (resolved: Resolved): RefData[] => (resolved.kind === 'group' ? resolved.refs : [resolved]);
 
@@ -484,17 +576,34 @@ const inlineDir = (
   test: boolean,
 ): DirModuleData => {
   const where = `${scope.archetype}.${name}`;
-  const inner = `${scope.archetype}.${name}`;
-  if (isRecord(def.test) && def.test.dependencies !== undefined)
-    state.fail(`${where}.test.dependencies: fills an archetype's test.requires; ${name} has no archetype`);
-  archetype(state, inner, def, { keys: moduleKeys, parent: scope, test });
+  const fenced = !test && def.modules !== undefined && def.dependencies !== undefined;
+  const testDependencies = isRecord(def.test) ? def.test.dependencies : undefined;
+  if (testDependencies !== undefined && !fenced)
+    state.fail(
+      `${where}.test.dependencies: adds to the fence that dependencies draws around a module's modules; ${where} has no fence`,
+    );
+  const fence: Fence | undefined = fenced
+    ? {
+        own: bindings(state, scope, `${where}.dependencies`, def.dependencies, false),
+        tests: bindings(state, scope, `${where}.test.dependencies`, testDependencies, true),
+      }
+    : undefined;
+  archetype(state, where, def, {
+    keys: moduleKeys,
+    parent: scope,
+    test,
+    kinds: scope.kinds,
+    ...(fence ? { fence } : {}),
+  });
   return {
     kind: 'dir',
     name,
     paths: dirPaths(state, `${where}.dir`, def.dir),
-    archetype: inner,
+    archetype: where,
     ...(test ? { test: true as const } : {}),
-    using: references(state, scope, `${where}.dependencies`, def.dependencies, test),
+    using: fence ? fence.own.using : references(state, scope, `${where}.dependencies`, def.dependencies, test),
+    ...(fence ? inputsOf(fence.own.bound, 'inputs', 'groupInputs') : {}),
+    ...(fence ? inputsOf(fence.tests.bound, 'testInputs', 'testGroupInputs') : {}),
     ...description(state, where, def.description),
   };
 };
@@ -520,7 +629,12 @@ const filesModule = (state: State, scope: Scope, name: string, def: Record<strin
   return [module];
 };
 
-const entries = (state: State, where: string, value: unknown): [string, string][] => {
+const entries = (
+  state: State,
+  where: string,
+  value: unknown,
+  keyOf: (entry: string) => string = (entry) => entry,
+): [string, string][] => {
   if (value === undefined) return [];
   if (Array.isArray(value)) {
     if (!value.every(isName)) state.fail(`${where}: expected names, such as [domain, ports.projectStore, npm:x]`);
@@ -535,31 +649,83 @@ const entries = (state: State, where: string, value: unknown): [string, string][
   return [];
 };
 
-const keyOf = (entry: string): string => {
-  const prefix = /^(npm|node|virtual):/.exec(entry);
-  return prefix ? entry : entry.slice(entry.lastIndexOf('.') + 1);
-};
+const surfaceKey = (entry: string): string => entry.slice(entry.lastIndexOf('.') + 1);
 
 const references = (state: State, scope: Scope, where: string, value: unknown, tests: boolean): RefData[] =>
   entries(state, where, value).flatMap(([, entry]) => {
     const ref = resolveName(state, scope, entry, tests, where);
+    if (ref) checkFenced(state, scope, ref, tests, where, entry);
     return ref ? refsOf(ref) : [];
   });
 
-const bindings = (
-  state: State,
-  scope: Scope,
-  where: string,
-  value: unknown,
-  tests: boolean,
-): Record<string, Resolved> => {
+interface Slots {
+  archetype: string;
+  requires: readonly string[];
+}
+
+const bindings = (state: State, scope: Scope, where: string, value: unknown, tests: boolean, slots?: Slots): Bound => {
   const bound: Record<string, Resolved> = {};
+  const given: [string, string, Resolved][] = [];
   for (const [key, entry] of entries(state, where, value)) {
     if (Object.hasOwn(bound, key)) state.fail(`${where}: two entries are named ${key}; rename one with a map`);
     const ref = resolveName(state, scope, entry, tests, where);
-    if (ref) bound[key] = ref;
+    if (!ref) continue;
+    checkFenced(state, scope, ref, tests, where, entry);
+    bound[key] = ref;
+    given.push([key, entry, ref]);
   }
-  return bound;
+  if (slots) fill(state, where, slots, bound, given);
+  return { bound, using: given.flatMap(([, , ref]) => refsOf(ref)) };
+};
+
+const targetOf = (resolved: Resolved): string =>
+  resolved.kind === 'group'
+    ? resolved.group.at
+    : `${show(resolved)}@${resolved.kind === 'module' ? (resolved.up ?? 0) : 0}`;
+
+const fill = (
+  state: State,
+  where: string,
+  { archetype, requires }: Slots,
+  bound: Record<string, Resolved>,
+  given: readonly [string, string, Resolved][],
+) => {
+  for (const [key, entry, ref] of given) {
+    const members = ref.kind === 'group' && !requires.includes(key) ? ref.refs : [];
+    const filling = members.filter((member) => requires.includes(member.group!.key));
+    for (const member of filling) {
+      const slot = member.group!.key;
+      const before = bound[slot];
+      if (before === undefined) bound[slot] = member;
+      else if (targetOf(before) !== targetOf(member))
+        state.fail(
+          `${where}: ${slot} is filled by ${describeFill(before)} and by ${show(member)} in ${member.group!.at}; keep one`,
+        );
+    }
+    if (key !== entry && !requires.includes(key) && filling.length === 0)
+      state.fail(
+        `${where}.${key}: ${archetype} has no slot ${key}; it requires ${list([...requires], 'nothing')}. Name ${entry} without a key to reach it`,
+      );
+  }
+};
+
+const describeFill = (resolved: Resolved): string =>
+  resolved.kind === 'group'
+    ? resolved.group.at
+    : resolved.group
+      ? `${show(resolved)} in ${resolved.group.at}`
+      : show(resolved);
+
+const matches = (pattern: string, name: string): boolean =>
+  new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*')}$`).test(name);
+
+const checkFenced = (state: State, scope: Scope, ref: Resolved, tests: boolean, where: string, entry: string) => {
+  const { boundary } = scope;
+  if (ref.kind !== 'package' || !boundary.fence) return;
+  const allowed = [...boundary.packages, ...(tests ? boundary.testPackages : [])];
+  if (allowed.some((pattern) => matches(pattern, ref.pattern))) return;
+  const key = tests ? 'test.dependencies' : 'dependencies';
+  fail(state, where, entry, `outside the fence of ${boundary.name}; add it to ${boundary.name}.${key}`);
 };
 
 const packageOf = (entry: string): PackageRefData | undefined => {
@@ -660,13 +826,17 @@ const moduleRef = (state: State, scope: Scope, name: Name): RefData | null | und
   return ref;
 };
 
+const isInput = (scope: Scope, name: string, tests: boolean): boolean =>
+  scope.inputs.has(name) || (tests && scope.testInputs.has(name));
+
 const inputRef = (state: State, scope: Scope, name: Name): RefData | undefined => {
-  const isInput = scope.inputs.has(name.module) || (name.tests && scope.testInputs.has(name.module));
-  if (name.top || !isInput) return undefined;
+  if (name.top) return undefined;
+  const whole = isInput(scope, name.entry, name.tests);
+  if (!whole && !isInput(scope, name.module, name.tests)) return undefined;
   const ref: RefData = {
     kind: 'required',
-    name: name.module,
-    ...(name.surface === undefined ? {} : { surface: name.surface }),
+    name: whole ? name.entry : name.module,
+    ...(whole || name.surface === undefined ? {} : { surface: name.surface }),
   };
   state.pending.push({ ref, where: name.where, archetype: scope.archetype, tests: name.tests });
   return ref;
@@ -676,12 +846,13 @@ const outOfScope = (state: State, scope: Scope, { module, top, tests, where, ent
   const inScope = visibleNames(scope, top, tests);
   const testInput =
     !tests && scope.testInputs.has(module) ? `; ${module} is a test input, which only test code may name` : '';
-  const named = scope.archetype.split('.')[0]!;
+  const { boundary } = scope;
+  const through = boundary.fence ? 'dependencies' : 'requires';
   const hints =
     testInput !== ''
       ? []
-      : named !== rootName && !top
-        ? [`a module outside ${named} comes in through ${named}.requires`]
+      : boundary.name !== rootName && !top
+        ? [`a module outside ${boundary.name} comes in through ${boundary.name}.${through}`]
         : entry === module && /^[\w-]+$/.test(module) && where.endsWith('dependencies')
           ? [`a package is npm:${module}`]
           : [];
@@ -748,9 +919,11 @@ const surfaces = (
     groups: new Map(),
     inputs: new Set(),
     testInputs: new Set(),
+    boundary: scope.boundary,
+    kinds: scope.kinds,
   };
   const result: Record<string, RefData[]> = {};
-  for (const [key, entry] of entries(state, where, value)) {
+  for (const [key, entry] of entries(state, where, value, surfaceKey)) {
     if (Object.hasOwn(result, key)) state.fail(`${where}: offers '${key}' twice; rename the module at its source`);
     const ref = moduleOrPackage(state, own, entry, tests, where);
     if (ref?.kind === 'package') state.fail(`${where}: '${entry}': exposes names the module's own modules`);

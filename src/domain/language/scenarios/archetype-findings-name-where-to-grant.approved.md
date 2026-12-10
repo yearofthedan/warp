@@ -7,7 +7,7 @@ root:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    domain: { dir: src/domain, archetype: layer }
+    domain: { dir: src/domain, archetype: layer, test: { dependencies: [testing] } }
     ui: { dir: src/ui, archetype: ui, dependencies: [domain] }
     main: { files: src/main.ts, dependencies: [domain, ui] }
   test:

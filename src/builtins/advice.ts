@@ -1,7 +1,7 @@
 import type { RefData } from '../domain/config/data.ts';
 import type { Fix } from '../domain/fixes/fixes.ts';
 import type { Verdicts } from '../domain/model/reach.ts';
-import { show } from '../domain/config/text.ts';
+import { kindName, show } from '../domain/config/text.ts';
 import type { Model } from '../domain/model/resolve.ts';
 
 export const refText = (ref: RefData): string => show(ref);
@@ -14,7 +14,7 @@ export const reachSize = (verdicts: Verdicts, file: string): number =>
 
 const instances = (model: Model, archetype: string): string => {
   const count = model.modules.filter((module) => module.archetype === archetype).length;
-  return count > 1 ? ` (all ${count} ${archetype} modules)` : '';
+  return count > 1 ? ` (all ${count} ${kindName(archetype)} modules)` : '';
 };
 
 const step = (model: Model, fix: Fix, refs: readonly RefData[]): string => {
@@ -27,6 +27,7 @@ const step = (model: Model, fix: Fix, refs: readonly RefData[]): string => {
     case 'of':
       return `add ${fix.name} to ${fix.site}`;
     case 'require':
+      if (fix.fence) return `add ${fix.name} to ${fix.archetype}.${fix.tests ? 'test.dependencies' : 'dependencies'}`;
       return fix.tests
         ? `add ${fix.name} to ${fix.archetype}.test.requires, bound in the test.dependencies of ${sentence(fix.sites)}`
         : `add ${fix.name} to ${fix.archetype}.requires, bound in the dependencies of ${sentence(fix.sites)}`;

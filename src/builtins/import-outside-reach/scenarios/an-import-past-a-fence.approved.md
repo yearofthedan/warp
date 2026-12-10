@@ -1,0 +1,42 @@
+Rule: an import from inside a fence of a module the fence keeps out names both edits: the fence's dependencies and the importer's.
+
+```yaml warp.yaml
+root:
+  ruleset:
+    extends: [warp:boundaries]
+  modules:
+    domain: { dir: src/domain, exposes: all }
+    log: { dir: src/log, exposes: all }
+    adapters:
+      dir: src/adapters
+      dependencies: [log]
+      modules:
+        db: { dir: db, dependencies: [log] }
+```
+
+```ts src/domain/order.ts
+export const order = 1;
+```
+
+```ts src/log/log.ts
+export const log = (): void => {};
+```
+
+```ts src/adapters/db/db.ts
+import { log } from '../../log/log.ts';
+import { order } from '../../domain/order.ts';
+export const save = (): number => (log(), order);
+```
+
+```sh
+warp check
+```
+
+```text stdout
+src/adapters/db/db.ts:2 [import-outside-reach] src/adapters/db/db.ts (root.adapters.db src/adapters/db) imports src/domain/order.ts (root.domain src/domain), which is outside db's reach. Add domain to root.adapters.dependencies (warp.yaml:9) and add domain to root.adapters.db.dependencies (warp.yaml:11), or move the code. (+1 more in reach)
+
+By rule and module:
+  import-outside-reach  src/adapters/db  1
+
+1 finding
+```

@@ -1,6 +1,7 @@
 export interface GroupOrigin {
   at: string;
   index: number;
+  key: string;
 }
 
 export interface ModuleRefData {
@@ -94,6 +95,8 @@ export interface IdentifyData {
 export interface ArchetypeData {
   name: string;
   inline?: true;
+  parent?: string;
+  fence?: true;
   test?: true;
   description?: string;
   identify?: IdentifyData;

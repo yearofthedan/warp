@@ -9,12 +9,29 @@ interface Site {
   module: DirModuleData;
 }
 
-const namedOf = (archetype: string): string => archetype.split('.')[0]!;
+const climb = (
+  archetypes: Record<string, ArchetypeData>,
+  archetype: ArchetypeData,
+  past: (at: ArchetypeData) => boolean,
+): ArchetypeData => {
+  let at = archetype;
+  while (at.parent !== undefined && past(at)) at = archetypes[at.parent]!;
+  return at;
+};
+
+const writtenIn = (archetypes: Record<string, ArchetypeData>, archetype: ArchetypeData): ArchetypeData =>
+  climb(archetypes, archetype, () => true);
+
+const inputsHolder = (archetypes: Record<string, ArchetypeData>, archetype: ArchetypeData): ArchetypeData =>
+  climb(archetypes, archetype, (at) => at.fence !== true);
+
+const holderOf = (archetypes: Record<string, ArchetypeData>, archetype: string): string =>
+  archetypes[archetype] ? inputsHolder(archetypes, archetypes[archetype]).name : archetype;
 
 const sitesOf = (archetypes: Record<string, ArchetypeData>): Site[] =>
   Object.values(archetypes).flatMap((holder) =>
     holder.modules
-      .filter((module): module is DirModuleData => module.kind === 'dir' && !archetypes[module.archetype]?.inline)
+      .filter((module): module is DirModuleData => module.kind === 'dir')
       .map((module) => ({ holder, module })),
   );
 
@@ -28,16 +45,17 @@ export const markTests = (archetypes: Record<string, ArchetypeData>, fail: Fail)
     else archetype.test = true;
   }
   for (const archetype of Object.values(archetypes))
-    if (archetype.inline && archetypes[namedOf(archetype.name)]?.test) archetype.test = true;
+    if (archetype.inline && writtenIn(archetypes, archetype).test) archetype.test = true;
 };
 
 export const checkInputs = (archetypes: Record<string, ArchetypeData>, pending: readonly PendingRef[], fail: Fail) => {
   const uses = pending.filter((entry) => entry.ref.kind === 'required');
-  const usesOf = (archetype: string) => uses.filter((entry) => namedOf(entry.archetype) === archetype);
-  for (const archetype of Object.values(archetypes).filter((candidate) => !candidate.inline)) {
+  const usesOf = (archetype: string) => uses.filter((entry) => holderOf(archetypes, entry.archetype) === archetype);
+  for (const archetype of Object.values(archetypes)) {
     const inputs = [...archetype.requires, ...(archetype.testRequires ?? [])];
     const shadowed = shadowsOf(archetypes, archetype.name, inputs);
     for (const [module, name] of shadowed) fail(`${module} shadows the input ${name}; rename one`);
+    if (archetype.fence) continue;
     const used = new Set(usesOf(archetype.name).map((entry) => (entry.ref as { name: string }).name));
     const names = new Set(shadowed.map(([, name]) => name));
     const ownFiles = isShapeOnly(archetypes, archetype) ? archetype.requires : [];
@@ -52,7 +70,7 @@ export const checkInputs = (archetypes: Record<string, ArchetypeData>, pending: 
 
 const isShapeOnly = (archetypes: Record<string, ArchetypeData>, archetype: ArchetypeData): boolean =>
   Object.values(archetypes)
-    .filter((candidate) => namedOf(candidate.name) === archetype.name)
+    .filter((candidate) => holderOf(archetypes, candidate.name) === archetype.name)
     .every((candidate) => candidate.modules.every(isTestData));
 
 const shadowsOf = (
@@ -61,7 +79,7 @@ const shadowsOf = (
   inputs: readonly string[],
 ): [string, string][] =>
   Object.values(archetypes)
-    .filter((archetype) => namedOf(archetype.name) === named)
+    .filter((archetype) => holderOf(archetypes, archetype.name) === named)
     .flatMap((archetype) =>
       archetype.modules
         .filter((module) => inputs.includes(module.name))
@@ -101,13 +119,11 @@ const binding = (inputs: Record<string, RefData> | undefined, name: string, wher
     ? `bind the package by name in ${where}.dependencies, { ${name}: npm:${name} }`
     : `name it in ${where}.dependencies`;
 
-const archetypeAt = (archetypes: Record<string, ArchetypeData>, holder: ArchetypeData, up: number): ArchetypeData =>
-  archetypes[
-    holder.name
-      .split('.')
-      .slice(0, Math.max(holder.name.split('.').length - up, 1))
-      .join('.')
-  ]!;
+const archetypeAt = (archetypes: Record<string, ArchetypeData>, holder: ArchetypeData, up: number): ArchetypeData => {
+  let at = holder;
+  for (let left = up; left > 0 && at.parent !== undefined; left -= 1) at = archetypes[at.parent]!;
+  return at;
+};
 
 const surfaceProblem = (
   archetypes: Record<string, ArchetypeData>,

@@ -14,3 +14,10 @@ export const exposesText = (exposes: ExposesData | undefined): string => {
   if (exposes.kind === 'files') return `{ files: [${exposes.patterns.join(', ')}] }`;
   return Object.keys(exposes.surfaces).join(', ');
 };
+
+const scoped = '.archetypes.';
+
+export const kindName = (archetype: string): string => {
+  const at = archetype.lastIndexOf(scoped);
+  return at === -1 ? archetype : archetype.slice(at + scoped.length);
+};

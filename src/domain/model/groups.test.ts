@@ -63,12 +63,16 @@ root:
       modules:
         wiring: { files: engine.ts, dependencies: [base, delete, rename] }
         helpers: { dir: helpers, exposes: all }
-        delete: { dir: delete, archetype: capability, dependencies: [ops] }
+        delete:
+          dir: delete
+          archetype: capability
+          dependencies: [base, ops]
+          test: { dependencies: [testing] }
         rename:
           dir: rename
           archetype: capability
-          dependencies: [ops]
-          test: { dependencies: [delete] }
+          dependencies: [base, ops]
+          test: { dependencies: [testing, delete] }
           modules: {}
   test:
     provides: { testing: [fixtures, npm:vitest] }
@@ -99,7 +103,7 @@ describe('groups', () => {
     assert.equal(verdict('src/engine/helpers/helpers.ts', 'src/domain/order.ts'), 'not-in-dependencies');
   });
 
-  it("reach a shape-only archetype's own files through its requires, bound by name where it is used", () => {
+  it("reach a shape-only archetype's own files through its requires, filled where it is used", () => {
     const verdict = engine();
     assert.equal(
       verdict('src/engine/delete/delete.ts', 'src/domain/order.ts'),
@@ -126,7 +130,7 @@ describe('groups', () => {
     assert.equal(verdict('src/engine/delete/delete.test.ts', 'src/engine/rename/rename.ts'), 'not-in-dependencies');
   });
 
-  it('reach from a module nested below the one that declares the group', () => {
+  it('reach from a module nested below the one that declares the group, through the fence of the module between', () => {
     const nested = engineYaml.replace(
       '          modules: {}\n',
       '          modules: { nested: { dir: nested, dependencies: [base] } }\n',
@@ -134,7 +138,7 @@ describe('groups', () => {
     const config = compileConfig(
       parse(
         nested.replace(
-          'archetype: capability\n          dependencies: [ops]\n          test: { dependencies: [delete] }\n          modules',
+          'archetype: capability\n          dependencies: [base, ops]\n          test: { dependencies: [testing, delete] }\n          modules',
           'dependencies: [ops, base]\n          exposes: all\n          modules',
         ),
       ),
@@ -142,7 +146,10 @@ describe('groups', () => {
     const judge = verdicts(config, resolveModel(config, folders(paths), paths));
     const found = judge.verdict('src/engine/rename/nested/nested.ts', 'src/domain/order.ts')!;
     assert.ok(found.allowed);
-    assert.equal(grantText(found.grant), 'root.engine.rename.nested uses domain');
+    assert.equal(
+      grantText(found.grant),
+      'root.engine.rename.nested uses base (input of src/engine/rename = root.engine.provides.base)',
+    );
   });
 
   it("refuse a group that clashes with a module or is empty, a group's surface, and a group where a module must be", () => {
@@ -189,30 +196,37 @@ root:
     );
   });
 
-  it('refuse a use that leaves a require unbound where only a test group has its name, and a surface of a bound group', () => {
+  it('refuse a production use that fills a require with a test group, and a surface of a bound group', () => {
     assert.deepEqual(
       failures(`
 root:
   provides: { base: [domain] }
   modules:
     domain: { dir: src/domain, exposes: all }
-    one: { dir: src/one, archetype: shape }
-    two: { dir: src/two, archetype: reader }
+    one: { dir: src/one, archetype: shape, dependencies: [testing] }
   test:
     provides: { testing: [npm:vitest] }
 archetypes:
   shape:
     requires: [testing]
     exposes: all
+`),
+      ["root.one.dependencies: 'testing': root.test.provides.testing is a test group, which only test code may name"],
+    );
+    assert.deepEqual(
+      failures(`
+root:
+  provides: { base: [domain] }
+  modules:
+    domain: { dir: src/domain, exposes: all }
+    two: { dir: src/two, archetype: reader, dependencies: [base] }
+archetypes:
   reader:
     requires: [base]
     modules:
       code: { files: '*.ts', dependencies: [base.order] }
 `),
-      [
-        'root.one uses shape, which requires testing; name it in root.one.dependencies',
-        "reader.code.dependencies: 'base.order': root.two binds base to a group, which has no surfaces",
-      ],
+      ["reader.code.dependencies: 'base.order': root.two binds base to a group, which has no surfaces"],
     );
   });
 
@@ -223,7 +237,7 @@ root:
   provides: { base: [domain] }
   modules:
     domain: { dir: src/domain, exposes: all }
-    one: { dir: src/one, archetype: mixed }
+    one: { dir: src/one, archetype: mixed, dependencies: [base] }
 archetypes:
   mixed:
     requires: [base]
@@ -233,13 +247,60 @@ archetypes:
     );
   });
 
-  it('bind a require left unbound to a group of its name as the group, apart from single inputs', () => {
+  it('fill a require named like a group with the whole group, apart from single inputs', () => {
     const config = compileConfig(parse(engineYaml.replace('          modules: {}\n', '')));
     const rename = config.archetypes['root.engine']!.modules.find((module) => module.name === 'rename');
     assert.ok(rename?.kind === 'dir');
     assert.deepEqual(Object.keys(rename.inputs ?? {}), ['ops']);
     assert.deepEqual(Object.keys(rename.groupInputs ?? {}), ['base']);
     assert.deepEqual(Object.keys(rename.testGroupInputs ?? {}), ['testing']);
+  });
+
+  const fillingYaml = (dependencies: string) => `
+root:
+  provides:
+    base: { core: domain, project: project }
+    clash: { project: ops }
+    same: { project: project, extra: ops }
+  modules:
+    domain: { dir: src/domain, exposes: all }
+    project: { dir: src/project, exposes: all }
+    ops: { dir: src/ops, exposes: all }
+    one: { dir: src/engine/delete, archetype: kind, dependencies: ${dependencies} }
+archetypes:
+  kind:
+    requires: [core, project]
+    modules: { code: { files: '*.ts', dependencies: [core, project] } }
+`;
+
+  it('fill each require from the entries of a group a use names, by the name an entry is written as or its key', () => {
+    const config = compileConfig(parse(fillingYaml('[base, ops]')));
+    const judge = verdicts(config, resolveModel(config, folders(paths), paths));
+    const said = (to: string) => {
+      const found = judge.verdict('src/engine/delete/delete.ts', to)!;
+      return found.allowed ? grantText(found.grant) : found.reason;
+    };
+    assert.equal(said('src/domain/order.ts'), 'code uses core (input of src/engine/delete = domain in (root))');
+    assert.equal(said('src/project/project.ts'), 'code uses project (input of src/engine/delete = project in (root))');
+    assert.equal(said('src/ops/ops.ts'), 'not-in-dependencies');
+  });
+
+  it('accept two groups that fill one require with the same module, and leave a group entry that fills no require unbound', () => {
+    const config = compileConfig(parse(fillingYaml('[base, same]')));
+    const one = config.archetypes.root!.modules.find((module) => module.name === 'one');
+    assert.deepEqual(Object.keys((one as { inputs?: object }).inputs ?? {}).sort(), ['core', 'project']);
+  });
+
+  it('refuse two entries that fill one require with different modules, and a key that names no require', () => {
+    assert.deepEqual(failures(fillingYaml('[base, clash]')), [
+      'root.one.dependencies: project is filled by project in root.provides.base and by ops in root.provides.clash; keep one',
+    ]);
+    assert.deepEqual(failures(fillingYaml('{ core: domain, project: project, more: ops }')), [
+      'root.one.dependencies.more: kind has no slot more; it requires core, project. Name ops without a key to reach it',
+    ]);
+    assert.deepEqual(failures(fillingYaml('[domain, project]')), [
+      'root.one uses kind, which requires core; name it in root.one.dependencies',
+    ]);
   });
 
   it('refuse production code that names a test group, a group naming a group, and a group on test code', () => {
