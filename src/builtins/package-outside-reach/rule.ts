@@ -1,10 +1,11 @@
 import { listsPackage } from '../packages.ts';
 import { place } from '../place.ts';
-import type { ConfigData } from '../../domain/config/data.ts';
+import type { ConfigData, DirModuleData } from '../../domain/config/data.ts';
 import { sitesOf } from '../../domain/fixes/fixes.ts';
 import { packageText } from '../../domain/config/text.ts';
 import type { Grant } from '../../domain/model/reach.ts';
-import type { Model } from '../../domain/model/resolve.ts';
+import { ancestors, archetypeOf, declarationOf, type Model, type ModuleView } from '../../domain/model/resolve.ts';
+import { sentence } from '../advice.ts';
 import type { ExternalImport } from '../../domain/facts/facts.ts';
 import { type Finding, noOptions, type ProjectRule } from '../../domain/rules/rule.ts';
 
@@ -41,7 +42,8 @@ const refused = (
   const specifiers = [...new Set(edges.map((edge) => edge.specifier))];
   const imports = edges.every((edge) => edge.typeOnly) ? 'imports types from' : 'imports';
   const site = sitesOf(config, model, from)[0];
-  const where = site?.label ?? 'its dependencies';
+  const fences = fencesShut(config, module, name, model.isTest(from));
+  const where = sentence([...fences, site?.label ?? 'its dependencies']);
   const listed = new Set(packages.map((grant) => grant.ref)).size;
   const more = listed > 0 ? ` (+${listed} more in reach)` : '';
   return {
@@ -55,4 +57,21 @@ const refused = (
       `Add ${packageText(name)} to ${where}, or move the code.${more}`,
     details: { from: module.id, package: name, edges },
   };
+};
+
+const fencesShut = (config: ConfigData, module: ModuleView, name: string, tests: boolean): string[] =>
+  [...ancestors(module)]
+    .filter((holder) => archetypeOf(config, holder)?.fence && !letsOut(config, holder, name, tests))
+    .map((holder) => `${holder.archetype}.${tests ? 'test.dependencies' : 'dependencies'}`)
+    .reverse();
+
+const letsOut = (config: ConfigData, holder: ModuleView, name: string, tests: boolean): boolean => {
+  const declared = declarationOf(config, holder) as DirModuleData;
+  const entries = [
+    ...declared.using,
+    ...(tests
+      ? [...Object.values(declared.testInputs ?? {}), ...Object.values(declared.testGroupInputs ?? {}).flat()]
+      : []),
+  ];
+  return entries.some((ref) => ref.kind === 'package' && listsPackage(ref.pattern, { package: name, specifier: name }));
 };

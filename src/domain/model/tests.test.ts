@@ -68,7 +68,7 @@ root:
       dir: src/domain
       exposes: all
       test: { modules: { tests: { files: '*.test.ts', dependencies: [testing], of: [self] } } }
-    cards: { dir: 'src/*', archetype: card, dependencies: [domain] }
+    cards: { dir: 'src/*', archetype: card, dependencies: [domain], test: { dependencies: [testing] } }
     main: { files: src/main.ts, dependencies: [cards.render] }
   test:
     provides: { testing: [seed, npm:vitest] }
@@ -81,7 +81,7 @@ archetypes:
     requires: [domain]
     exposes: [render]
     modules:
-      sub: { dir: '*', archetype: card, dependencies: [domain] }
+      sub: { dir: '*', archetype: card, dependencies: [domain], test: { dependencies: [testing] } }
       logic: { files: '*.ts', exposes: all, dependencies: [domain] }
       render: { files: '{name}.dom.ts', exposes: all }
     test:

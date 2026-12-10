@@ -355,6 +355,71 @@ archetypes:
     );
   });
 
+  it('names each fence that keeps a package out, outermost first, and the test side of a fence for test code', () => {
+    const data = load(`
+root:
+  modules:
+    outer:
+      dir: outer
+      dependencies: [npm:pg, npm:other]
+      test: { dependencies: [npm:vitest] }
+      modules:
+        inner:
+          dir: inner
+          dependencies: [npm:other]
+          modules:
+            leaf:
+              dir: leaf
+              dependencies: []
+              test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
+`);
+    const paths = ['outer/inner/leaf/leaf.ts', 'outer/inner/leaf/leaf.test.ts'];
+    const fenced = resolveModel(data, folders(paths), paths);
+    const messages = checkModel(
+      data,
+      fenced,
+      {
+        files: [
+          facts(paths[0]!, [], [external(paths[0]!, 'pg'), external(paths[0]!, 'kafka')]),
+          facts(paths[1]!, [], [external(paths[1]!, 'vitest'), external(paths[1]!, 'kafka')]),
+        ],
+      },
+      [packageOutsideReach],
+    ).map((finding) => finding.message.replace(/.*Add /, 'Add '));
+    assert.deepEqual(messages, [
+      'Add npm:pg to root.outer.inner.dependencies and root.outer.inner.leaf.dependencies, or move the code.',
+      'Add npm:kafka to root.outer.dependencies, root.outer.inner.dependencies and root.outer.inner.leaf.dependencies, or move the code.',
+      'Add npm:vitest to root.outer.inner.test.dependencies and root.outer.inner.leaf.tests.dependencies, or move the code.',
+      'Add npm:kafka to root.outer.test.dependencies, root.outer.inner.test.dependencies and root.outer.inner.leaf.tests.dependencies, or move the code.',
+    ]);
+  });
+
+  it('names an archetype defined under a module by its own name', () => {
+    const data = load(`
+root:
+  modules:
+    ui:
+      dir: ui
+      archetypes:
+        card:
+          modules:
+            logic: { files: '*.ts' }
+      modules:
+        a: { dir: a, archetype: card }
+`);
+    const paths = ['ui/a/a.ts'];
+    const [finding] = checkModel(
+      data,
+      resolveModel(data, folders(paths), paths),
+      { files: [facts(paths[0]!, [], [external(paths[0]!, 'pg')])] },
+      [packageOutsideReach],
+    );
+    assert.equal(
+      finding?.message,
+      "ui/a/a.ts (logic of card ui/a) imports pg, a package outside logic's reach. Add npm:pg to root.ui.archetypes.card.logic.dependencies, or move the code.",
+    );
+  });
+
   it('judges nothing from a loose file or a file outside the model, and attaches docs when given', () => {
     assert.deepEqual(
       checkModel(

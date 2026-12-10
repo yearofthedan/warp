@@ -66,10 +66,10 @@ A boundary warp checks imports across, declared as a key under `modules:`. Every
 
 ### Archetype
 
-A module defined on its own, behind what it requires and what it exposes, under `archetypes:`. A module that names
-it with `archetype:` is one of its instances, and with `dir: 'src/*'` each matching folder is one. A module with
-`modules:` of its own and no `archetype` is an archetype written in place, named by its path. See
-[config.md](config.md#archetypes).
+A kind of module, such as a component or an adapter, behind the slots it requires and what it exposes, under
+`archetypes:` at the top level or on a module. A module that names it with `archetype:` is one of its instances, and
+with `dir: 'src/*'` each matching folder is one. A module with `modules:` of its own and no `archetype` is written in
+place, named by its path. See [config.md](config.md#archetypes).
 
 ### Loose file
 
@@ -120,8 +120,14 @@ barrel on a surface lets its importers through to the files behind it.
 
 ### Requires
 
-How an archetype reaches outside itself: it names what it needs in `requires`, and each module that uses it binds
-those names in its `dependencies`. See [config.md](config.md#archetypes).
+How an archetype reaches outside itself: it names its slots in `requires`, and each module that uses it fills every
+slot in its own `dependencies`. See [config.md](config.md#archetypes).
+
+### Fence
+
+The `dependencies` of a module that holds modules: nothing inside reaches outside except through them. Had `api` held
+modules of its own, each could name only `db`, `lib`, `utils` and the packages `api` lets out. See
+[config.md](config.md#fences).
 
 ### Group
 
