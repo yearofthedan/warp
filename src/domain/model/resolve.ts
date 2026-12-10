@@ -312,7 +312,7 @@ const build = (
     files: [],
     looseFiles: [],
     get instance(): ModuleView {
-      return archetype.inline && parent ? parent.instance : module;
+      return archetype.inline && !archetype.fence && parent ? parent.instance : module;
     },
   };
   resolution.byDir.set(dir, module);

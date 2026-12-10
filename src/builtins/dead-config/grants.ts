@@ -20,26 +20,18 @@ interface Declared {
   holders: ModuleView[];
   ending: string;
   group?: true;
-  inner?: true;
 }
 
 export const unusedGrants = (context: Context): Finding[] => {
   const used = usedRefs(context);
   return declared(context, used)
     .filter(({ ref, holders }) => !used.has(ref) && holders.some((holder) => context.atModule(holder).on))
-    .map(({ ref, declaredIn, layer, holders, ending, group, inner }) => {
+    .map(({ ref, declaredIn, layer, holders, ending, group }) => {
       const using = show(ref);
       const modules = holders.map((holder) => holder.id);
       const names = holders.map(named).join(', ');
       const files = group ? `the modules that take ${declaredIn.slice(declaredIn.lastIndexOf('.') + 1)}` : names;
-      const users = inner ? innerUsers(context, holders, ref, layer) : [];
-      const owner = declaredIn.slice(0, -'.dependencies'.length);
-      const sites = users.map((name) => `${owner}.${name}.dependencies`);
-      const message =
-        users.length === 0
-          ? `${declaredIn} names ${using}, but nothing in ${files} imports through it. ${ending}`
-          : `${declaredIn} names ${using}, but only its modules ${users.join(', ')} import through it. ` +
-            `A module's dependencies are its own: name it in ${sites.join(' and ')}, and remove it here.`;
+      const message = `${declaredIn} names ${using}, but nothing in ${files} imports through it. ${ending}`;
       return unused(context.config, `${declaredIn}->${using}`, message, {
         kind: 'grant',
         declaredIn,
@@ -50,40 +42,68 @@ export const unusedGrants = (context: Context): Finding[] => {
     });
 };
 
-const innerUsers = (context: Context, holders: readonly ModuleView[], ref: RefData, layer: Layer): string[] => {
-  const users = new Set<string>();
-  for (const holder of holders) {
-    const grant = context.verdicts.grants(holder, layer).find((candidate) => candidate.declared === ref);
-    for (const file of context.project.files) {
-      const module = context.model.moduleOf(file.path);
-      if (grant && module && module !== holder && within(module, holder) && importsThrough(grant, file)) {
-        users.add(childOf(holder, module).name ?? module.id);
-      }
-    }
-  }
-  return [...users].sort();
+const fenceEntries = (context: Context, archetype: ArchetypeData, used: ReadonlySet<RefData>): Declared[] => {
+  const instances = instancesOf(context, archetype.name);
+  const sides = [
+    ['production', archetype.requires, 'dependencies'],
+    ['test', archetype.testRequires ?? [], 'test.dependencies'],
+  ] as const;
+  return sides.flatMap(([layer, names, key]) =>
+    names
+      .filter(
+        (name) =>
+          !bindingsOf(context.config, archetype, name, layer).some((ref) =>
+            isUsed(context, ref, used, instances, layer),
+          ),
+      )
+      .map((name) => ({
+        ref: { kind: 'required' as const, name },
+        declaredIn: `${archetype.name}.${key}`,
+        layer,
+        holders: instances,
+        ending: 'Remove it.',
+      })),
+  );
 };
 
-const childOf = (holder: ModuleView, module: ModuleView): ModuleView => {
-  let at = module;
-  while (at.parent !== holder) at = at.parent!;
-  return at;
-};
+const isUsed = (
+  context: Context,
+  ref: RefData,
+  used: ReadonlySet<RefData>,
+  instances: readonly ModuleView[],
+  layer: Layer,
+): boolean =>
+  used.has(ref) ||
+  (ref.kind === 'package' &&
+    context.project.files.some(
+      (file) =>
+        (layer === 'production' || context.model.isTest(file.path)) &&
+        instances.some((instance) => within(context.model.moduleOf(file.path), instance)) &&
+        file.externals.some((external) => listsPackage(ref.pattern, external)),
+    ));
 
 const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] => {
   const usedEntries = usedGroupEntries(used);
   return Object.values(context.config.archetypes).flatMap((archetype) => {
     const instances = instancesOf(context, archetype.name);
+    const fenced = archetype.fence === true;
     const unusedInputs = new Set(
-      archetype.requires.filter((name) => !bindingsOf(context.config, archetype, name).some((ref) => used.has(ref))),
+      fenced
+        ? []
+        : archetype.requires.filter(
+            (name) => !bindingsOf(context.config, archetype, name).some((ref) => used.has(ref)),
+          ),
     );
-    const requires = [...unusedInputs].map((name) => ({
-      ref: { kind: 'required' as const, name },
-      declaredIn: `${archetype.name}.requires`,
-      layer: 'production' as const,
-      holders: instances,
-      ending: 'Remove it, with its binding at each use.',
-    }));
+    const requires = [
+      ...[...unusedInputs].map((name) => ({
+        ref: { kind: 'required' as const, name },
+        declaredIn: `${archetype.name}.requires`,
+        layer: 'production' as const,
+        holders: instances,
+        ending: 'Remove it, with its binding at each use.',
+      })),
+      ...(fenced ? fenceEntries(context, archetype, used) : []),
+    ];
     const modules = archetype.modules.flatMap((module) => {
       const holders = childrenNamed(context, instances, module.name);
       const layer: Layer = isTestData(module) ? 'test' : 'production';
@@ -96,7 +116,6 @@ const declared = (context: Context, used: ReadonlySet<RefData>): Declared[] => {
           layer,
           holders,
           ending: 'Remove it.',
-          inner: true as const,
         }));
     });
     const groups = (archetype.groups ?? []).flatMap((group) =>
@@ -138,11 +157,17 @@ const fills = (config: ConfigData, module: ModuleData, ref: RefData): boolean =>
     ([name, bound]) => bound === ref && archetypeOf(config, module)!.requires.includes(name),
   );
 
-const bindingsOf = (config: ConfigData, archetype: ArchetypeData, name: string): RefData[] =>
-  usersOf(config.archetypes, archetype).flatMap((module) => [
-    ...(module.inputs?.[name] ? [module.inputs[name]] : []),
-    ...(module.groupInputs?.[name] ?? []),
-  ]);
+const bindingsOf = (
+  config: ConfigData,
+  archetype: ArchetypeData,
+  name: string,
+  layer: Layer = 'production',
+): RefData[] =>
+  usersOf(config.archetypes, archetype).flatMap((module) =>
+    layer === 'test'
+      ? [...(module.testInputs?.[name] ? [module.testInputs[name]] : []), ...(module.testGroupInputs?.[name] ?? [])]
+      : [...(module.inputs?.[name] ? [module.inputs[name]] : []), ...(module.groupInputs?.[name] ?? [])],
+  );
 
 const entryKey = (at: string, index: number): string => `${at}#${index}`;
 

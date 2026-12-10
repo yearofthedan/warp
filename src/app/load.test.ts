@@ -124,19 +124,38 @@ describe('loadConfigData', () => {
               paths: ['e2e'],
               archetype: 'root.e2e',
               test: true,
-              using: [{ kind: 'package', pattern: 'vitest', group: { at: 'root.test.provides.testing', index: 0 } }],
+              using: [
+                {
+                  kind: 'package',
+                  pattern: 'vitest',
+                  group: { at: 'root.test.provides.testing', index: 0, key: 'npm:vitest' },
+                },
+              ],
             },
           ],
           groups: [
             {
               at: 'root.test.provides.testing',
-              refs: [{ kind: 'package', pattern: 'vitest', group: { at: 'root.test.provides.testing', index: 0 } }],
+              refs: [
+                {
+                  kind: 'package',
+                  pattern: 'vitest',
+                  group: { at: 'root.test.provides.testing', index: 0, key: 'npm:vitest' },
+                },
+              ],
               test: true,
             },
           ],
         },
-        'root.domain': { name: 'root.domain', inline: true, requires: [], modules: [], exposes: { kind: 'all' } },
-        'root.e2e': { name: 'root.e2e', inline: true, test: true, requires: [], modules: [] },
+        'root.domain': {
+          name: 'root.domain',
+          inline: true,
+          parent: 'root',
+          requires: [],
+          modules: [],
+          exposes: { kind: 'all' },
+        },
+        'root.e2e': { name: 'root.e2e', inline: true, parent: 'root', test: true, requires: [], modules: [] },
       },
       tsconfig: ['tsconfig.json'],
     });
@@ -226,7 +245,7 @@ archetypes:
     );
   });
 
-  it('refuses a requirement nothing uses, and a call site that leaves one unbound with nothing of its name in scope', () => {
+  it('refuses a requirement nothing uses, and a call site that leaves one unfilled, though a module of its name is in scope', () => {
     assert.deepEqual(
       failures(`
 root:
@@ -244,6 +263,7 @@ archetypes:
         'ui requires icons, which none of its modules names in dependencies',
         'root.ui uses ui, which requires react; bind the package by name in root.ui.dependencies, { react: npm:react }',
         'root.ui uses ui, which requires icons; name it in root.ui.dependencies',
+        'root.other uses ui, which requires domain; name it in root.other.dependencies',
         'root.other uses ui, which requires react; name it in root.other.dependencies',
         'root.other uses ui, which requires icons; name it in root.other.dependencies',
       ],
@@ -279,7 +299,7 @@ archetypes:
       [
         'layers: unknown key; a config takes root, archetypes, rulesets, plugins, tsconfig',
         'archetypes.root: root is the repository; name the archetype otherwise',
-        'card: unknown key usings; an archetype takes description, marker, requires, entry, exposes, provides, modules, test, ruleset',
+        'card: unknown key usings; an archetype takes description, marker, requires, entry, exposes, provides, archetypes, modules, test, ruleset',
         'card.test.requires: expected a name or a list of names',
         "card.marker: expected a file pattern, such as '{name}.dom.ts'",
         'card.exposes: expected all, a list of its modules, or { files: [...] }',
@@ -288,7 +308,7 @@ archetypes:
         'root.both: a module has dir or files, not both',
         'root.none: expected dir, files or an archetype',
         'root.flat.modules: a files module has no modules; use dir for a folder of them',
-        'root.typo: unknown key dependecies; a module takes description, dir, files, entry, archetype, dependencies, exposes, modules, provides, test, ruleset',
+        'root.typo: unknown key dependecies; a module takes description, dir, files, entry, archetype, dependencies, exposes, modules, provides, archetypes, test, ruleset',
         'root.open.exposes: expected all, or { files: [...] }',
         'root.named: an archetype makes a folder module; give it a dir',
         'root.named.files: card defines what is inside; declare files there',
@@ -336,7 +356,7 @@ archetypes:
         'root.ui.exposes: ui defines what is inside; declare exposes there',
         'root.ui.modules: ui defines what is inside; declare modules there',
         'root.ui.test.modules: ui defines its test code; declare modules there',
-        'root.nowhere.archetype: no archetype called missing',
+        'root.nowhere.archetype: no archetype called missing here; in scope: ui',
         'root.loose: an archetype makes a folder module; give it a dir',
       ],
     );
@@ -469,9 +489,8 @@ root:
         'root.x: expected dir, files or an archetype',
         "root.a.b: a module's name has no dots, not 'a.b'",
         'root.f.files: expected a file pattern or a list of them',
-        "root.i.test.dependencies: fills an archetype's test.requires; i has no archetype",
-        "root.i.test.dependencies: fills an archetype's test.requires, where a module uses one",
-        'root.i.test.requires: only an archetype requires; its modules see what it requires',
+        "root.i.test.dependencies: adds to the fence that dependencies draws around a module's modules; root.i has no fence",
+        'root.i.test.requires: only an archetype requires; a module names what it reaches in dependencies',
         'root.j.test: expected a test block',
         "root.k.dependencies: 'k': a module reaches its own files already",
         "root.k.dependencies: 'npm:': a package has a name",
