@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.11.0](https://github.com/yearofthedan/warp/compare/warp-v0.10.0...warp-v0.11.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** requires belongs only to archetypes; an unfilled require is a load error instead of binding by name; a module's dependencies on a module with children now fences what is inside.
+* **config:** test.provides takes named groups, such as { testing: [npm:vitest] }, and grants nothing until a test module names the group in its dependencies or an archetype takes it through test.requires.
+
+### Features
+
+* **advice:** offer a group where taking it adds no unused reach ([08240d7](https://github.com/yearofthedan/warp/commit/08240d707b26f0281f1982a2960221ad283408a4))
+* **config:** fence modules with dependencies, fill slots as written, scope archetypes ([9f77d66](https://github.com/yearofthedan/warp/commit/9f77d664b2752c9d3fd12532ef144c832496858c))
+* **config:** fence test modules that hold modules, and move a fence entry only tests use ([6536720](https://github.com/yearofthedan/warp/commit/6536720164fd5b1d87646df4819360e6b632879e))
+* **config:** provides declares opt-in named groups ([f208c19](https://github.com/yearofthedan/warp/commit/f208c196fde01bf42ce5c4ab744eb0ed0ffec078))
+* **dead-config:** flag a use's test extras its tests never import ([8683a7d](https://github.com/yearofthedan/warp/commit/8683a7d1a117840bacb541766e1c98907ab60ab2))
+
 ## [0.10.0](https://github.com/yearofthedan/warp/compare/warp-v0.9.1...warp-v0.10.0) (2026-12-05)
 
 
