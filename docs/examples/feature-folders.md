@@ -45,15 +45,13 @@ root:
         feature:
           entry: feature.ts
           test:
-            requires: [testing]
-            modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } }
+            modules: { tests: { files: '*.test.ts', of: [self], dependencies: [npm:vitest] } }
       modules:
         list: { files: index.ts, dependencies: [feature], exposes: all, ruleset: [warp:wiring] }
         helpers: { files: '*.ts', exposes: all, ruleset: [warp:toolkit] }
-        feature: { dir: '*', archetype: feature, dependencies: [helpers, api], test: { dependencies: [testing] } }
+        feature: { dir: '*', archetype: feature, dependencies: [helpers, api] }
     main: { files: src/main.ts, dependencies: [features] }
   test:
-    provides: { testing: [npm:vitest] }
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 ```
