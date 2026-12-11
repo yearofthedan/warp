@@ -10,6 +10,7 @@ for the config language.
 ## Read before changing code
 
 - [README.md](README.md): what warp does today and its CLI.
+- [docs/vision.md](docs/vision.md): what warp is for, and the principles a change to warp keeps.
 - [docs/config.md](docs/config.md): the config language and rulesets. [docs/rules.md](docs/rules.md) lists the rules,
   and [docs/custom-rules.md](docs/custom-rules.md) covers plugins.
 - [docs/concepts.md](docs/concepts.md): what each of warp's terms means, on one example.
