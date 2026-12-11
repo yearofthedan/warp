@@ -253,7 +253,8 @@ An archetype takes a module's keys except `dir`, `files`, `archetype` and `depen
   entry fills the slot it is named as: `strings` fills `strings`. A map fills a slot from something called
   otherwise, `dependencies: { strings: copy, zod: npm:zod }`. A slot left unfilled fails to load, and so does a map
   key that names no slot.
-- A group named on a use fills the slot of its own name as a whole. Otherwise each of its entries fills the slot it
+- A group named on a use fills the slot of its own name as a whole, which
+  [`blanket-requires`](../src/builtins/config/blanket-requires/README.md) reports. Otherwise each of its entries fills the slot it
   is named as. Two entries that fill one slot with different modules fail to load.
 - An entry that fills no slot adds to what the instance's own files reach.
 - Inside, an archetype names its own modules and its slots, and nothing of the place where it is written or used. Each
@@ -360,11 +361,11 @@ archetypes:
       logic: { files: '*.ts', dependencies: [domain], exposes: all }
       render: { files: '{name}.dom.ts', dependencies: [logic], exposes: all }
     test:
-      requires: [testing]
+      requires: [fixtures.seeds]
       exposes: [driver]
       modules:
         driver: { files: '*.driver.ts', of: [self] }
-        tests: { files: '*.test.ts', of: [self], dependencies: [driver, testing] }
+        tests: { files: '*.test.ts', of: [self], dependencies: [driver, fixtures.seeds, npm:vitest] }
 ```
 
 ```text
@@ -386,8 +387,9 @@ e2e/checkout.test.ts               e2e                         reaches the journ
   and `render` because its `of` names `self` and both expose all. Had `logic` exposed nothing, `of: [self, logic]`
   would open it. A folder of integration tests at the root opens one deep module with `of: [pages.checkout]`. No
   module may be called `self`, and no test module may share a name with a module beside it.
-- A test group is taken as a production one is: `e2e` and `journeys` name `testing`, and `page` takes it through
-  `test.requires`, filled at `pages`. Only test code names a test group, and test code declares none.
+- A test group is taken as a production one is: `e2e` and `journeys` name `testing`, and at `pages` its
+  `fixtures.seeds` fills the slot of that name in `page`'s `test.requires`. Only test code names a test group, and test
+  code declares none.
 - On a use of an archetype, a `test.dependencies` entry that fills no `test.requires` reaches the test modules of that
   instance alone: `pages: { ..., test: { dependencies: [fixtures.seeds] } }` gives every page's tests the seeds.
 - A test module with `dir` is a folder of test code, and may hold test modules of its own; it may use an archetype,
