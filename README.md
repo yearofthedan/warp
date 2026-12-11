@@ -50,6 +50,7 @@ new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils sr
 
 ## Read next
 
+- [Vision](docs/vision.md): what warp is for and the principles behind its design.
 - [Getting started](docs/getting-started.md): from this config to a clean `warp check` and a first `diff`, step by
   step.
 - [Fixing findings](docs/fixing-findings.md): how to read a finding and decide between changing the code and changing
