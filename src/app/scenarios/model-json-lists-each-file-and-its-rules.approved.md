@@ -50,6 +50,7 @@ warp model --json
         "import-outside-reach": {},
         "package-outside-reach": {},
         "package-glob": {},
+        "blanket-requires": {},
         "surface-overlap": {},
         "cross-module-reexport": {},
         "file-cycle": {
@@ -110,6 +111,7 @@ warp model --json
         "import-outside-reach": {},
         "package-outside-reach": {},
         "package-glob": {},
+        "blanket-requires": {},
         "surface-overlap": {},
         "cross-module-reexport": {},
         "file-cycle": {
@@ -170,6 +172,7 @@ warp model --json
         "import-outside-reach": {},
         "package-outside-reach": {},
         "package-glob": {},
+        "blanket-requires": {},
         "surface-overlap": {},
         "cross-module-reexport": {},
         "file-cycle": {

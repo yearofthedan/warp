@@ -12,6 +12,7 @@ import { moduleDependencies } from './code/module-dependencies/rule.ts';
 import { moduleSize } from './code/module-size/rule.ts';
 import { moduleCycle } from './code/module-cycle/rule.ts';
 import { packageGlob } from './config/package-glob/rule.ts';
+import { blanketRequires } from './config/blanket-requires/rule.ts';
 import { packageOutsideReach } from './config/package-outside-reach/rule.ts';
 import { crossModuleReexport } from './code/cross-module-reexport/rule.ts';
 import { fileCycle } from './code/file-cycle/rule.ts';
@@ -29,6 +30,7 @@ const ruleClasses = {
     importOutsideReach,
     packageOutsideReach,
     packageGlob,
+    blanketRequires,
     surfaceOverlap,
     crossModuleReexport,
     fileCycle,
@@ -48,7 +50,7 @@ const on = (rules: readonly Rule[]): RulesetDefinition => ({
 
 const source = 'https://github.com/yearofthedan/warp/blob/main';
 
-const readConfig: readonly Rule[] = [deadConfig, importOutsideReach, packageGlob, packageOutsideReach];
+const readConfig: readonly Rule[] = [blanketRequires, deadConfig, importOutsideReach, packageGlob, packageOutsideReach];
 
 const documented = (rule: Rule): Rule => ({
   ...rule,
