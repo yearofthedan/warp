@@ -1,3 +1,4 @@
+blanket-requires:ui.test.requires->testing<-root.test.provides.testing
 cognitive-complexity:src/test-helpers/driver.ts:focusAndCurrentIn
 cognitive-complexity:src/test-helpers/folder.ts:narrowing
 cognitive-complexity:src/test-helpers/narrowing.ts:narrowing
