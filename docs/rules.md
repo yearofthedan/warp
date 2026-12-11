@@ -19,6 +19,7 @@ plugins: see [custom-rules.md](custom-rules.md).
 | [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) | An import outside the importer's reach. | |
 | [`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
 | [`package-glob`](../src/builtins/config/package-glob/README.md) | A `dependencies` entry of `npm:*` or `node:*`, with the packages to name instead. | |
+| [`blanket-requires`](../src/builtins/config/blanket-requires/README.md) | An archetype slot its uses fill with a group as a whole, with the modules and packages to name instead. | |
 | [`surface-overlap`](../src/builtins/code/surface-overlap/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
 | [`module-cycle`](../src/builtins/code/module-cycle/README.md) | A loop among sibling modules. | `types` |
 | [`file-cycle`](../src/builtins/code/file-cycle/README.md) | A loop among files. | `types` |
