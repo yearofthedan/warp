@@ -7,7 +7,6 @@ root:
     package:
       dir: src
       archetype: package
-      test: { dependencies: [testing] }
     tooling:
       description: The scripts behind ./do and the tool configs
       files: ['*.ts', 'scripts/*.ts']
@@ -134,9 +133,10 @@ archetypes:
             entry: rule.ts
             requires: [helpers, rules, model, facts]
             test:
-              requires: [app, testing]
+              requires: [app]
               modules:
-                tests: { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml, testing] }
+                tests:
+                  { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml, npm:vite-plus/test, 'node:*'] }
           configRule:
             description: 'A built-in rule that reads the config as written, and the files it splits out of rule.ts'
             marker: README.md
@@ -149,9 +149,10 @@ archetypes:
                 dependencies: [helpers, rules, config, model]
                 exposes: all
             test:
-              requires: [app, testing]
+              requires: [app]
               modules:
-                tests: { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml, testing] }
+                tests:
+                  { files: '**/*.test.ts', of: [self], dependencies: [app, npm:yaml, npm:vite-plus/test, 'node:*'] }
         modules:
           list:
             description: The built-in rules with their docs links
@@ -165,13 +166,13 @@ archetypes:
             dependencies: [errors, config, model, rules, fixes, facts]
             exposes: all
             ruleset: [warp:toolkit]
-          rule: { dir: 'code/*', archetype: rule, dependencies: [ruleBase], test: { dependencies: [app, testing] } }
+          rule: { dir: 'code/*', archetype: rule, dependencies: [ruleBase], test: { dependencies: [app] } }
           configRule:
             description: The rules that read the config as written
             dir: 'config/*'
             archetype: configRule
             dependencies: [ruleBase, configAccess]
-            test: { dependencies: [app, testing] }
+            test: { dependencies: [app] }
         test:
           dependencies: [app, npm:yaml, testing]
           modules:
@@ -248,6 +249,6 @@ archetypes:
         files: cli.ts
         dependencies: [adapters, app, domain, builtins, 'node:fs', 'node:path', 'node:util']
     test:
-      requires: [testing]
+      provides: { testing: [npm:vite-plus/test, 'node:*'] }
       modules:
         tests: { files: '*.test.ts', of: [self], dependencies: [adapters, app, builtins, domain, testing] }

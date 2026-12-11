@@ -33,7 +33,7 @@ the marker, `{name}.dom.ts`, where `{name}` is the folder's name: `cart/` holds 
   driver as well as the component.
 
 The archetype `requires` `strings` and `icons`, and the `components` module that uses it fills both slots, so a
-component reaches nothing else outside itself. Its tests take the `testing` group the same way.
+component reaches nothing else outside itself. Its tests name the one package they use, `npm:vitest`, themselves.
 
 ```yaml warp.yaml
 root:
@@ -51,14 +51,12 @@ root:
               dir: '*'
               archetype: component
               dependencies: [strings, icons]
-              test: { dependencies: [testing] }
             logic: { files: '*.ts', dependencies: [strings], exposes: all }
             render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render, strings, icons], exposes: all }
           test:
-            requires: [testing]
             modules:
               driver: { files: '*.driver.ts', of: [self] }
-              tests: { files: '*.test.ts', of: [self], dependencies: [driver, testing] }
+              tests: { files: '*.test.ts', of: [self], dependencies: [driver, npm:vitest] }
       modules:
         strings: { files: strings.ts, exposes: all }
         icons: { dir: icons, exposes: all }
@@ -66,10 +64,8 @@ root:
           dir: '*'
           archetype: component
           dependencies: [strings, icons]
-          test: { dependencies: [testing] }
     main: { files: src/main.ts, dependencies: [ui] }
   test:
-    provides: { testing: [npm:vitest] }
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 ```
@@ -143,7 +139,7 @@ warp check
 
 ```text stdout
 src/ui/cart/cart.dom.ts:2 [import-outside-reach] src/ui/cart/cart.dom.ts (render of component src/ui/cart) imports src/ui/cart/badge/badge.ts (logic of component src/ui/cart/badge), which src/ui/cart/badge keeps private (it exposes render). Import what src/ui/cart/badge exposes instead. Or, if src/ui/cart/badge/badge.ts should be public, add logic to root.ui.archetypes.component.exposes (warp.yaml:10) (all 2 component modules).
-warp.yaml:18 [dead-config] root.ui.archetypes.component.render.dependencies names subcomponent.render, but nothing in src/ui/cart:render, src/ui/cart/badge:render imports through it. Remove it.
+warp.yaml:17 [dead-config] root.ui.archetypes.component.render.dependencies names subcomponent.render, but nothing in src/ui/cart:render, src/ui/cart/badge:render imports through it. Remove it.
 
 By rule and module:
   dead-config           warp.yaml           1
