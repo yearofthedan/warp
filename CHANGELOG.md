@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/yearofthedan/warp/compare/warp-v0.11.0...warp-v0.11.1) (2026-12-11)
+
+
+### Features
+
+* **blanket-requires:** report an archetype slot its uses fill with a whole group ([b856121](https://github.com/yearofthedan/warp/commit/b85612113724a98d6f3aa41c9cd8f3edf5a8550b))
+
 ## [0.11.0](https://github.com/yearofthedan/warp/compare/warp-v0.10.0...warp-v0.11.0) (2026-12-10)
 
 
