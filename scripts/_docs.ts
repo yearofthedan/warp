@@ -1,13 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
-const dated = /^docs\/adr\/\d{4}-[^/]+\.md$/;
+const decisionRecord = /^docs\/adr\/\d{4}-[^/]+\.md$/;
 const conventional = /^(README|CHANGELOG|CONTRIBUTING|LICENSE|SECURITY|CODE_OF_CONDUCT)\.md$/;
 const readme = /(^|\/)README\.md$/;
 const include = /^@\S+\s*$/;
 
 export const headerProblems = (path: string, text: string): string[] => {
-  if (dated.test(path) || conventional.test(path) || readme.test(path) || include.test(text)) return [];
+  if (decisionRecord.test(path) || conventional.test(path) || readme.test(path) || include.test(text)) return [];
   const lines = text.split('\n').filter((line) => line.trim() !== '');
   const problems: string[] = [];
   if (!lines[0]?.startsWith('# ')) problems.push('opens with a # title');
