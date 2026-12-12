@@ -14,8 +14,14 @@ describe('headerProblems', () => {
     ]);
   });
 
-  it('leaves dated decision records and one-line includes as written', () => {
-    assert.deepEqual(headerProblems('docs/adr/0001-toolchain.md', '# 1. Toolchain\n'), []);
+  it('leaves decision records and one-line includes to their own shape', () => {
+    assert.deepEqual(
+      headerProblems(
+        'docs/adr/0001-which-tools-check-test-and-build-warp.md',
+        '# 1. Which tools check, test and build warp\n',
+      ),
+      [],
+    );
     assert.deepEqual(headerProblems('CLAUDE.md', '@AGENTS.md\n'), []);
   });
 

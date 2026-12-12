@@ -33,7 +33,9 @@ identifiers are resolved in one batched checker call.
 
 ## Dependencies
 
-`pnpm-workspace.yaml` holds the supply-chain settings:
+Every runtime dependency ships to warp's users, and a compromised one reaches them, so a new one gets a decision
+record. `./do add` audits a resolution before installing it, and `pnpm-workspace.yaml` holds the supply-chain
+settings:
 
 - `minimumReleaseAge: 4320` waits three days, the span Renovate waits, so a release withdrawn as compromised never
   reaches a machine ([pnpm](https://pnpm.io/settings/dependency-resolution#minimumreleaseage)).
