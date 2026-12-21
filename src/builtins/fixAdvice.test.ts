@@ -323,6 +323,72 @@ archetypes:
     );
   });
 
+  describe('for a test in one use of an archetype', () => {
+    const files = [
+      'src/ports/fs.ts',
+      'src/clock/clock.ts',
+      'src/tools/move/move.test.ts',
+      'src/tools/rename/rename.test.ts',
+    ];
+    const tools = (move: string, tests = '') => `
+root:
+  modules:
+    ports: { dir: src/ports, exposes: all }
+    clock: { dir: src/clock, exposes: all }
+    move: { dir: src/tools/move, archetype: tool${move} }
+    rename: { dir: src/tools/rename, archetype: tool, test: { dependencies: [ports] } }
+  test:
+    provides: { outside: [clock, ports] }
+archetypes:
+  tool:
+    test:
+      ${tests}
+      modules: { tests: { files: '*.test.ts'${tests && ', dependencies: [ports]'} } }
+`;
+    const fixed = (text: string, to = 'src/ports/fs.ts') => advice('src/tools/move/move.test.ts', to, files, text);
+
+    it('extends the test.dependencies of that use alone', () => {
+      assert.equal(fixed(tools('')), 'add ports to root.move.test.dependencies');
+    });
+
+    it('offers a group in place of what the use already names for its tests', () => {
+      assert.equal(
+        fixed(tools(', test: { dependencies: [clock] }')),
+        'add outside to root.move.test.dependencies in place of clock',
+      );
+    });
+
+    it('keeps an entry that fills a slot out of the group it offers', () => {
+      const slotted = tools(', test: { dependencies: [ports] }', 'requires: [ports]');
+      assert.equal(fixed(slotted, 'src/clock/clock.ts'), 'add clock to root.move.test.dependencies');
+    });
+
+    it('offers nothing where the name already fills a slot with another module', () => {
+      const slotted = tools(', test: { dependencies: { ports: clock } }', 'requires: [ports]');
+      assert.equal(fixed(slotted), 'no declared path');
+    });
+
+    it('requires it only in the archetypes that hold the use', () => {
+      const nested = `
+root:
+  modules:
+    ports: { dir: src/ports, exposes: all }
+    tools: { dir: src/tools, archetype: tools }
+archetypes:
+  tools:
+    modules:
+      move: { dir: move, archetype: tool }
+      rename: { dir: rename, archetype: tool }
+  tool:
+    test: { modules: { tests: { files: '*.test.ts' } } }
+`;
+      assert.equal(
+        fixed(nested),
+        'add ports to tools.test.requires, bound in the test.dependencies of root.tools and add ports to tools.move.test.dependencies',
+      );
+    });
+  });
+
   it('names a module that a nearer one shadows with top., and offers no name where top. cannot reach', () => {
     const shadowed = `
 root:

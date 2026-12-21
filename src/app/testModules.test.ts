@@ -153,7 +153,7 @@ describe('test modules', () => {
     );
   });
 
-  it("tell a test reaching above its archetype to bring it in through the archetype's test.requires", () => {
+  it('tell a test reaching above its archetype to bring it in on the use of that archetype', () => {
     const { config, model } = shop();
     const [finding] = checkModel(
       config,
@@ -163,7 +163,7 @@ describe('test modules', () => {
     );
     assert.equal(
       finding!.message,
-      "src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of root (root)), which is above src/a. Add 'src/main.ts' to the files of root.main.exposes, add main to card.test.requires, bound in the test.dependencies of card.sub and root.cards and add main to card.tests.dependencies, or move the code. (+8 more in reach)",
+      "src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of root (root)), which is above src/a. Add 'src/main.ts' to the files of root.main.exposes and add main to root.cards.test.dependencies, or move the code. (+8 more in reach)",
     );
   });
 });

@@ -25,6 +25,7 @@ export interface Site {
   holder: ModuleView;
   add(config: ConfigData, ref: RefData): ConfigData;
   self?: string;
+  named: readonly RefData[];
   tests: boolean;
 }
 
@@ -78,7 +79,28 @@ const declarationSite = (config: ConfigData, module: ModuleView): Site => {
     add: (from, ref) =>
       withModule(from, archetype, module.name!, (data) => ({ ...data, using: [...data.using, ref] }) as ModuleData),
     self: module.name!,
+    named: declarationOf(config, module)!.using,
     tests: module.test === true,
+  };
+};
+
+const useSite = (config: ConfigData, used: ModuleView, holder: ModuleView): Site => {
+  const { inputs, groupInputs, testInputs, testGroupInputs } = declarationOf(config, used) as DirModuleData;
+  const slots = archetypeOf(config, used)!.testRequires ?? [];
+  const taken = [inputs, groupInputs, testInputs, testGroupInputs].flatMap((bound) => Object.keys(bound ?? {}));
+  return {
+    label: `${holder.archetype}.${used.name}.test.dependencies`,
+    holder,
+    add: (from, ref) =>
+      withModule(from, holder.archetype!, used.name!, (data) => {
+        const use = data as DirModuleData;
+        return taken.includes(show(ref)) ? use : { ...use, testInputs: { ...use.testInputs, [show(ref)]: ref } };
+      }),
+    self: used.name!,
+    named: Object.entries({ ...testInputs, ...testGroupInputs }).flatMap(([name, bound]) =>
+      slots.includes(name) ? [] : bound,
+    ),
+    tests: true,
   };
 };
 
@@ -86,6 +108,12 @@ export const sitesOf = (config: ConfigData, model: Model, file: string): Site[] 
   const module = model.moduleOf(file);
   if (!module || module.looseFiles.includes(file)) return [];
   return module.parent ? [declarationSite(config, module)] : [];
+};
+
+const useSitesOf = (config: ConfigData, model: Model, file: string): Site[] => {
+  const used = model.moduleOf(file)!.parent;
+  if (!model.isTest(file) || !used?.parent || used.test || archetypeOf(config, used)!.inline) return [];
+  return [useSite(config, used, used.parent)];
 };
 
 const surfacesOf = ({ exposes, testExposes }: ArchetypeData, tests: boolean): string[] => [
@@ -143,7 +171,8 @@ const nameable = (site: Site, module: ModuleView): boolean =>
 
 const usingChanges = function* (search: Search, config: ConfigData): Generator<Change[]> {
   const targets = reachable(search);
-  for (const site of sitesOf(config, search.model, search.from)) {
+  const { model, from } = search;
+  for (const site of [...sitesOf(config, model, from), ...useSitesOf(config, model, from)]) {
     const scopes = levels(config, site.holder);
     const own = scopes.flatMap((level, up) =>
       targets
@@ -182,8 +211,7 @@ const groupTaking = (
   site: Site,
   ref: RefData,
 ): { name: string; replaces: string[] } | undefined => {
-  const declared = archetypeOf(config, site.holder)!.modules.find((module) => module.name === site.self);
-  const named = new Set((declared?.using ?? []).map(refKey));
+  const named = new Set(site.named.map(refKey));
   const found = groupsInScope(config, site).find(
     (group) =>
       group.refs.some((member) => refKey(member) === refKey(ref)) &&
@@ -234,7 +262,8 @@ const chainTo = (config: ConfigData, holder: ModuleView, target: ModuleView): st
 
 const requireChanges = function* (search: Search, config: ConfigData): Generator<Change[]> {
   const targets = reachable(search).filter((target) => !target.test);
-  for (const site of sitesOf(config, search.model, search.from))
+  const { model, from } = search;
+  for (const site of [...useSitesOf(config, model, from), ...sitesOf(config, model, from)])
     for (const module of targets) {
       const chain = chainTo(config, site.holder, module);
       const changes = chain && requirement(config, site, chain, module);

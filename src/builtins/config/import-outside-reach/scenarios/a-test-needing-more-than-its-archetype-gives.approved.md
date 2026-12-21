@@ -1,0 +1,44 @@
+Rule: when one use of an archetype has a test that imports more than the archetype's tests reach, the advice extends that use's test.dependencies.
+
+```yaml warp.yaml
+root:
+  ruleset:
+    extends: [warp:boundaries]
+  modules:
+    ports: { dir: src/ports, exposes: all }
+    move: { dir: src/move, archetype: capability, test: { dependencies: [ports] } }
+    rename: { dir: src/rename, archetype: capability }
+archetypes:
+  capability:
+    test:
+      modules: { tests: { files: '*.test.ts' } }
+```
+
+```ts src/ports/node-filesystem.ts
+export const read = (path: string): string => path;
+```
+
+```ts src/move/move.test.ts
+import { read } from '../ports/node-filesystem.ts';
+
+export const moved = read('a.ts');
+```
+
+```ts src/rename/rename.test.ts
+import { read } from '../ports/node-filesystem.ts';
+
+export const renamed = read('a.ts');
+```
+
+```sh
+warp check
+```
+
+```text stdout
+src/rename/rename.test.ts:1 [import-outside-reach] src/rename/rename.test.ts (test module tests of capability src/rename) imports src/ports/node-filesystem.ts (root.ports src/ports), which is outside tests's reach. Add ports to root.rename.test.dependencies (warp.yaml:7), or move the code.
+
+By rule and module:
+  import-outside-reach  src/rename:tests  1
+
+1 finding
+```
