@@ -33,11 +33,13 @@ A comment carries one `why:` and one `until:` line naming something checkable; `
 
 ## How work lands
 
-- Never push to `main`. A change lands by pull request, merged with a merge commit or squash.
+- A change lands by a push to `main`, once `./do check` passes on it. If the push is refused because `main` moved, rebase
+  onto `origin/main`, run the check again, then push.
+- A pull request, such as Renovate's or release-please's, is merged with a merge commit or squash.
 - Commit subjects are [conventional commits](https://www.conventionalcommits.org/): release-please reads them to
   version and write the changelog, and the `commit-msg` hook refuses any other subject.
 
 ## Dated records stay as written
 
-A change across the repo, such as a find and replace, leaves dated records as they are: merged pull requests' bodies
-hold what was true when written.
+A change across the repo, such as a find and replace, leaves dated records as they are: commit messages and merged
+pull requests' bodies hold what was true when written.

@@ -78,9 +78,11 @@ them under c8, which collects V8 coverage from every child process; tests that r
 ## CI
 
 - `ci.yml` fetches the base branch on a pull request, because `./do audit` compares the lockfile with the base's and
-  a one-commit checkout has none. On `main` the audit compares the lockfile with itself, so it only warns.
-- `mutate.yml` runs on `main` as well as on pull requests: a pull request's cache is scoped to its own merge ref, so
-  only a run on `main` seeds the next pull request's
+  a one-commit checkout has none. On `main` the audit compares the lockfile with itself, so it only warns: for a
+  change pushed to `main`, the `./do check` run before the push is what refuses a new advisory.
+- `mutate.yml` runs on `main` as well as on pull requests: `./do check` leaves mutation out, so this run is the first to
+  mutate a change pushed to `main`. A pull request's cache is scoped to its own merge ref, so only a run on `main`
+  seeds the next pull request's
   ([GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)).
   The cache key hashes every file Stryker reads besides the mutated ones, because an incremental run reuses results
   whatever changes in them ([Stryker](https://stryker-mutator.io/docs/stryker-js/incremental)). The cache is saved
