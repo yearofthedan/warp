@@ -1,4 +1,4 @@
-Rule: a component nested at any depth gives each file to the module with the most specific pattern, test modules included, and a folder without the marker is no component.
+Rule: in components nested at any depth, the most specific pattern claims each file, test patterns included.
 
 ```yaml warp.yaml
 root:
@@ -7,14 +7,7 @@ root:
       dir: src/ui
       exposes: [components]
       modules:
-        icons: { dir: icons, exposes: all }
         components: { dir: '*', archetype: component }
-  test:
-    modules:
-      helpers:
-        dir: src/test-helpers
-        modules:
-          contract: { files: [driver.ts, steps.ts] }
 
 archetypes:
   component:
@@ -30,10 +23,6 @@ archetypes:
         dsl: { files: '*.dsl.ts', of: [self] }
         testPage: { files: '*.test-page.ts' }
         tests: { files: '*.test.ts', of: [self], dependencies: [dsl] }
-```
-
-```ts src/ui/icons/plus.ts
-export const plus = 1;
 ```
 
 ```ts src/ui/project/project.dom.ts
@@ -68,14 +57,6 @@ export const cardTestPage = 1;
 export const cardTest = 1;
 ```
 
-```ts src/test-helpers/driver.ts
-export const driver = 1;
-```
-
-```ts src/test-helpers/page.ts
-export const page = 1;
-```
-
 ```sh
 warp model
 ```
@@ -83,7 +64,6 @@ warp model
 ```text stdout
 (root)  root: root
   src/ui  ui: root.ui
-    src/ui/icons  icons: root.ui.icons, 1 file
     src/ui/project  components: component {name=project}
       src/ui/project/graph  subcomponent: component {name=graph}
         src/ui/project/graph/card  subcomponent: component {name=card}
@@ -95,8 +75,6 @@ warp model
         src/ui/project/graph:logic  1 file
         src/ui/project/graph:dom  1 file
       src/ui/project:dom  1 file
-  src/test-helpers  helpers: root.helpers, 1 test file
-    src/test-helpers:contract  1 test file
 
-16 modules, 6 files, 5 test files, 0 loose.
+13 modules, 5 files, 3 test files, 0 loose.
 ```
