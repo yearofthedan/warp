@@ -69,8 +69,6 @@ A scenario checks all of warp's output, so a new or changed message fails until 
 and approved. Each page in `docs/examples/` is a scenario too: its prose sits between the blocks, and what warp
 printed follows its `sh` block. A case the output cannot show, such as a cache or a git history, stays a test in `e2e/`.
 
-When warp gets a real project wrong, the case is added as a scenario, cut down to the files that show it.
-
 Stryker mutates the unit-tested core: the model, its rules, the reporters, `src/app/diff.ts` and `src/app/loosening.ts`, which run on
 in-memory facts. Analysis, config loading, git and the CLI read the disk and spawn processes, too slow to run once
 per mutant, so the integration and e2e tiers cover them. `stryker.vitest.config.ts` runs the unit tier alone.
