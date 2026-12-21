@@ -69,6 +69,8 @@ A scenario checks all of warp's output, so a new or changed message fails until 
 and approved. Each page in `docs/examples/` is a scenario too: its prose sits between the blocks, and what warp
 printed follows its `sh` block. A case the output cannot show, such as a cache or a git history, stays a test in `e2e/`.
 
+When warp gets a real project wrong, the case is added as a scenario, cut down to the files that show it.
+
 Stryker mutates the unit-tested core: the model, its rules, the reporters, `src/app/diff.ts` and `src/app/loosening.ts`, which run on
 in-memory facts. Analysis, config loading, git and the CLI read the disk and spawn processes, too slow to run once
 per mutant, so the integration and e2e tiers cover them. `stryker.vitest.config.ts` runs the unit tier alone.
@@ -77,15 +79,8 @@ them under c8, which collects V8 coverage from every child process; tests that r
 
 ## CI
 
-- `ci.yml` fetches the base branch on a pull request, because `./do audit` and `./do compare` read the base and
+- `ci.yml` fetches the base branch on a pull request, because `./do audit` compares the lockfile with the base's and
   a one-commit checkout has none. On `main` the audit compares the lockfile with itself, so it only warns.
-- `ci.yml` runs `./do compare` on a pull request. It runs the base's warp and the pull request's over the base's
-  source, and writes the findings added, removed or changed in value, and the files that moved to another module, to
-  the run's summary, with a notice when there are any. A difference may be intended, so it never fails the build.
-  Each warp reads its own `scripts/_compare.yaml`, so a change to the config language compares too once that file is
-  updated with it. That config is strict on purpose: warp's source passes `warp.yaml`, which would leave no findings
-  to compare, and a rule that stopped reporting would go unseen. A rule that finds nothing in warp's source even so,
-  such as `file-cycle`, is covered by its scenarios alone.
 - `mutate.yml` runs on `main` as well as on pull requests: a pull request's cache is scoped to its own merge ref, so
   only a run on `main` seeds the next pull request's
   ([GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)).

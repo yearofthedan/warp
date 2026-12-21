@@ -1,5 +1,0 @@
-if [ -n "${GITHUB_BASE_REF:-}" ]; then
-  default_base="origin/$GITHUB_BASE_REF"
-else
-  default_base='origin/main'
-fi
