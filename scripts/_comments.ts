@@ -35,7 +35,6 @@ const byExtension: Record<string, Syntax> = {
 const byDirectory: [RegExp, Syntax][] = [
   [/^scripts\/[^/.]+$/, 'hash'],
   [/^\.vite-hooks\/[^/.]+$/, 'hash'],
-  [/^acceptance\/[^/]+\/source$/, 'none'],
 ];
 
 export const syntaxOf = (path: string): Syntax | undefined => {

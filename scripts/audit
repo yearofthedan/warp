@@ -3,14 +3,8 @@
 
 set -eu
 
-base=${AUDIT_BASE:-}
-if [ -z "$base" ]; then
-  if [ -n "${GITHUB_BASE_REF:-}" ]; then
-    base="origin/$GITHUB_BASE_REF"
-  else
-    base='origin/main'
-  fi
-fi
+. "$(dirname "$0")/_base"
+base=${AUDIT_BASE:-$default_base}
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
