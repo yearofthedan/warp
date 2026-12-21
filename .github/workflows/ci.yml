@@ -22,6 +22,4 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: ./do check
-      - run: ./do compare
-        if: github.event_name == 'pull_request'
       - run: pnpm build
