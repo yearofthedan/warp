@@ -72,17 +72,25 @@ printed follows its `sh` block. A case the output cannot show, such as a cache o
 Stryker mutates the unit-tested core: the model, its rules, the reporters, `src/app/diff.ts` and `src/app/loosening.ts`, which run on
 in-memory facts. Analysis, config loading, git and the CLI read the disk and spawn processes, too slow to run once
 per mutant, so the integration and e2e tiers cover them. `stryker.vitest.config.ts` runs the unit tier alone.
+
+`./do check` ends with `./do mutate-changed`, which mutates only the lines changed since the branch left `origin/main`,
+uncommitted edits and new files included, in the files `stryker.config.mjs` lists. It fails when the unit tests catch
+under 80% of those mutants, and prints the ones they missed. One missed mutant never fails it, because on a change with
+four mutants or fewer a single miss is already under 80%. It keeps no results between runs, so it leaves alone the
+incremental file `./do mutate` reuses.
+
 `./do coverage` reports how much of `src/` the warp processes spawned by the e2e tier and the scenarios run. It runs
 them under c8, which collects V8 coverage from every child process; tests that run inside Vitest are not counted.
 
 ## CI
 
-- `ci.yml` fetches the base branch on a pull request, because `./do audit` compares the lockfile with the base's and
-  a one-commit checkout has none. On `main` the audit compares the lockfile with itself, so it only warns: for a
-  change pushed to `main`, the `./do check` run before the push is what refuses a new advisory.
-- `mutate.yml` runs on `main` as well as on pull requests: `./do check` leaves mutation out, so this run is the first to
-  mutate a change pushed to `main`. A pull request's cache is scoped to its own merge ref, so only a run on `main`
-  seeds the next pull request's
+- `ci.yml` fetches the base branch on a pull request, because `./do audit` compares the lockfile with the base's,
+  `./do mutate-changed` compares the source with it, and a one-commit checkout has none. On `main` both compare the
+  commit with itself, so the audit only warns and no mutant runs: for a change pushed to `main`, the `./do check` run
+  before the push is what refuses a new advisory or untested lines.
+- `mutate.yml` mutates every file Stryker covers, where `./do check` mutates only the changed lines, so it catches a
+  change that leaves other code less well tested. It runs on `main` as well as on pull requests: a pull request's cache
+  is scoped to its own merge ref, so only a run on `main` seeds the next pull request's
   ([GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)).
   The cache key hashes every file Stryker reads besides the mutated ones, because an incremental run reuses results
   whatever changes in them ([Stryker](https://stryker-mutator.io/docs/stryker-js/incremental)). The cache is saved

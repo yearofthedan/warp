@@ -13,7 +13,8 @@ expect_vp 'check' "check runs vp check from node_modules"
 expect_vp 'tsc -p .*/tsconfig.json' "check type-checks with the pinned tsc"
 if [ "$(grep -c '^pnpm audit --json$' "$VP_LOG")" = 2 ]; then ok "check audits the head and the base"; else no "check audits the head and the base"; fi
 expect_vp 'test' "check runs the tests"
-if [ "$(tail -n 1 "$VP_LOG")" = 'node src/cli.ts check --fail' ]; then ok "check ends with warp checking itself"; else no "check ends with warp checking itself"; fi
+expect_vp_literal 'node src/cli.ts check --fail' "check runs warp on itself"
+if tail -n 1 "$VP_LOG" | grep -q '^node scripts/_mutate-changed.mjs '; then ok "check ends with the mutants on the changed lines"; else no "check ends with the mutants on the changed lines"; fi
 
 printf '#!/bin/sh\necho "vp $*" >> "$VP_LOG"\n[ "$1" = check ] && exit 1\nexit 0\n' >"$copy/node_modules/.bin/vp"
 run_copy check
