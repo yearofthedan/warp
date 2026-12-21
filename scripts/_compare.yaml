@@ -1,0 +1,48 @@
+root:
+  description: "Strict on purpose, so that warp's own source, which passes warp.yaml, gives ./do compare findings to compare"
+  ruleset:
+    extends: [warp:boundaries, warp:cohesion, warp:coupling]
+    rules:
+      function-cohesion: { maxLines: 1 }
+      cognitive-complexity: { max: 1 }
+      class-cohesion: { maxLines: 1 }
+      file-cohesion: { maxLines: 1 }
+      module-size: { max: 1 }
+      export-consumers: { max: 1 }
+      export-spread: { max: 1 }
+      export-surface: { max: 1 }
+      module-dependencies: { max: 1 }
+  modules:
+    domain: { dir: src/domain, archetype: folder }
+    app: { dir: src/app, dependencies: ['node:*'], exposes: { files: ['*.ts'] } }
+    adapters: { dir: src/adapters, archetype: folder, dependencies: [domain, 'npm:*', 'node:*'] }
+    builtins:
+      dir: src/builtins
+      exposes: [helpers]
+      provides: { toolbox: [helpers, domain, 'npm:*'] }
+      modules:
+        helpers: { files: '*.ts', exposes: all }
+        code: { dir: 'code/*', archetype: rule, dependencies: [toolbox] }
+        config: { dir: 'config/*', archetype: rule, dependencies: [toolbox] }
+    entries: { files: 'src/*.ts', dependencies: [domain, app, adapters, builtins] }
+    tooling: { files: 'scripts/*.ts', dependencies: ['node:*'], exposes: all }
+  test:
+    modules:
+      e2e: { dir: e2e, dependencies: ['npm:*'] }
+
+archetypes:
+  folder:
+    exposes: [code]
+    modules:
+      folders: { dir: '*', archetype: folder }
+      code: { files: '*.ts', dependencies: [folders], exposes: all }
+    test:
+      modules:
+        tests: { files: '*.test.ts', of: [self], dependencies: ['npm:*'] }
+  rule:
+    marker: README.md
+    entry: rule.ts
+    requires: toolbox
+    test:
+      modules:
+        tests: { files: '*.test.ts', of: [self], dependencies: ['npm:*'] }

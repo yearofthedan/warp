@@ -77,11 +77,15 @@ them under c8, which collects V8 coverage from every child process; tests that r
 
 ## CI
 
-- `ci.yml` fetches the base branch on a pull request, because `./do audit` compares the lockfile with the base's and
+- `ci.yml` fetches the base branch on a pull request, because `./do audit` and `./do compare` read the base and
   a one-commit checkout has none. On `main` the audit compares the lockfile with itself, so it only warns.
-- `ci.yml` runs `./do acceptance` after `./do check`, outside it, so the local check doesn't depend on
-  [working title](https://github.com/yearofthedan/working-title), another repository. A change that moves working
-  title's findings re-approves them in the same pull request.
+- `ci.yml` runs `./do compare` on a pull request. It runs the base's warp and the pull request's over the base's
+  source, and writes the findings added, removed or changed in value, and the files that moved to another module, to
+  the run's summary, with a notice when there are any. A difference may be intended, so it never fails the build.
+  Each warp reads its own `scripts/_compare.yaml`, so a change to the config language compares too once that file is
+  updated with it. That config is strict on purpose: warp's source passes `warp.yaml`, which would leave no findings
+  to compare, and a rule that stopped reporting would go unseen. A rule that finds nothing in warp's source even so,
+  such as `file-cycle`, is covered by its scenarios alone.
 - `mutate.yml` runs on `main` as well as on pull requests: a pull request's cache is scoped to its own merge ref, so
   only a run on `main` seeds the next pull request's
   ([GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)).
