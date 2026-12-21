@@ -1,0 +1,13 @@
+#!/bin/sh
+# help: Fail when the unit tests catch under 80% of the mutants on the lines changed since origin/main.
+
+set -eu
+
+cd "$(dirname "$0")/.."
+
+if ! command -v stryker >/dev/null 2>&1; then
+  echo "stryker is not installed. Run pnpm install, then try again." >&2
+  exit 1
+fi
+
+exec node scripts/_mutate-changed.mjs "origin/${GITHUB_BASE_REF:-main}"
