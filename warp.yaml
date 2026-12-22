@@ -9,24 +9,24 @@ root:
       entry: index.ts
       modules:
         domain:
-          description: What warp knows, with no I/O
+          description: "Describing a codebase's modules, and judging its code against them"
           dir: domain
           exposes: [concept, facts, language]
           ruleset: { rules: { export-consumers: off } }
           modules:
             concept:
-              description: 'Every other folder here: one idea each, free to use the others but never in a loop'
+              description: "Every other folder here: one idea in warp's vocabulary"
               dir: '*'
               archetype: concept
               dependencies: [domain]
               test: { dependencies: [domain, npm:yaml, testing] }
             facts:
-              description: What a rule sees of the source, which depends on no other concept
+              description: "What is known about a project's source, for rules to judge"
               dir: facts
               dependencies: []
               exposes: all
             language:
-              description: Compiling a warp.yaml in stages, which know the shared names but not each other
+              description: Compiling a warp.yaml into config data, and reporting what is wrong in it
               dir: language
               entry: compile.ts
               dependencies: [domain]
@@ -40,24 +40,24 @@ root:
           dependencies: [domain, ports, 'node:crypto']
           exposes: all
         ports:
-          description: All that an adapter may know of app
+          description: 'What app needs from outside, as interfaces'
           files: app/ports.ts
           dependencies: [domain]
           exposes: all
         adapters:
-          description: What app reaches through its ports, and the output formats. No adapter knows another
+          description: 'Connecting warp to what is outside it: source files, git, and whoever reads its output'
           dir: adapters
           exposes: [adapter, analysis, config]
           ruleset: { rules: { package-glob: off } }
           modules:
             adapter:
-              description: 'Every other folder here: may use Node, but no npm package'
+              description: 'Every other folder here: one outside thing warp works with or reports to'
               dir: '*'
               archetype: adapter
               dependencies: [domain, ports, 'node:*']
               test: { dependencies: [npm:yaml, testing] }
             analysis:
-              description: The only adapter that knows TypeScript
+              description: Reading a TypeScript project into facts
               dir: analysis
               exposes: [main]
               ruleset: { rules: { module-dependencies: { ignore: [domain] } } }
@@ -70,7 +70,7 @@ root:
                 modules:
                   tests: { files: '*.test.ts', of: [self], dependencies: [domain, ports, testing] }
             config:
-              description: The only adapter that knows YAML
+              description: Finding and reading a warp.yaml, and loading its plugins
               dir: config
               archetype: adapter
               dependencies: [domain, ports, 'node:*', npm:yaml]
