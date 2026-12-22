@@ -1,8 +1,8 @@
-import { type ArchetypeData, type DirModuleData, isTestData, type RefData, usersOf } from '../config/data.ts';
-import type { PendingRef } from './structure.ts';
+import { type ArchetypeData, type DirModuleData, isTestData, type RefData, usersOf } from '../../config/data.ts';
+import type { PendingRef } from '../names/scope.ts';
 import { exposedProblem } from './references.ts';
-import { show } from '../config/text.ts';
-import type { Fail } from './shared.ts';
+import { show } from '../../config/text.ts';
+import type { Fail } from '../shared/shared.ts';
 
 interface Site {
   holder: ArchetypeData;

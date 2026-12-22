@@ -26,11 +26,14 @@ root:
               dependencies: []
               exposes: all
             language:
-              description: Compiling a warp.yaml, used only through its entry
+              description: Compiling a warp.yaml in stages, which know the shared names but not each other
               dir: language
               entry: compile.ts
               dependencies: [domain]
-              ruleset: { rules: { module-size: { max: 1500 } } }
+              modules:
+                stage: { dir: '*', dependencies: [domain, shared, names], exposes: all }
+                names: { dir: names, dependencies: [domain, shared], exposes: all }
+                shared: { dir: shared, dependencies: [], exposes: all }
         app:
           description: Loading a config, running the rules on a model, and diffing two commits
           files: 'app/*.ts'

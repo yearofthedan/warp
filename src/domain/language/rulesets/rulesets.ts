@@ -1,12 +1,9 @@
-import { ConfigError } from '../errors/configError.ts';
-import type { RefData, RuleSettingsData, RulesetData } from '../config/data.ts';
-import { type Fail, isRecord, list } from './shared.ts';
-
-export type Names = (entry: string, where: string) => RefData | undefined;
+import { ConfigError } from '../../errors/configError.ts';
+import type { RefData, RuleSettingsData, RulesetData } from '../../config/data.ts';
+import type { Names, ParseRuleset } from '../names/ruleset.ts';
+import { type Fail, isRecord, list } from '../shared/shared.ts';
 
 export type ParseRules = (value: unknown, at: string, names?: Names) => RuleSettingsData | undefined;
-
-export type ParseRuleset = (value: unknown, at: string, names?: Names) => RulesetData | undefined;
 
 export interface Rulesets {
   parse: ParseRuleset;
