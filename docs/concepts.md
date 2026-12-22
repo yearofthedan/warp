@@ -73,8 +73,8 @@ place, named by its path. See [config.md](config.md#archetypes).
 
 ### Loose file
 
-A file in a folder module that none of its files modules matches. Before `lib` had a module, `src/lib/format.ts` was
-loose, and [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) reported it.
+A file in a folder module that none of its files modules matches. Without the `lib` module, `src/lib/format.ts` would
+be loose, and [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) would report it.
 
 ### Model
 
