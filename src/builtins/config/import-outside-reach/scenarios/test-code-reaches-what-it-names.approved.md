@@ -7,7 +7,7 @@ root:
   modules:
     domain: { dir: src/domain }
     application: { dir: src/application, dependencies: [domain] }
-    orders: { dir: src/orders, dependencies: [application], test: { modules: { tests: { files: '*.test.ts' } } } }
+    orders: { dir: src/orders, dependencies: [application], test: { modules: { tests: { files: '*.test.ts' } } }, exposes: [] }
   test:
     modules:
       drivers: { dir: src/test-helpers/drivers }

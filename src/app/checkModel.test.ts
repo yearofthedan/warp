@@ -188,7 +188,7 @@ root:
   modules:
     domain: { dir: domain }
     generated: { dir: generated, ruleset: { rules: off } }
-    main: { files: main.ts, ruleset: { rules: { import-outside-reach: off } } }
+    main: { files: main.ts, exposes: [], ruleset: { rules: { import-outside-reach: off } } }
 `,
       {
         'main.ts': ['domain/order.ts'],
@@ -231,6 +231,7 @@ root:
         ['domain/order.ts', 'domain'],
         ['domain/order.test.ts', 'domain:tests'],
         ['warp.yaml', undefined],
+        ['warp.yaml', undefined],
       ],
     );
   });
@@ -264,9 +265,9 @@ describe('code measures', () => {
 root:
   ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { cognitive-complexity: { max: 20 } } }
   modules:
-    scripts: { files: 'scripts/*.ts', ruleset: { rules: { cognitive-complexity: off } } }
-    specs: { files: '*.test.ts', ruleset: { rules: { cognitive-complexity: { max: 30 } } } }
-    src: { files: '*.ts' }
+    scripts: { files: 'scripts/*.ts', exposes: [], ruleset: { rules: { cognitive-complexity: off } } }
+    specs: { files: '*.test.ts', exposes: [], ruleset: { rules: { cognitive-complexity: { max: 30 } } } }
+    src: { files: '*.ts', exposes: [] }
 `;
     return { app };
   };
@@ -283,7 +284,7 @@ root:
   });
 
   it("falls back to the rule's defaults", () => {
-    const plain = "root: { modules: { src: { files: '*.ts' } } }";
+    const plain = "root: { modules: { src: { files: '*.ts', exposes: [] } } }";
     const measured = [complex('a.ts', 16), complex('b.ts', 15)];
     const { config, model } = modelOf(plain, Object.fromEntries(measured.map((file) => [file.path, []])));
     assert.deepEqual(keys(checkModel(config, model, { files: measured }, builtinRules)), [

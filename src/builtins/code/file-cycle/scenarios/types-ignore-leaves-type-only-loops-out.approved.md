@@ -7,7 +7,7 @@ root:
     rules:
       file-cycle: { types: ignore }
   modules:
-    src: { dir: src }
+    src: { dir: src, exposes: [] }
 ```
 
 ```ts src/order.ts

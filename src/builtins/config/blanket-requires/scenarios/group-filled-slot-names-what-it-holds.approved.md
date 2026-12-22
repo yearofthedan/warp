@@ -19,7 +19,7 @@ root:
           test:
             requires: [testing]
             modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } }
-    main: { files: src/main.ts, dependencies: [engine] }
+    main: { files: src/main.ts, dependencies: [engine], exposes: [] }
   test:
     provides: { testing: [shared, npm:vitest] }
     modules:

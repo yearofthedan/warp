@@ -9,9 +9,10 @@ root:
     log: { dir: src/log }
     adapters:
       dir: src/adapters
+      exposes: []
       dependencies: [log]
       modules:
-        db: { dir: db, dependencies: [log] }
+        db: { dir: db, dependencies: [log], exposes: [] }
 ```
 
 ```ts src/domain/order.ts
@@ -33,7 +34,7 @@ warp check
 ```
 
 ```text stdout
-src/adapters/db/db.ts:2 [import-outside-reach] src/adapters/db/db.ts (root.adapters.db src/adapters/db) imports src/domain/order.ts (root.domain src/domain), which is outside db's reach. Add domain to root.adapters.dependencies (warp.yaml:9) and add domain to root.adapters.db.dependencies (warp.yaml:11), or move the code. (+1 more in reach)
+src/adapters/db/db.ts:2 [import-outside-reach] src/adapters/db/db.ts (root.adapters.db src/adapters/db) imports src/domain/order.ts (root.domain src/domain), which is outside db's reach. Add domain to root.adapters.dependencies (warp.yaml:10) and add domain to root.adapters.db.dependencies (warp.yaml:12), or move the code. (+1 more in reach)
 
 By rule and module:
   import-outside-reach  src/adapters/db  1

@@ -8,13 +8,15 @@ root:
     domain: { dir: src/domain }
     area:
       dir: src/area
+      exposes: []
       modules:
         comps: { dir: '*', archetype: comp }
 
 archetypes:
   comp:
+    exposes: []
     modules:
-      logic: { files: '*.ts' }
+      logic: { files: '*.ts', exposes: [] }
 ```
 
 ```ts src/domain/order.ts
@@ -32,7 +34,7 @@ warp check
 ```
 
 ```text stdout
-src/area/a/a.ts:1 [import-outside-reach] src/area/a/a.ts (logic of comp src/area/a) imports src/domain/order.ts (root.domain src/domain), which is outside logic's reach. Add domain to comp.requires (warp.yaml:12), bound in the dependencies of root.area.comps and add domain to comp.logic.dependencies (warp.yaml:14), or move the code.
+src/area/a/a.ts:1 [import-outside-reach] src/area/a/a.ts (logic of comp src/area/a) imports src/domain/order.ts (root.domain src/domain), which is outside logic's reach. Add domain to comp.requires (warp.yaml:13), bound in the dependencies of root.area.comps and add domain to comp.logic.dependencies (warp.yaml:16), or move the code.
 
 By rule and module:
   import-outside-reach  src/area/a:logic  1

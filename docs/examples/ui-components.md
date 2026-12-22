@@ -64,7 +64,7 @@ root:
           dir: '*'
           archetype: component
           dependencies: [strings, icons]
-    main: { files: src/main.ts, dependencies: [ui] }
+    main: { files: src/main.ts, dependencies: [ui], exposes: [] }
   test:
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
@@ -129,7 +129,8 @@ export const page = renderCart([3, 4]);
 ```
 
 `badge` exposes only its render, so `cart.dom.ts` reaching `badge.ts` is a finding. The cart's grant to
-`subcomponent.render`, the way in meant for this import, goes unused, so `dead-config` reports it too. The fix is in the code, as [fixing
+`subcomponent.render`, the way in meant for this import, goes unused, and nothing imports the badge's render, so
+`dead-config` reports both. The fix is in the code, as [fixing
 findings](../fixing-findings.md#decide-is-the-dependency-intended) describes: the cart calls `renderBadge`, and the
 badge keeps how it counts to itself.
 
@@ -140,10 +141,11 @@ warp check
 ```text stdout
 src/ui/cart/cart.dom.ts:2 [import-outside-reach] src/ui/cart/cart.dom.ts (render of component src/ui/cart) imports src/ui/cart/badge/badge.ts (logic of component src/ui/cart/badge), which src/ui/cart/badge keeps private (it exposes render). Import what src/ui/cart/badge exposes instead. Or, if src/ui/cart/badge/badge.ts should be public, add logic to root.ui.archetypes.component.exposes (warp.yaml:10) (all 2 component modules).
 warp.yaml:17 [dead-config] root.ui.archetypes.component.render.dependencies names subcomponent.render, but nothing in src/ui/cart:render, src/ui/cart/badge:render imports through it. Remove it.
+warp.yaml:17 [dead-config] root.ui.archetypes.component.render holds src/ui/cart/badge:render, but nothing outside src/ui/cart/badge:render imports it. Remove src/ui/cart/badge:render, or import it where it is needed.
 
 By rule and module:
-  dead-config           warp.yaml           1
+  dead-config           warp.yaml           2
   import-outside-reach  src/ui/cart:render  1
 
-2 findings
+3 findings
 ```

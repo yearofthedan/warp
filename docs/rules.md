@@ -24,7 +24,7 @@ plugins: see [custom-rules.md](custom-rules.md).
 | [`module-cycle`](../src/builtins/code/module-cycle/README.md) | A loop among sibling modules. | `types` |
 | [`file-cycle`](../src/builtins/code/file-cycle/README.md) | A loop among files. | `types` |
 | [`cross-module-reexport`](../src/builtins/code/cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
-| [`dead-config`](../src/builtins/config/dead-config/README.md) | A `dependencies` entry, a surface or a module the code doesn't use, or an `exposes: all` that repeats the default. | |
+| [`dead-config`](../src/builtins/config/dead-config/README.md) | A `dependencies` entry or a surface the code doesn't use, an open module nothing imports, a module that matches no files, or an `exposes: all` that repeats the default. | |
 | [`unused-export`](../src/builtins/code/unused-export/README.md) | A name on a module's entry or exposed files that no other module imports. | |
 
 ## Cohesion

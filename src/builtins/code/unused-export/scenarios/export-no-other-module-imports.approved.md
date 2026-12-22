@@ -6,9 +6,10 @@ root:
   modules:
     app:
       dir: src
+      exposes: []
       modules:
         billing: { dir: billing, entry: index.ts }
-        ui: { dir: ui, dependencies: [billing] }
+        ui: { dir: ui, dependencies: [billing], exposes: [] }
 ```
 
 ```ts src/billing/refund.ts

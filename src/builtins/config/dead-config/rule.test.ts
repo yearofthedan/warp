@@ -73,7 +73,7 @@ root:
     domain: { dir: domain }
     ports: { dir: ports, dependencies: [domain] }
     ui: { dir: ui, archetype: ui }
-    main: { files: main.ts, dependencies: [ui, ports, npm:react] }${extra}
+    main: { files: main.ts, dependencies: [ui, ports, npm:react], exposes: [] }${extra}
   test:
     provides: { testing: [npm:vitest] }
     modules:
@@ -87,7 +87,7 @@ archetypes:
 const used: FileFacts[] = [
   facts('ports/store.ts', ['domain/order.ts']),
   facts('ui/card/card.ts', [], ['lit']),
-  facts('main.ts', ['ui/card/card.ts', 'ui/view.ts', 'ports/store.ts'], ['react']),
+  facts('main.ts', ['ui/card/card.ts', 'ui/list/list.ts', 'ui/view.ts', 'ports/store.ts'], ['react']),
   facts('main.test.ts', ['ui/view.driver.ts'], ['vitest', 'jsdom']),
 ];
 
@@ -148,11 +148,12 @@ root:
     domain: { dir: domain }
     adapters:
       dir: adapters
+      exposes: []
       dependencies: [domain, 'node:*', npm:yaml]
       test: { dependencies: [npm:vitest] }
       modules:
-        git: { dir: git, dependencies: ['node:*'] }
-        db: { dir: db, dependencies: [domain, 'node:*'] }
+        git: { dir: git, dependencies: ['node:*'], exposes: [] }
+        db: { dir: db, dependencies: [domain, 'node:*'], exposes: [] }
 `;
     const files = ['domain/order.ts', 'adapters/index.ts', 'adapters/git/git.ts', 'adapters/db/db.ts'];
     const analyzed = [
@@ -176,11 +177,13 @@ root:
     ports: { dir: ports }
     adapters:
       dir: adapters
+      exposes: []
       dependencies: [npm:yaml, ports]
       test: { dependencies: [domain, npm:vitest] }
       modules:
         git:
           dir: git
+          exposes: []
           test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [domain, npm:yaml, ports] } } }
 `;
     const files = [
@@ -237,19 +240,21 @@ root:
 archetypes:
   feature:
     requires: [lib]
+    exposes: []
     modules:
       area:
         dir: a
+        exposes: []
         dependencies: [lib]
         modules:
-          part: { dir: part, dependencies: [lib] }
+          part: { dir: part, dependencies: [lib], exposes: [] }
 `;
     const files = ['ui/index.ts', 'ui/a/a.ts', 'ui/a/part/p.ts'];
     assert.deepEqual(check(structure, [facts('ui/a/part/p.ts', [], ['node:path'])], { files }), []);
   });
 
   it('counts a package using once any file it covers imports the package', () => {
-    const main = facts('main.ts', ['ui/card/card.ts', 'ui/view.ts', 'ports/store.ts']);
+    const main = facts('main.ts', ['ui/card/card.ts', 'ui/list/list.ts', 'ui/view.ts', 'ports/store.ts']);
     assert.deepEqual(keys(check(app(), [...without('main.ts'), main])), [
       `${rule}:grant:root.main.dependencies->npm:react`,
     ]);
@@ -313,7 +318,7 @@ archetypes:
   });
 
   it('passes a group entry that one module naming the group imports through, though another never does', () => {
-    const grouped = app({ extra: '\n    extra: { files: extra.ts, dependencies: [testing] }' })
+    const grouped = app({ extra: '\n    extra: { files: extra.ts, dependencies: [testing], exposes: [] }' })
       .replace('  test:\n    provides: { testing: [npm:vitest] }', '  provides: { testing: [npm:react] }\n  test:')
       .replace('[ui, ports, npm:react]', '[ui, ports, testing]')
       .replace('[npm:jsdom, testing]', '[npm:jsdom, npm:vitest]');
@@ -368,18 +373,6 @@ archetypes:
     );
   });
 
-  it('passes a module without exposes, or with an empty list, that nothing imports', () => {
-    const idle = (exposes: string) => `
-root:
-  modules:
-    domain: { dir: domain${exposes} }
-    main: { files: main.ts${exposes} }
-`;
-    const files = ['domain/order.ts', 'main.ts'];
-    assert.deepEqual(check(idle(''), [], { files }), []);
-    assert.deepEqual(check(idle(', exposes: []'), [], { files }), []);
-  });
-
   it('flags exposes: all as the default, whether or not anything imports the module', () => {
     const structure = `
 root:
@@ -396,6 +389,7 @@ root:
         `${rule}:default:root.domain:exposes: all`,
         `${rule}:default:root.main:exposes: all`,
         `${rule}:default:root.tests:exposes: all`,
+        `${rule}:unimported:root.main`,
       ].toSorted((one, other) => keys(findings).indexOf(one) - keys(findings).indexOf(other)),
     );
     const main = findings.find((finding) => finding.key.includes('root.main'))!;
@@ -433,9 +427,11 @@ archetypes:
   });
 
   it('judges each named surface on its own, and never the root', () => {
-    const main = facts('main.ts', ['ui/card/card.ts', 'ports/store.ts'], ['react']);
+    const main = facts('main.ts', ['ui/card/card.ts', 'ui/list/list.ts', 'ports/store.ts'], ['react']);
     assert.deepEqual(
-      check(app(), [...without('main.ts'), main]).map((finding) => [finding.message, finding.details]),
+      check(app(), [...without('main.ts'), main])
+        .filter((finding) => finding.key.includes(':surface:'))
+        .map((finding) => [finding.message, finding.details]),
       [
         [
           'ui exposes view, but nothing outside ui imports it. Remove it from the list, or use the module where it is needed.',
@@ -514,7 +510,7 @@ archetypes:
     const rest = used.filter((file) => !['main.ts', 'ui/card/card.ts'].includes(file.path));
     const findings = check(app().replace('  card:\n', "  card:\n    exposes: { files: '*.ts' }\n"), [...rest, main]);
     assert.deepEqual(
-      findings.filter((finding) => finding.key.includes(':card')).map((finding) => finding.message),
+      findings.filter((finding) => /:(grant|surface):card/.test(finding.key)).map((finding) => finding.message),
       [
         'card.src.dependencies names npm:lit, but nothing in ui/card:src, ui/list:src imports through it. Remove it.',
         'card exposes: { files: [*.ts] }, but nothing outside ui/card, ui/list imports it. Write exposes: [] in its place, or use the module where it is needed.',
@@ -583,7 +579,7 @@ archetypes:
 `;
     const tree = ['src/index.ts', 'src/lib/index.ts'];
     const findings = check(root, [], { files: tree });
-    assert.deepEqual(keys(findings), [`${rule}:surface:lib:entry: index.ts`]);
+    assert.ok(keys(findings).includes(`${rule}:surface:lib:entry: index.ts`));
   });
 
   it('reports nothing where a ruleset turns it off everywhere', () => {
@@ -607,6 +603,132 @@ archetypes:
       keyed(app().replace('\n  card:\n', `\n  card:\n    ruleset: { rules: { ${rule}: off } }\n`)),
       keyed().filter((key) => !key.includes(':card')),
     );
+  });
+
+  describe('a module nothing imports', () => {
+    const unimported = (structure: string, analyzed: FileFacts[], files: string[]) =>
+      check(structure, analyzed, { files })
+        .filter((finding) => finding.key.includes(':unimported:'))
+        .map((finding) => [finding.key, finding.message]);
+
+    const pair = (domain = '', extra = '') => `
+root:
+  modules:
+    domain: { dir: domain${domain} }
+    main: { files: main.ts, dependencies: [${domain === '' ? 'domain' : ''}], exposes: [] }${extra}
+`;
+    const files = ['domain/order.ts', 'domain/money.ts', 'main.ts'];
+    const inside = facts('domain/money.ts', ['domain/order.ts']);
+
+    it('is reported when only its own files import it', () => {
+      const findings = check(pair(), [inside], { files });
+      const finding = findings.find((candidate) => candidate.key === `${rule}:unimported:root.domain`)!;
+      assert.equal(
+        finding.message,
+        'root.domain is open, but nothing outside domain imports it. Remove the module, or write exposes: [] on it if nothing is meant to import it.',
+      );
+      assert.deepEqual(finding.details, {
+        kind: 'unimported',
+        declaredIn: 'root.domain',
+        layer: 'production',
+        modules: ['domain'],
+      });
+    });
+
+    it('passes once a file outside imports it, or once it writes exposes: []', () => {
+      assert.deepEqual(unimported(pair(), [facts('main.ts', ['domain/order.ts'])], files), []);
+      assert.deepEqual(unimported(pair(', exposes: []'), [inside], files), []);
+    });
+
+    it('passes when it is imported through a re-export, or re-exports what is imported', () => {
+      const barrel = facts('main.ts');
+      barrel.imports = [{ ...facts('main.ts', ['domain/order.ts']).imports[0]!, via: 'ports/store.ts' }];
+      const structure = pair('', '\n    ports: { dir: ports }').replace('[domain]', '[domain, ports]');
+      assert.deepEqual(unimported(structure, [barrel], [...files, 'ports/store.ts']), []);
+    });
+
+    it('is left to its own finding when it narrows its surface or matches no files', () => {
+      const structure = pair(
+        '',
+        "\n    ports: { dir: ports, exposes: { files: store.ts } }\n    styles: { files: '*.css' }",
+      );
+      const analyzed = [facts('main.ts', ['domain/order.ts'])];
+      assert.deepEqual(unimported(structure, analyzed, [...files, 'ports/store.ts']), []);
+    });
+
+    it('counts a test that names it in dependencies, and not one that opens it with of', () => {
+      const tested = (tests: string) => pair('', `\n  test: { modules: { tests: { files: '*.test.ts', ${tests} } } }`);
+      const analyzed = [facts('main.test.ts', ['domain/order.ts'])];
+      const all = [...files, 'main.test.ts'];
+      assert.deepEqual(unimported(tested('dependencies: [domain]'), analyzed, all), []);
+      assert.deepEqual(
+        unimported(tested('of: [self]'), analyzed, all).map(([key]) => key),
+        [`${rule}:unimported:root.domain`],
+      );
+    });
+
+    it('leaves test modules alone', () => {
+      const structure = pair('', '\n  test: { modules: { helpers: { dir: helpers } } }');
+      const analyzed = [facts('main.ts', ['domain/order.ts'])];
+      assert.deepEqual(unimported(structure, analyzed, [...files, 'helpers/seed.ts']), []);
+    });
+
+    it('is reported only at the outermost module, or at the inner one when a sibling inside is imported', () => {
+      const nested = `
+root:
+  modules:
+    adapters: { dir: adapters, modules: { db: { dir: db }, git: { dir: git } } }
+    main: { files: main.ts, dependencies: [adapters], exposes: [] }
+`;
+      const all = ['adapters/index.ts', 'adapters/db/db.ts', 'adapters/git/git.ts', 'main.ts'];
+      const reported = (analyzed: FileFacts[]) => unimported(nested, analyzed, all).map(([key]) => key);
+      assert.deepEqual(reported([facts('adapters/index.ts', ['adapters/db/db.ts'])]), [
+        `${rule}:unimported:root.adapters`,
+      ]);
+      assert.deepEqual(reported([facts('main.ts', ['adapters/db/db.ts'])]), [`${rule}:unimported:root.adapters.git`]);
+    });
+
+    const folder = (kind = '', ruleset = '') => `
+root:
+  modules:
+    features: { dir: '*'${kind} }
+    main: { files: main.ts, dependencies: [features], exposes: [] }
+archetypes:
+  feature: {${ruleset}}
+`;
+    const features = ['orders/a.ts', 'refunds/b.ts', 'main.ts'];
+
+    it('is named as one folder of a declaration whose other folders are imported', () => {
+      const message =
+        'root.features holds refunds, but nothing outside refunds imports it. Remove refunds, or import it where it is needed.';
+      const expected = [[`${rule}:unimported:root.features:refunds`, message]];
+      const analyzed = [facts('main.ts', ['orders/a.ts'])];
+      assert.deepEqual(unimported(folder(), analyzed, features), expected);
+      assert.deepEqual(check(folder(), analyzed, { files: features })[0]!.details, {
+        kind: 'unimported',
+        declaredIn: 'root.features',
+        layer: 'production',
+        modules: ['refunds'],
+      });
+      assert.deepEqual(unimported(folder(', archetype: feature'), analyzed, features), expected);
+    });
+
+    it('is reported once for a declaration or an archetype when nothing imports any of its folders', () => {
+      const message = (site: string) =>
+        `${site} is open, but nothing outside orders, refunds imports it. Remove the module, or write exposes: [] on it if nothing is meant to import it.`;
+      assert.deepEqual(unimported(folder(), [], features), [
+        [`${rule}:unimported:root.features`, message('root.features')],
+      ]);
+      assert.deepEqual(unimported(folder(', archetype: feature'), [], features), [
+        [`${rule}:unimported:feature`, message('feature')],
+      ]);
+    });
+
+    it('is not reported where a ruleset turns the rule off', () => {
+      const quiet = folder(', archetype: feature', ` ruleset: { rules: { ${rule}: off } } `);
+      assert.deepEqual(unimported(quiet, [], features), []);
+      assert.deepEqual(unimported(quiet, [facts('main.ts', ['orders/a.ts'])], features), []);
+    });
   });
 
   describe('requires', () => {

@@ -56,7 +56,7 @@ describe('warp diff', () => {
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'head');
     const run = warp('diff', 'HEAD~1..HEAD', '--fail');
     assert.equal(run.status, 1);
-    assert.match(run.stdout, /1 new finding, 2 worsened, 1 resolved\./);
+    assert.match(run.stdout, /1 new finding, 2 worsened, 2 resolved\./);
     assert.match(
       run.stdout,
       /src\/domain\/audit.ts \(root.domain src\/domain\) imports src\/app\/handle.ts \(root.app src\/app\), which is outside domain's reach/,
@@ -109,7 +109,7 @@ describe('warp diff', () => {
       encoding: 'utf8',
     });
     assert.equal(diffed.status, 0, diffed.stderr);
-    assert.equal(JSON.parse(diffed.stdout).added.length, 13);
+    assert.equal(JSON.parse(diffed.stdout).added.length, 14);
     assert.equal(run(['worktree', 'list']).trim().split('\n').length, 1);
   });
 

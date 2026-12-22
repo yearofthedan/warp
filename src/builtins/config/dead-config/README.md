@@ -6,13 +6,14 @@ Report a dependency, a surface or a module that the code doesn't use, and an `ex
 
 A declaration nothing uses still reads as a fact about the design. A stale dependency lets a module reach something it
 never needs, so a new import there passes without anyone deciding it. A surface nobody imports is an API with no
-callers. A module that matches no files describes code that has moved or never existed. Each is one line of config to
-fix, and the config stays a true picture of the code.
+callers. A module that nothing imports is either dead code or a file that starts the project, and the config doesn't
+say which. A module that matches no files describes code that has moved or never existed.
 
 ## Rule details
 
-The rule judges the model as a whole and reports one finding per declaration, at the config line that declares
-it. Its `details.kind` says which of four things it found:
+The rule judges the model as a whole and reports each finding at the config line that declares it. A declaration gets
+one finding of a kind, except where `unimported` names its folders one by one. `details.kind` says which of five things
+it found:
 
 - `grant`: a `dependencies` or `requires` entry, a test module's included, that no file it covers imports through.
   A group's entry is judged across every module that takes the group, and an unused one is reported once, at the
@@ -27,13 +28,22 @@ it. Its `details.kind` says which of four things it found:
   its own users, so they always count as used. A module without `exposes` declares no surface to judge. Where
   nothing a module offers is used, write `exposes: []`: removing the `exposes` or `entry` would open the module. Where
   one name in a list is unused, remove that name.
-- `default`: an `exposes: all`, which says what a module without `exposes` does already. It is left alone on a test archetype with
-  `test.exposes`, where it opens the rest of the module.
+- `unimported`: an open module, one without `exposes` or `entry`, that no file outside it imports. A module that nothing
+  is meant to import, such as the file that starts the project, says so with `exposes: []`.
+  - Modules that share an archetype, or one `dir: '*'` declaration, are reported once when none of them is imported,
+    and folder by folder when some are.
+  - Where a module and the modules inside it all go unimported, only the outermost is reported. With `exposes: []` on
+    the outer module, the ones inside are judged in turn.
+  - An import from a test counts when the test names the module in its `dependencies`, as it does for a shared helper. A
+    test that opens the module with `of` is testing it, so that import doesn't count.
+  - Test modules are never reported.
+- `default`: an `exposes: all`, which says what a module without `exposes` does already. It is left alone on a test
+  archetype with `test.exposes`, where it opens the rest of the module.
 - `empty`: a module whose `dir` or `files` matches no files. Its own `dependencies` and surface are covered by this
   one finding.
 
-`details` gives the kind, where it is declared, the layer (`production` or `test`), the declaration as written, and
-the modules judged.
+`details` gives the kind, where it is declared, the layer (`production` or `test`), the declaration as written
+where the finding is about one, and the modules judged.
 
 ## Example
 
@@ -44,6 +54,7 @@ root:
   modules:
     domain: { dir: src/domain, exposes: all }
     ports: { dir: src/ports, exposes: { files: [store.ts] }, dependencies: [domain, npm:zod] }
+    legacy: { dir: src/legacy }
     styles: { files: 'src/*.css' }
   ruleset: [warp:boundaries]
 ```
@@ -52,6 +63,7 @@ and these files:
 
 ```text
 src/domain/order.ts
+src/legacy/report.ts
 src/ports/store.ts     imports ../domain/order.ts
 ```
 
@@ -61,16 +73,19 @@ the rule reports:
 warp.yaml:4 [dead-config] root.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
 warp.yaml:4 [dead-config] root.ports exposes: { files: [store.ts] }, but nothing outside src/ports imports it. Write exposes: [] in its place, or use the module where it is needed.
 warp.yaml:3 [dead-config] root.domain exposes: all, which is what a module does without exposes. Remove it, or list what other modules may import.
-warp.yaml:5 [dead-config] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
+warp.yaml:5 [dead-config] root.legacy is open, but nothing outside src/legacy imports it. Remove the module, or write exposes: [] on it if nothing is meant to import it.
+warp.yaml:6 [dead-config] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
 ```
 
 keyed `dead-config:grant:root.ports.dependencies->npm:zod`, `dead-config:surface:root.ports:exposes: { files: [store.ts] }`,
-`dead-config:default:root.domain:exposes: all` and `dead-config:empty:root.styles`. Each has value 1.
+`dead-config:default:root.domain:exposes: all`, `dead-config:unimported:root.legacy` and
+`dead-config:empty:root.styles`. Each has value 1.
 
 ## How to fix
 
 Remove the declaration from the config, write `exposes: []` for a surface with no importers, or fix the pattern of a
-module that matches nothing.
+module that matches nothing. For a module that nothing imports, delete its code and its declaration, import it where it
+is needed, or write `exposes: []` on it if nothing is meant to import it.
 
 ## Options
 

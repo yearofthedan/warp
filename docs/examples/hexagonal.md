@@ -42,7 +42,7 @@ root:
       dir: src/adapters
       dependencies: [domain, application, npm:pg]
       exposes: { files: [memoryOrders.ts, pgOrders.ts] }
-    main: { files: src/main.ts, dependencies: [application, adapters], ruleset: [warp:wiring] }
+    main: { files: src/main.ts, dependencies: [application, adapters], exposes: [], ruleset: [warp:wiring] }
   test:
     provides: { testing: [npm:vitest] }
     ruleset: [warp:test]

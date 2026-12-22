@@ -5,7 +5,7 @@ root:
   ruleset:
     extends: [warp:boundaries]
   modules:
-    src: { dir: src }
+    src: { dir: src, exposes: [] }
 ```
 
 ```ts src/order.ts

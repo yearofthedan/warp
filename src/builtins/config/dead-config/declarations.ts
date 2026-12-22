@@ -10,6 +10,7 @@ export type UnusedDeclaration =
   | { kind: 'grant'; declaredIn: string; layer: Layer; using: string; modules: string[] }
   | { kind: 'surface'; declaredIn: string; layer: Layer; exposes: string; modules: string[] }
   | { kind: 'default'; declaredIn: string; layer: Layer; exposes: string; modules: string[] }
+  | { kind: 'unimported'; declaredIn: string; layer: Layer; modules: string[] }
   | { kind: 'empty'; declaredIn: string; layer: Layer; selector: string };
 
 export type Context = Pick<ProjectContext<object>, 'config' | 'model' | 'verdicts' | 'project' | 'atModule'> & {

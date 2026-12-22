@@ -72,7 +72,7 @@ root:
       exposes: { files: [index.ts] }
       modules:
         db: { dir: db, dependencies: [domain] }
-    main: { files: src/main.ts, dependencies: [adapters] }
+    main: { files: src/main.ts, dependencies: [adapters], exposes: [] }
 ```
 
 - `dir` owns a folder and everything below it that no deeper module claims. `files` owns the files its patterns
@@ -289,8 +289,9 @@ outside it as [`import-outside-reach`](../src/builtins/config/import-outside-rea
 - Each module is judged by its own `exposes`. A module inside an open one is open too, to whatever reaches the outer
   module, so keep one private with its own `exposes: []`, or list the others on the outer module. An archetype with no
   `exposes` opens each of its instances.
-- `exposes: all` repeats the default, and [`dead-config`](../src/builtins/config/dead-config/README.md) reports it as
-  a line to remove.
+- [`dead-config`](../src/builtins/config/dead-config/README.md) reports an open module that nothing imports. Write
+  `exposes: []` on one that nothing is meant to import, such as the file that starts the project.
+- `exposes: all` repeats the default, and `dead-config` reports it as a line to remove.
 - The surface is set by the config, separately from TypeScript's `export`. With `exposes: { files: [index.ts] }`,
   `order.ts` can export anything, and another module's import of it is still a finding.
 - `entry: index.ts` gives a folder module one way in, in place of `exposes`. The entry belongs to the folder module

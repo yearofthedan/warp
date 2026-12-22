@@ -5,7 +5,7 @@ root:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    help: { files: 'src/help/*.ts' }
+    help: { files: 'src/help/*.ts', exposes: [] }
   test:
     modules:
       helpTests: { files: 'src/help/*.test.ts', of: [help] }

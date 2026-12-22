@@ -10,6 +10,7 @@ root:
     rename: { dir: src/rename, archetype: capability }
 archetypes:
   capability:
+    exposes: []
     test:
       modules: { tests: { files: '*.test.ts' } }
 ```

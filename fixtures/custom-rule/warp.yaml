@@ -8,6 +8,7 @@ root:
       exposes: { files: src/application/index.ts }
     ui:
       files: 'src/ui/**'
+      exposes: []
       dependencies: [application]
       ruleset: { rules: { wt/no-ports-through-application: on } }
 

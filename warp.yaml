@@ -94,6 +94,7 @@ root:
               tests: { files: '*.test.ts', of: [self], dependencies: [app, domain, npm:yaml, testing] }
         cli:
           files: cli.ts
+          exposes: []
           dependencies: [adapters, app, domain, builtins, 'node:fs', 'node:path', 'node:util']
       test:
         modules:
@@ -102,6 +103,7 @@ root:
     tooling:
       description: The scripts behind ./do and the tool configs
       files: ['*.ts', 'scripts/*.ts']
+      exposes: []
       dependencies: ['node:child_process', 'node:fs', 'node:url', npm:vite-plus, npm:typescript]
   test:
     ruleset: [warp:test]
