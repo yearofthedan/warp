@@ -5,8 +5,8 @@
 
 The config is a `warp.yaml` next to the project's tsconfig. It declares the modules of the codebase, which files each
 owns, what each may import and what each offers, and the rulesets on its modules say which rules judge each one, and
-how strictly. [concepts.md](concepts.md) defines its terms, and [`warp.yaml`](../warp.yaml) is the config warp checks
-itself with.
+how strictly. [concepts.md](concepts.md) defines its terms, [good-config.md](good-config.md) says what to put in one,
+and [`warp.yaml`](../warp.yaml) is the config warp checks itself with.
 
 Every permission to import is written down: a module may import only what its `dependencies` name. It offers
 its own files and what the modules inside it expose, unless its `exposes` or `entry` narrows that.

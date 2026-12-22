@@ -1,7 +1,7 @@
 # warp
 
-warp checks a TypeScript codebase against a declared model of its modules. A `warp.yaml` names the modules and what
-each may use, and warp reports the code that steps outside it:
+warp checks a TypeScript codebase against a declared model of its modules. A `warp.yaml` states the kinds of module
+and what each may use, and warp reports the code that steps outside it:
 
 - imports outside a module's reach, including packages it doesn't list.
 - imports and re-exports that go around a module's surface.
@@ -20,10 +20,12 @@ warp needs Node 26 or later. Add it to the project as a dev dependency:
 pnpm add -D @yearofthedan/warp
 ```
 
-A simple example: one module per folder under `src/`, with a `test:` block claiming the test files. Each module's
-`exposes` names the files other modules may import; without it, they may import every file the module owns.
-`public: true` on `main` says it is used from outside the project, so nothing inside has to import it. Put this in a
-`warp.yaml` next to the project's `tsconfig.json`:
+A simple example: each folder under `src/` plays a different part, so each is a module whose `dependencies` say what
+it is meant to use, and a `test:` block claims the test files. Folders that play the same part can [share one
+declaration](docs/good-config.md#state-the-rule-for-a-kind-and-name-only-the-exceptions). Each module's `exposes`
+names the files other modules may import; without it, they may import every file the module owns. `public: true` on
+`main` says it is used from outside the project, so nothing inside has to import it. Put this in a `warp.yaml` next to
+the project's `tsconfig.json`:
 
 ```yaml
 root:
@@ -53,10 +55,11 @@ new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils sr
 ## Read next
 
 - [Vision](docs/vision.md): what warp is for and the principles behind its design.
-- [Getting started](docs/getting-started.md): from this config to a clean `warp check` and a first `diff`, step by
-  step.
+- [Getting started](docs/getting-started.md): from the design you want to a clean `warp check` and a first `diff`,
+  step by step.
 - [Fixing findings](docs/fixing-findings.md): how to read a finding and decide between changing the code and changing
   the config.
+- [What a good warp.yaml looks like](docs/good-config.md): what belongs in the config, and the smells to look for.
 - [Concepts](docs/concepts.md): what each of warp's terms means.
 - [Config](docs/config.md) and [CLI](docs/cli.md): the reference for each.
 - [Rules](docs/rules.md): every rule warp checks, each with its page.
@@ -65,6 +68,7 @@ new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils sr
 - [Hexagonal layout](docs/examples/hexagonal.md): a stricter config, for ports and adapters.
 - [UI components](docs/examples/ui-components.md): one archetype for every component, nested as deep as the folders.
 - [One folder per feature](docs/examples/feature-folders.md): each feature reached only through its entry, with shared helpers beside them.
+- [Modular monolith](docs/examples/modular-monolith.md): one rule for every business area, and one area granted the use of another.
 
 ## Limits
 

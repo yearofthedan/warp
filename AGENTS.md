@@ -18,8 +18,9 @@ for the config language.
   a record. Read the record before changing what it decided.
 - [CONTRIBUTING.md](CONTRIBUTING.md): running a clone, the checks and test tiers, and why each compiler, tool, CI and
   dependency setting is there.
-- [warp.yaml](warp.yaml): warp's own structure. A built-in rule is an instance of its `rule` or `configRule`
-  archetype, and its page gets a row in [docs/rules.md](docs/rules.md).
+- [warp.yaml](warp.yaml): warp's own structure. Read [docs/good-config.md](docs/good-config.md) before changing it. A
+  built-in rule is an instance of its `rule` or `configRule` archetype, and its page gets a row in
+  [docs/rules.md](docs/rules.md).
 
 ## Running tasks
 
