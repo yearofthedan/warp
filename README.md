@@ -22,8 +22,8 @@ pnpm add -D @yearofthedan/warp
 
 A simple example: one module per folder under `src/`, with a `test:` block claiming the test files. Each module's
 `exposes` names the files other modules may import; without it, they may import every file the module owns.
-`public: true` on `main` says it is used from outside the project, so nothing inside has to import it. Put this in a `warp.yaml` next to the project's
-`tsconfig.json`:
+`public: true` on `main` says it is used from outside the project, so nothing inside has to import it. Put this in a
+`warp.yaml` next to the project's `tsconfig.json`:
 
 ```yaml
 root:

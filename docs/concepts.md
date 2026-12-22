@@ -41,7 +41,7 @@ root:
   src/utils  utils: root.utils, 1 file
   src/db  db: root.db, 1 file
   src/api  api: root.api, 1 file
-  (root):main  1 file
+  (root):main  1 file, public
   (root):tests  1 test file
 
 7 modules, 5 files, 1 test file, 0 loose.
@@ -103,10 +103,11 @@ module's files alone, so an import of `src/lib/format.ts` there is a
 
 ### Exposes and surface
 
-What a module offers the modules that use it is its **surface**: its own files and what the modules inside
-it expose, until its `exposes` or `entry` narrows that. No module in the example sets `exposes`, so each is open to the modules whose `dependencies` name it. With
-`exposes: { files: [client.ts] }`, `db` would offer `client.ts` alone, and an import of any other `db` file from `api`
-would be a finding. A file's TypeScript `export`s leave the surface as the config sets it.
+What a module offers the modules that use it is its **surface**: its own files and what the modules inside it expose,
+until its `exposes` or `entry` narrows that. No module in the example sets `exposes`, so each is open to the modules
+whose `dependencies` name it. With `exposes: { files: [client.ts] }`, `db` would offer `client.ts` alone, and an import
+of any other `db` file from `api` would be a finding. A file's TypeScript `export`s leave the surface as the config sets
+it.
 
 ### Public module
 

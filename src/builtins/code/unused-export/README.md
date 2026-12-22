@@ -72,6 +72,8 @@ export { refund } from './refund.ts';
 
 Remove the name from the surface file's exports. Files inside the module still import it from the file that declares
 it. If the name is declared in the surface file itself, move it to a file off the surface, or stop exporting it.
+If callers outside the project use the module, such as a library's public API below the top level, write `public: true`
+on it.
 
 ## Options
 
@@ -79,5 +81,5 @@ None.
 
 ## When not to use it
 
-For a module whose surface is meant for callers outside the project, such as a library's public API below the top
-level. Turn the rule off on that module.
+When a module's surface is being written ahead of the code that will use it. Turn the rule off on that module until
+then.
