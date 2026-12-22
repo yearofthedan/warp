@@ -135,7 +135,7 @@ import { placeOrder } from './application/placeOrder.ts';
 export const place = placeOrder(pgOrders('postgres://localhost/shop'));
 ```
 
-The fix is in the code, as [fixing findings](../fixing-findings.md#decide-is-the-dependency-intended) describes:
+The fix is in the code, as [fixing findings](../fixing-findings.md#read-it-as-a-question-about-the-design) describes:
 `cancelOrder` takes `Orders` as a parameter, as `placeOrder` does, and `main.ts` passes the adapter in. On this project,
 `warp check` reports the import and the loop between modules it closes:
 
