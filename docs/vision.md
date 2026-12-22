@@ -13,13 +13,12 @@ checks the code against them: `warp diff` after each edit, and `warp check` over
 
 ## The config is the structure doc
 
-`warp.yaml` states the kinds of module a codebase is built from, the files each owns, what each may import and what it
-offers. Every permission to import is written down, so the config is where a newcomer reads the architecture, and a
-change to the architecture is a change to the config, reviewed beside the code. warp's own [`warp.yaml`](../warp.yaml)
-is one, and [good-config.md](good-config.md) says what makes a good one.
+`warp.yaml` states the kinds of module a codebase is built from, what each may import and what it offers. A newcomer
+reads the architecture there, and a change to the architecture is a change to the config, reviewed beside the code.
+[good-config.md](good-config.md) says what makes a good one, and warp's own [`warp.yaml`](../warp.yaml) is an example.
 
-The config also reports on the design. A config that takes exceptions, long allow lists or path tricks to describe a
-codebase is describing a tangle, and the fix usually belongs in the code.
+The config also reports on the design. One that needs exceptions, long allow lists or path tricks is describing a
+tangle, and the fix usually belongs in the code.
 
 ## Signals that hold each other in check
 
@@ -43,21 +42,20 @@ A limit is a tripwire: a finding marks code to look at, and the answer is a desi
 config changes to match a design that has moved on, or an exception goes in as narrow as its reason.
 [fixing-findings.md](fixing-findings.md) walks through each.
 
-Limits are fixed numbers, set per kind of module. A ruleset on an archetype or a role, such as a composition root or a
-module of shared helpers, sets the limits for every module of that kind, so each module is judged by what it is.
+Limits are fixed numbers, set per kind of module, so a composition root and a module of shared helpers are each judged
+by what they are.
 
 ## How warp is designed
 
-- **Explicit and traceable.** Where a file sits says which module owns it, and the module's own `dependencies` say
-  what it may reach. Every import warp allows traces to a line of the config.
-- **Defaults in view.** A rule runs when a ruleset in the config names it, so the config shows every rule that judges
-  a module, and how strictly.
+- **Explicit and traceable.** Where a file sits says which module owns it, and the module's own `dependencies` say what
+  it may reach. Every import warp allows traces to a line of the config.
+- **Defaults in view.** A rule runs when a ruleset in the config names it, so the config shows every rule that judges a
+  module, and how strictly.
 - **Each module judged by its own settings.** A module's settings change how that module is judged, and leave every
   other module's findings as they were.
 - **A small language.** Each key does one job, so a config reads plainly and people and agents write it correctly.
-- **Any layout.** warp describes the structure a project has, such as [ports and
-  adapters](examples/hexagonal.md), [nested components](examples/ui-components.md), [feature
-  folders](examples/feature-folders.md) or a [modular monolith](examples/modular-monolith.md).
-- **Built for the edit loop.** `warp diff` reports only what an edit made new or worse, and each finding says how
-  to fix it, so an agent can act on it after every edit
-  ([agents-and-ci.md](agents-and-ci.md)).
+- **Any layout.** warp describes the structure a project has, such as [ports and adapters](examples/hexagonal.md),
+  [nested components](examples/ui-components.md), [feature folders](examples/feature-folders.md) or a [modular
+  monolith](examples/modular-monolith.md).
+- **Built for the edit loop.** `warp diff` reports only what an edit made new or worse, and each finding says how to fix
+  it, so an agent can act on it after every edit ([agents-and-ci.md](agents-and-ci.md)).
