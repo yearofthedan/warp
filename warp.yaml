@@ -15,7 +15,7 @@ root:
           ruleset: { rules: { export-consumers: off } }
           modules:
             concept:
-              description: One idea each, free to use the others but never in a loop
+              description: 'Every other folder here: one idea each, free to use the others but never in a loop'
               dir: '*'
               archetype: concept
               dependencies: [domain]
@@ -51,6 +51,7 @@ root:
           ruleset: { rules: { package-glob: off } }
           modules:
             adapter:
+              description: 'Every other folder here: may use Node, but no npm package'
               dir: '*'
               archetype: adapter
               dependencies: [domain, ports, 'node:*']
