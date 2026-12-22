@@ -59,9 +59,9 @@ Incorrect code, `ui` reaching into three areas:
 
 ```ts fragment
 // src/ui/card.ts
-import type { Order } from '../../domain/order.ts';
-import { cross } from '../../icons/icons.ts';
-import { cancel } from '../../strings/strings.ts';
+import type { Order } from '../domain/order.ts';
+import { cross } from '../icons/icons.ts';
+import { cancel } from '../strings/strings.ts';
 ```
 
 ```text

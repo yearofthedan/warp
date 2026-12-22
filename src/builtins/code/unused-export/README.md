@@ -27,7 +27,7 @@ src/ui/page.ts                     imports refund    from outside, counts
 
 - A use is matched to the declaration, through any barrel, so a name re-exported under another name counts as used
   when either name is imported.
-- A namespace import, `import * as billing from '../../billing/index.ts'`, counts as a use of every name the file exports.
+- A namespace import, `import * as billing from '../billing/index.ts'`, counts as a use of every name the file exports.
 - Type-only imports count. Tests don't, since a name only tests import is not part of the API.
 - A module without `exposes` isn't judged: every file is its surface, so its own files export to each other.
 - The root's surface, the `entry` of a module directly below the root, and the surface of a `public: true` module are

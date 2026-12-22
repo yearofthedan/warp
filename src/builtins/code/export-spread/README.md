@@ -57,8 +57,8 @@ Incorrect code, each child calling the domain and the strings table:
 
 ```ts fragment
 // src/ui/cart/cart.ts, src/ui/orders/orders.ts and src/ui/account/account.ts
-import { cancelOrder } from '../../../domain/order.ts';
-import { strings } from '../../../strings/strings.ts';
+import { cancelOrder } from '../../domain/order.ts';
+import { strings } from '../../strings/strings.ts';
 ```
 
 ```text
