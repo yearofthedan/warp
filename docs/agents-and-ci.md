@@ -3,14 +3,13 @@
 **Audience:** anyone wiring warp into a coding agent or a CI pipeline.
 **Purpose:** the setups for Claude Code, omp and GitHub code scanning.
 
-An agent runs [`warp diff`](diff.md) after each edit, so it sees the findings that edit made new or worse while it
-still has the code in context. CI runs `warp check`, so the whole codebase is judged on every pull request. Each uses
-the [reporter](cli.md#reporters) for the tool that reads it.
+An agent runs [`warp diff`](diff.md) after each edit, so it sees what that edit made new or worse while it still has the
+code in context. CI runs `warp check` over the whole codebase.
 
 ## Claude Code
 
-To have Claude Code see what each edit made new or worse, [since the last run](diff.md#since-the-last-run), without
-being blocked, add a `PostToolUse` hook to the project's `.claude/settings.json`:
+Add a `PostToolUse` hook to the project's `.claude/settings.json`. Claude sees each new or worse finding
+[once](diff.md#since-the-last-run), and its edits go through either way:
 
 ```json
 {
@@ -30,15 +29,11 @@ being blocked, add a `PostToolUse` hook to the project's `.claude/settings.json`
 }
 ```
 
-The hook runs as you, outside Claude's permissions and sandbox, and warp runs the plugins its config names. The `ask`
-rule has Claude ask before it edits the config, so an edit can't add a plugin that runs through the hook without you
-seeing it.
-[SECURITY.md](../SECURITY.md#running-warp-from-an-agent-hook) has the example and further hardening.
+Keep the `ask` rule: the hook runs as you, and runs any plugin the config names, so Claude has to ask before it edits
+`warp.yaml`. [SECURITY.md](../SECURITY.md#running-warp-from-an-agent-hook) has an example and further hardening.
 
-A non-empty delta prints a `hookSpecificOutput.additionalContext` response, which
-Claude reads as context for its next step. When warp itself fails, as with a broken config, the response tells
-Claude that warp is unavailable and why. It says so once, until the failure changes or a run succeeds. A repeat
-exits 1, which Claude Code shows to you without blocking the edit.
+When warp itself fails, as with a broken config, the hook tells Claude once that warp is unavailable and why. Repeats of
+the same failure are shown to you.
 
 To confirm it works, run the hook's command with a clean tree: it prints nothing. Add an import that no `dependencies`
 allows and run it again: it prints a `hookSpecificOutput` naming the import.
@@ -67,9 +62,9 @@ export default function warp(pi) {
 }
 ```
 
-After each edit, the `tool_result` handler runs warp and passes its `additionalContext` to the model with the next
-request, without blocking the edit. omp runs `pi.exec` as you, with no approval, so the `tool_call` handler asks you
-before any edit that names `warp.yaml`, and blocks it when omp has no UI to ask in. The shapes follow `@oh-my-pi/pi-coding-agent` 19.1.
+The `tool_result` handler runs warp after each edit and passes what it found to the model with the next request. omp
+runs warp as you, with no approval, so the `tool_call` handler asks you before any edit that names `warp.yaml`, and
+blocks it when omp has no UI to ask in. The extension is written for `@oh-my-pi/pi-coding-agent` 19.1.
 
 ## GitHub code scanning
 
@@ -100,7 +95,6 @@ jobs:
           sarif_file: warp.sarif
 ```
 
-Code scanning keeps the findings on `main` as alerts, and shows a pull request the ones it adds. Each result's
-`partialFingerprints` holds the finding's key, so code scanning tracks a finding across commits the same way `diff`
-does. To block a merge on new findings, add a code scanning rule to the branch's ruleset in the repository settings.
-Once `main` has no findings, `pnpm exec warp check --fail` blocks on any finding without code scanning.
+Code scanning keeps the findings on `main` as alerts, and shows a pull request the ones it adds. To block a merge on new
+findings, add a code scanning rule to the branch's ruleset in the repository settings. Once `main` has no findings,
+`pnpm exec warp check --fail` blocks on any finding without code scanning.

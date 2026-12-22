@@ -20,8 +20,7 @@ src/
 
 `domain` has no dependencies, so it imports only its own files. `application` reaches the domain alone, so a use case
 names ports, and adapters implement them. Each module exposes the files others may import, and `adapters` is the only
-module granted `pg`. `main` is the composition root: it depends only on `application` and `adapters`, and takes
-the `warp:wiring` role, since wiring modules together is its job.
+module granted `pg`. `main` wires `application` and `adapters` together, so it takes the `warp:wiring` ruleset.
 
 The fake implements the port, so it sits beside the port as a test module of `application`. A fake left in `adapters`
 would have the use case's tests importing an adapter.

@@ -3,10 +3,8 @@
 **Audience:** anyone reading `warp diff` output, or wiring it into an edit hook.
 **Purpose:** how `diff` decides that a finding is new or worse, what it compares with, and what it caches.
 
-`warp diff` reports the findings a change made **new** or **worse**. The findings already there are the
-**baseline**, and `diff` leaves them out. Each baseline finding is still a choice between changing the config and
-fixing the code, as [fixing-findings.md](fixing-findings.md) describes, and `diff` lets you make those choices one at
-a time.
+`warp diff` reports the findings a change made **new** or **worse**. The findings already there are the **baseline**,
+and `diff` leaves them out, so you can [work through those](fixing-findings.md) one at a time.
 
 ## What it compares
 
@@ -18,8 +16,8 @@ a time.
 | `warp diff main...feature` | where `feature` left `main` | `feature` |
 | `warp diff HEAD --since-last-run` | the working tree at the last run with the flag | the working tree |
 
-Both sides are checked with the working tree's config, so a delta comes from code changes alone, apart from
-[loosened settings](#loosened-settings). A base where the project's tsconfig doesn't exist yet has no findings.
+Both sides are checked with the working tree's config, so only code changes make a finding new or worse. A base where
+the project's tsconfig doesn't exist yet has no findings.
 
 `diff HEAD` measures uncommitted changes, so each commit starts a new baseline. `diff main...` measures the whole
 branch.
@@ -40,19 +38,19 @@ value  1   (the number of names imported)
 - A finding that can be fixed in more than one place lists the places as `sites`. A new or worse one is shown at the
   first site on a line the change added, so a loop is reported at the import that closed it.
 
-Function findings are keyed by the function's name. A callback is named after its call and a string first argument,
-such as `<callback to it("saves an order")>`, and functions that still share a name get `#2`, `#3` in order. A
-finding in a renamed file or function is new.
+Function findings are keyed by the function's name. A callback is named after its call and a string first argument, such
+as `<callback to it("saves an order")>`, and functions that still share a name get `#2`, `#3` in order. A finding in a
+renamed file or function is new.
 
 ## Loosened settings
 
-Both sides are checked with the working tree's config, so a change that loosens a rule hides its findings at the base
-too, and they would never show as new. `diff` shows the loosened setting together with the findings it hides.
+Since both sides use the working tree's config, a change that loosens a rule hides its findings on both. `diff` shows
+the loosened setting together with the findings it hides.
 
-A rule setting is **loosened** when the config at the base had it stricter for a module: the rule was on and is now
-off, a number such as `max` or `maxLines` went up, or a list such as `ignore` gained an entry. Modules are matched by
-id. `diff` checks the head again with each loosened setting as it was at the base, and reports each finding that
-check adds as `loosened`, with the change that hides it:
+A rule setting is **loosened** when the config at the base had it stricter for a module: the rule was on and is now off,
+a number such as `max` or `maxLines` went up, or a list such as `ignore` gained an entry. Modules are matched by id.
+`diff` checks the head again with each loosened setting as it was at the base, and reports each finding that check adds
+as `loosened`, with the change that hides it:
 
 ```text
 loosened: src/app/handle.ts:12 [cognitive-complexity] Function grade in src/app/handle.ts:12 has cognitive complexity 10 (limit 4). ... (cognitive-complexity max 4 → 20 at src/app)
@@ -60,33 +58,27 @@ loosened: src/app/handle.ts:12 [cognitive-complexity] Function grade in src/app/
 0 new findings, 0 worsened, 0 resolved, 1 loosened.
 ```
 
-- A loosened setting that hides no finding is not reported.
 - Loosening is a config change a project may make, so a loosened finding doesn't count for `--fail`.
-- The base's config is read from the base commit. A base without one, or with one this warp can't load, reports
-  none.
+- The base's config is read from the base commit. A base without one, or with one this warp can't load, reports none.
 
 ## Since the last run
 
-`warp diff HEAD --since-last-run` compares the working tree with its findings at the previous run with the flag.
-A hook that runs it after every edit reports each new or worse finding once, after the edit that made it.
+`warp diff HEAD --since-last-run` compares the working tree with its findings at the previous run with the flag. A hook
+that runs it after every edit reports each new or worse finding once, after the edit that made it.
 
-- The first run, and the first after `HEAD` moves (a commit, a pull or a branch switch), compares with the base,
-  `HEAD` here.
-- A change made between two runs, by anyone, is reported at the second run, so an agent may see a finding its own
-  edit did not cause.
+- The first run, and the first after `HEAD` moves (a commit, a pull or a branch switch), compares with the base, `HEAD`
+  here.
+- A change made between two runs, by anyone, is reported at the second run, so an agent may see a finding its own edit
+  did not cause.
 - A loosened finding is reported once, at the first run that sees it.
 - The last run is kept for each working tree and config.
 
 ## Cache
 
-warp keeps its cache in `.git/warp-cache/`, and caches nothing outside a git repository. Deleting the folder starts
+warp keeps its cache in `.git/warp-cache/`, and runs without one outside a git repository. Deleting the folder starts
 fresh.
 
-- **Facts.** Each command reuses what it read from each file on its last run, so a run after an edit analyses only
-  the edited files and the files that import them. A change to a file's imports, to the compiler options, to warp,
-  or to a package in `node_modules` redoes the files it affects. A change to a `.d.ts` file in the project redoes
-  every file.
-- **Findings.** A ref's files are written to a temporary folder that links the project's `node_modules`, with no
-  worktree, git hooks or Git LFS downloads. Its
-  findings are cached by commit, config (with the custom rules it imports) and warp version, so repeated
-  runs against the same base analyse only the head. Entries unread for 30 days are pruned.
+- **Facts.** A run after you edit a source file analyses only that file and those that import it. A change to a `.d.ts`
+  file redoes every file.
+- **Findings.** The base's findings are kept by commit, config and warp version, so later runs against the same base
+  analyse only the head. Entries unread for 30 days are deleted.

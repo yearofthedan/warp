@@ -19,18 +19,16 @@ src/
 
 An area is a folder under `src/areas`, reached only through its `index.ts`, and by default it uses no other area.
 `everyOtherArea` says so once, for each folder there without a line of its own, since [the more specific `dir` claims a
-folder](../config.md#modules). `payroll` and `recruiting` are areas like any other, so the config doesn't name them, and
-a new area needs no new line.
+folder](../config.md#modules). A new area needs no new line.
 
 The `area` archetype sets the parts an area may have, and the limits on each. `rules` holds the business rules and
 reaches nothing else, so they stay free of the database. `store` may use the rules and is the only part granted `pg`.
-`index.ts` may use both. An area has only the parts it needs: `customers`, `payroll` and `recruiting` are each an
-entry alone.
+`index.ts` may use both. An area has only the parts it needs.
 
 Two areas have lines of their own:
 
-- `billing` may use `customers`, because an invoice names who it is for. No other area may, so its limits differ
-  from the rule.
+- `billing` may use `customers`, because an invoice names who it is for. No other area may, so its limits differ from
+  the rule.
 - `customers` has the same limits as every other area. It has a line because `billing` names it: a module can only be
   granted by name, and granting `everyOtherArea` would let `billing` into `payroll` and `recruiting` too.
 
@@ -115,9 +113,9 @@ export const app = { invoice, customerName, hourlyPay, openPositions };
 findings](../fixing-findings.md#read-it-as-a-question-about-the-design) describes: `billing` keeps the rates it charges,
 and an invoice no longer gives away what someone earns.
 
-The message also offers a config fix, adding `everyOtherArea` to `billing`'s `dependencies`. That would grant
-`payroll` and `recruiting` together. If the business did decide that invoices depend on pay, `payroll` would get a
-line of its own, as `customers` has, and `billing` would name it.
+The message also offers a config fix, adding `everyOtherArea` to `billing`'s `dependencies`. That would grant `payroll`
+and `recruiting` together. If the business did decide that invoices depend on pay, `payroll` would get a line of its
+own, as `customers` has, and `billing` would name it.
 
 ```sh
 warp check

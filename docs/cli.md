@@ -35,11 +35,12 @@ warp --help                # the usage, with every flag
 | `claude-hook` | A Claude Code PostToolUse hook response, or nothing when there is nothing to act on. |
 | `omp` | An omp `tool_result` handler result, or nothing when there is nothing to act on. |
 
-The findings to act on are every finding for `check`, and the new and worse ones for `diff`.
+The findings to act on are every finding for `check`, and the new and worse ones for `diff`. `claude-hook` and `omp`
+link each rule's page once, after the findings, and `sarif` gives it as the rule's `helpUri`.
 
-A finding quotes file names and code from the repository, so `text`, `claude-hook` and `omp` print a control
-character as its JSON escape, such as `\n`, and a finding always takes one line. `claude-hook` and `omp` show an agent
-the first 20 findings, each cut at 500 characters, and then say how many more there are.
+A finding always takes one line: `text`, `claude-hook` and `omp` print a control character as its JSON escape, such as
+`\n`. `claude-hook` and `omp` show an agent the first 20 findings, each cut at 500 characters, and then say how many
+more there are.
 
 ## Exit codes
 

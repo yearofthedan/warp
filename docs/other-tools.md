@@ -14,8 +14,8 @@
 
 ## Moving from dependency-cruiser
 
-A dependency-cruiser config lists what may not happen. `warp.yaml` lists what each module is and what it may reach, and
-anything else is a finding. Most rules become a line of a module.
+A dependency-cruiser config mostly lists what may not happen. `warp.yaml` lists what each module may reach, and anything
+else is a finding, so most rules become a line of a module.
 
 | dependency-cruiser | warp |
 | --- | --- |

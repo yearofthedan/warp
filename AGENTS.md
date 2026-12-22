@@ -16,8 +16,7 @@ for the config language.
 - [docs/concepts.md](docs/concepts.md): what each of warp's terms means, on one example.
 - [docs/adr/](docs/adr/README.md): why each technical choice was made, the facts it holds while, and how to follow
   a record. Read the record before changing what it decided.
-- [CONTRIBUTING.md](CONTRIBUTING.md): running a clone, the checks and test tiers, and why each compiler, tool, CI and
-  dependency setting is there.
+- [CONTRIBUTING.md](CONTRIBUTING.md): running a clone, the checks and test tiers, and what the dependency and CI settings are for.
 - [warp.yaml](warp.yaml): warp's own structure. Read [docs/good-config.md](docs/good-config.md) before changing it. A
   built-in rule is an instance of its `rule` or `configRule` archetype, and its page gets a row in
   [docs/rules.md](docs/rules.md).
