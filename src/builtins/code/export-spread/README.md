@@ -42,8 +42,8 @@ give the judged module, the exporter's module, the export, and the files in each
 root:
   ruleset: [warp:coupling]
   modules:
-    domain: { dir: src/domain, exposes: all }
-    strings: { dir: src/strings, exposes: all, ruleset: [warp:toolkit] }
+    domain: { dir: src/domain }
+    strings: { dir: src/strings, ruleset: [warp:toolkit] }
     ui:
       dir: src/ui
       ruleset: { rules: { export-spread: { ignore: [strings] } } }
@@ -73,7 +73,7 @@ Correct code: `orders` owns cancelling, and the others call it.
 ui:
   dir: src/ui
   modules:
-    orders: { dir: orders, dependencies: [domain], exposes: all }
+    orders: { dir: orders, dependencies: [domain] }
     cart: { dir: cart, dependencies: [orders] }
     account: { dir: account, dependencies: [orders] }
 ```

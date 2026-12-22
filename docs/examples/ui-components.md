@@ -51,15 +51,15 @@ root:
               dir: '*'
               archetype: component
               dependencies: [strings, icons]
-            logic: { files: '*.ts', dependencies: [strings], exposes: all }
-            render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render, strings, icons], exposes: all }
+            logic: { files: '*.ts', dependencies: [strings] }
+            render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render, strings, icons] }
           test:
             modules:
               driver: { files: '*.driver.ts', of: [self] }
               tests: { files: '*.test.ts', of: [self], dependencies: [driver, npm:vitest] }
       modules:
-        strings: { files: strings.ts, exposes: all }
-        icons: { dir: icons, exposes: all }
+        strings: { files: strings.ts }
+        icons: { dir: icons }
         components:
           dir: '*'
           archetype: component

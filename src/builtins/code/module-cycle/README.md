@@ -33,7 +33,7 @@ that cross, so a loop that gains an import or a module is worse.
 ```yaml
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     infra: { dir: src/infra, dependencies: [domain] }
   ruleset: [warp:boundaries]
 ```

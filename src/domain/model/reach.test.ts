@@ -58,34 +58,33 @@ const load = (yaml: string): ConfigData => {
 const structure = `
 root:
   modules:
-    strings: { dir: src/strings, exposes: all }
+    strings: { dir: src/strings }
     runner: { dir: src/runner, archetype: runner }
-    domain: { dir: src/domain, exposes: all, dependencies: ['node:*', npm:lodash.get] }
+    domain: { dir: src/domain, dependencies: ['node:*', npm:lodash.get] }
     ui: { dir: src/ui, archetype: ui, dependencies: [runner, domain] }
     main: { files: src/main.ts, dependencies: [ui] }
 archetypes:
   runner:
     exposes: [contract, rest]
     modules:
-      contract: { files: contract.ts, exposes: all }
-      rest: { files: '**', exposes: all, dependencies: [contract] }
+      contract: { files: contract.ts }
+      rest: { files: '**', dependencies: [contract] }
   card:
     marker: '{name}.dom.ts'
     requires: [runner, strings]
     exposes: [render, page]
     modules:
       sub: { dir: '*', archetype: card, dependencies: [runner, strings] }
-      logic: { files: '*.ts', exposes: all, dependencies: [strings] }
-      render: { files: '{name}.dom.ts', exposes: all, dependencies: [logic, sub.render] }
-      page: { files: '*.page.ts', exposes: all, dependencies: [render, sub.page] }
+      logic: { files: '*.ts', dependencies: [strings] }
+      render: { files: '{name}.dom.ts', dependencies: [logic, sub.render] }
+      page: { files: '*.page.ts', dependencies: [render, sub.page] }
       spec: { files: '*.test.ts', dependencies: [logic, page, runner.contract, npm:vitest] }
   ui:
     requires: [runner, domain]
-    exposes: all
     modules:
-      strings: { dir: strings, exposes: all }
+      strings: { dir: strings }
       cards: { dir: '*', archetype: card, dependencies: [runner, strings] }
-      shared: { files: shared.ts, exposes: all, dependencies: [strings, domain] }
+      shared: { files: shared.ts, dependencies: [strings, domain] }
 `;
 
 const setup = (): { config: ConfigData; model: Model } => {
@@ -131,7 +130,7 @@ describe('verdicts', () => {
     assert.equal(verdict('src/ui/a/b/b.dom.ts', 'src/ui/a/a.dom.ts'), 'above');
     assert.equal(verdict('src/ui/a/a.dom.ts', 'src/ui/shared.ts'), 'above');
     assert.equal(verdict('src/ui/a/a.dom.ts', 'src/main.ts'), 'above');
-    assert.equal(verdict('src/domain/order.ts', 'src/main.ts'), 'private to (root):main');
+    assert.equal(verdict('src/domain/order.ts', 'src/main.ts'), 'not-in-dependencies');
   });
 
   it('answers a requirement from the nearest provider above, whole or by one surface', () => {
@@ -226,18 +225,19 @@ root:
   modules:
     app: { dir: app, exposes: { files: [check.ts, 'ports/*.ts'] } }
     widgets: { dir: 'widgets/*', archetype: widget }
-    quiet: { files: quiet.ts }
+    open: { files: open.ts }
+    closed: { files: closed.ts, exposes: [] }
     main: { files: main.ts, dependencies: [app, widgets] }
 archetypes:
   widget:
-    exposes: all
     modules:
-      api: { files: api.ts, exposes: all }
-      internals: { files: '*.ts' }
+      api: { files: api.ts }
+      internals: { files: '*.ts', exposes: [] }
 `;
     const paths = [
       'main.ts',
-      'quiet.ts',
+      'open.ts',
+      'closed.ts',
       'app/check.ts',
       'app/run.ts',
       'app/ports/store.ts',
@@ -264,17 +264,27 @@ archetypes:
     assert.equal(shopVerdict('main.ts', 'app/ports/deep/x.ts'), 'private to app');
   });
 
-  it("opens a module's own files and each child's surface with 'all', never a child's private files", () => {
+  it("opens a module without exposes: its own files and each child's surface, never a child's private files", () => {
     const { shopVerdict } = shopFixture();
     assert.equal(shopVerdict('main.ts', 'widgets/a/api.ts'), 'allowed: main uses widgets');
     assert.equal(shopVerdict('main.ts', 'widgets/a/readme.md'), 'allowed: main uses widgets');
     assert.equal(shopVerdict('main.ts', 'widgets/a/util.ts'), 'private to widgets/a:internals');
   });
 
-  it('keeps a module that says nothing closed', () => {
+  it('still keeps an open module from one whose dependencies do not name it', () => {
+    const { shopVerdict } = shopFixture();
+    assert.equal(shopVerdict('main.ts', 'open.ts'), 'not-in-dependencies');
+  });
+
+  it('closes a module with an empty list', () => {
     const { data, shopModel, shopVerdict } = shopFixture();
-    assert.equal(shopVerdict('main.ts', 'quiet.ts'), 'private to (root):quiet');
-    assert.deepEqual([...verdicts(data, shopModel).surface(shopModel.moduleOf('quiet.ts')!)], []);
+    assert.equal(shopVerdict('main.ts', 'closed.ts'), 'private to (root):closed');
+    assert.deepEqual([...verdicts(data, shopModel).surface(shopModel.moduleOf('closed.ts')!)], []);
+  });
+
+  it('gives the root no surface, since nothing is outside it', () => {
+    const { data, shopModel } = shopFixture();
+    assert.deepEqual([...verdicts(data, shopModel).surface(shopModel.root)], []);
   });
 });
 
@@ -294,13 +304,13 @@ describe('inputs and test code', () => {
   const yaml = `
 root:
   modules:
-    log: { dir: src/log, exposes: all }
+    log: { dir: src/log }
     ui: { dir: src/ui, archetype: ui, dependencies: { logger: log, react: npm:react }, test: { dependencies: [kit] } }
     lib:
       dir: src/lib
       modules:
         a: { files: a.ts, dependencies: [b] }
-        b: { files: b.ts, exposes: all }
+        b: { files: b.ts }
       test: { modules: { spec: { files: a.test.ts, of: [a], dependencies: [testing] } } }
   test:
     provides: { testing: [npm:vitest] }
@@ -310,7 +320,6 @@ root:
 archetypes:
   ui:
     requires: [logger, react]
-    exposes: all
     test: { requires: [kit], exposes: [cards.driver] }
     modules:
       cards: { dir: '*', archetype: card, dependencies: [logger, react], test: { dependencies: [kit] } }
@@ -319,8 +328,8 @@ archetypes:
     requires: [logger, react]
     exposes: [render]
     modules:
-      logic: { files: '*.ts', dependencies: [logger], exposes: all }
-      render: { files: '{name}.dom.ts', dependencies: [logic, react], exposes: all }
+      logic: { files: '*.ts', dependencies: [logger] }
+      render: { files: '{name}.dom.ts', dependencies: [logic, react] }
     test:
       requires: [kit]
       exposes: [driver]

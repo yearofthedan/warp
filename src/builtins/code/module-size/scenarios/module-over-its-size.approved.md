@@ -6,7 +6,7 @@ root:
     extends: [warp:cohesion]
     rules: { module-size: { max: 6 } }
   modules:
-    pricing: { dir: src/pricing, exposes: all }
+    pricing: { dir: src/pricing }
     orders: { dir: src/orders, dependencies: [pricing] }
 ```
 

@@ -34,6 +34,7 @@ export type RulesetData = readonly RuleSettingsData[];
 
 export type ExposesData =
   | { kind: 'all' }
+  | { kind: 'none' }
   | { kind: 'files'; patterns: string[]; entry?: true }
   | { kind: 'surfaces'; surfaces: Record<string, RefData[]> };
 

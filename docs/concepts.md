@@ -21,10 +21,10 @@ src/
 ```yaml
 root:
   modules:
-    lib: { dir: src/lib, exposes: all }
-    utils: { dir: src/utils, exposes: all }
-    db: { dir: src/db, exposes: all }
-    api: { dir: src/api, dependencies: [db, lib, utils, 'npm:*'], exposes: all }
+    lib: { dir: src/lib }
+    utils: { dir: src/utils }
+    db: { dir: src/db }
+    api: { dir: src/api, dependencies: [db, lib, utils, 'npm:*'] }
     main: { files: src/index.ts, dependencies: [api] }
   test:
     modules:
@@ -103,9 +103,10 @@ module's files alone, so an import of `src/lib/format.ts` there is a
 
 ### Exposes and surface
 
-What a module offers the modules that use it is its **surface**, and the module's `exposes` sets it. Every module in
-the example exposes all its files. With `exposes: { files: [client.ts] }`, `db` would offer `client.ts` alone, and an
-import of any other `db` file from `api` would be a finding. A file's TypeScript `export`s leave the surface as the
+What a module offers the modules that use it is its **surface**: its own files and what the modules inside
+it expose, until its `exposes` or `entry` narrows that. No module in the example sets `exposes`, so each is open to the modules whose `dependencies` name it. With
+`exposes: { files: [client.ts] }`, `db` would offer `client.ts` alone, and an import of any other `db` file from `api`
+would be a finding. A file's TypeScript `export`s leave the surface as the
 config sets it.
 
 ### Entry

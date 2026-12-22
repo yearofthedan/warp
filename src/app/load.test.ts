@@ -23,7 +23,7 @@ const shop = `
 root:
   description: A shop
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     ui: { dir: src/ui, archetype: ui, dependencies: { domain: domain, react: npm:react } }
     main: { files: src/main.ts, dependencies: [ui.render, 'node:*'] }
   test:
@@ -36,7 +36,7 @@ archetypes:
     exposes: [render]
     modules:
       cards: { dir: '*', archetype: card, dependencies: [domain] }
-      render: { files: '*.tsx', exposes: all, dependencies: [cards, react] }
+      render: { files: '*.tsx', dependencies: [cards, react] }
   card:
     marker: '{name}.tsx'
     requires: [domain]
@@ -74,7 +74,6 @@ describe('loadConfigData', () => {
                 { kind: 'module', module: 'cards' },
                 { kind: 'required', name: 'react' },
               ],
-              exposes: { kind: 'all' },
             },
           ],
           exposes: { kind: 'surfaces', surfaces: { render: [{ kind: 'module', module: 'render' }] } },
@@ -153,7 +152,6 @@ describe('loadConfigData', () => {
           parent: 'root',
           requires: [],
           modules: [],
-          exposes: { kind: 'all' },
         },
         'root.e2e': { name: 'root.e2e', inline: true, parent: 'root', test: true, requires: [], modules: [] },
       },
@@ -165,13 +163,12 @@ describe('loadConfigData', () => {
     const { config } = load(`
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
-    core: { dir: src/core, exposes: all }
+    domain: { dir: src/domain }
+    core: { dir: src/core }
     app:
       dir: src/app
-      exposes: all
       modules:
-        core: { dir: core, exposes: all }
+        core: { dir: core }
         store: { files: store.ts, dependencies: [core, domain, top.core] }
 `);
     assert.deepEqual(config.archetypes['root.app']!.modules[1]!.using, [
@@ -186,7 +183,7 @@ root:
       failures(`
 root:
   modules:
-    main: { files: src/main.ts, dependencies: [top.main], exposes: all }
+    main: { files: src/main.ts, dependencies: [top.main] }
 `),
       ["root.main.dependencies: 'top.main': a module reaches its own files already"],
     );
@@ -197,7 +194,7 @@ root:
       failures(`
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     main: { files: main.ts, dependencies: [domian, domain.api, top.nope, '', npm:, 'a b'] }
 `),
       [
@@ -214,7 +211,7 @@ root:
       failures(`
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     cards: { dir: 'src/*', archetype: card }
 archetypes:
   card:
@@ -232,13 +229,13 @@ archetypes:
       failures(`
 root:
   modules:
-    log: { dir: src/log, exposes: all }
+    log: { dir: src/log }
     cards: { dir: 'src/*', archetype: card, dependencies: [log] }
 archetypes:
   card:
     requires: [log]
     modules:
-      log: { files: log.ts, exposes: all }
+      log: { files: log.ts }
       logic: { files: '*.ts', dependencies: [log] }
 `),
       ['card.log shadows the input log; rename one'],
@@ -250,7 +247,7 @@ archetypes:
       failures(`
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     ui: { dir: src/ui, archetype: ui, dependencies: [domain, npm:react] }
     other: { dir: src/other, archetype: ui }
 archetypes:
@@ -278,7 +275,7 @@ root:
   description: 3
   modules:
     both: { dir: a, files: a.ts }
-    none: { exposes: all }
+    none: { description: Neither }
     flat: { files: f.ts, modules: { x: { files: x.ts } } }
     typo: { files: t.ts, dependecies: [x] }
     open: { files: o.ts, exposes: some }
@@ -302,14 +299,14 @@ archetypes:
         'card: unknown key usings; an archetype takes description, marker, requires, entry, exposes, provides, archetypes, modules, test, ruleset',
         'card.test.requires: expected a name or a list of names',
         "card.marker: expected a file pattern, such as '{name}.dom.ts'",
-        'card.exposes: expected all, a list of its modules, or { files: [...] }',
+        'card.exposes: expected all, a list of its modules, { files: [...] }, or [] for nothing',
         'root.test: unknown key kit; a test block takes requires, dependencies, provides, exposes, modules, ruleset',
         'root.description: expected a string',
         'root.both: a module has dir or files, not both',
         'root.none: expected dir, files or an archetype',
         'root.flat.modules: a files module has no modules; use dir for a folder of them',
         'root.typo: unknown key dependecies; a module takes description, dir, files, entry, archetype, dependencies, exposes, modules, provides, archetypes, test, ruleset',
-        'root.open.exposes: expected all, or { files: [...] }',
+        'root.open.exposes: expected all, { files: [...] }, or [] for nothing',
         'root.named: an archetype makes a folder module; give it a dir',
         'root.named.files: card defines what is inside; declare files there',
         "root.a.b: a module's name has no dots, not 'a.b'",
@@ -346,7 +343,7 @@ root:
       failures(`
 root:
   modules:
-    ui: { dir: src/ui, archetype: ui, exposes: all, modules: {}, test: { modules: {} } }
+    ui: { dir: src/ui, archetype: ui, exposes: [], modules: {}, test: { modules: {} } }
     nowhere: { dir: src/x, archetype: missing }
     loose: { archetype: ui }
 archetypes:
@@ -367,18 +364,20 @@ archetypes:
       failures(`
 root:
   modules:
-    domain: { dir: src/domain }
+    closed: { dir: src/closed, exposes: [] }
+    shut: { files: shut.ts, exposes: [] }
     files: { dir: src/files, exposes: { files: [a.ts] } }
     ui: { dir: src/ui, archetype: ui }
-    main: { files: main.ts, dependencies: [domain, files.api, ui.nope] }
+    main: { files: main.ts, dependencies: [closed, shut, files.api, ui.nope] }
 archetypes:
   ui:
     exposes: [render]
     modules:
-      render: { files: '*.tsx', exposes: all }
+      render: { files: '*.tsx' }
 `),
       [
-        "root.main.dependencies: 'domain': domain exposes nothing: give it exposes, or drop the reference",
+        "root.main.dependencies: 'closed': closed exposes nothing: list what it offers in its exposes, or drop the reference",
+        "root.main.dependencies: 'shut': shut exposes nothing: list what it offers in its exposes, or drop the reference",
         "root.main.dependencies: 'files.api': files exposes { files: [a.ts] }, not named surfaces",
         "root.main.dependencies: 'ui.nope': ui (ui) exposes render",
       ],
@@ -391,7 +390,7 @@ archetypes:
     exposes: [render, render]
     entry: index.ts
     modules:
-      render: { files: '*.tsx', exposes: all }
+      render: { files: '*.tsx' }
 `),
       ["ui.exposes: an entry is the module's whole surface; give it entry or exposes"],
     );
@@ -403,7 +402,7 @@ archetypes:
 root:
   modules:
     lib: { dir: src/lib, archetype: lib }
-    flat: { files: 'src/*.ts', exposes: all }
+    flat: { files: 'src/*.ts' }
     a: { dir: src/a, archetype: card, dependencies: { log: lib }, test: { dependencies: { kit: npm:vitest } } }
     b: { dir: src/b, archetype: card, dependencies: { log: npm:log } }
     c: { dir: src/c, archetype: card, dependencies: { log: lib.api }, test: { dependencies: { kit: npm:vitest } } }
@@ -424,7 +423,7 @@ archetypes:
   lib:
     exposes: [api]
     modules:
-      api: { files: '*.ts', exposes: all }
+      api: { files: '*.ts' }
 `),
       [
         "card.view.dependencies: 'log.render': root.a binds log to lib; lib exposes api",
@@ -441,7 +440,7 @@ archetypes:
     const fixtures = `
 root:
   modules:
-    src: { dir: src, exposes: all }
+    src: { dir: src }
   test:
     modules:
       fixtures: { dir: fixtures, archetype: fixture }
@@ -455,7 +454,7 @@ archetypes:
     assert.equal(archetypes['fixture.helpers']!.test, true);
     assert.equal(archetypes['root.src']!.test, undefined);
     assert.deepEqual(
-      failures(fixtures.replace('exposes: all }', 'exposes: all }\n    more: { dir: more, archetype: fixture }')),
+      failures(fixtures.replace('src: { dir: src }', 'src: { dir: src }\n    more: { dir: more, archetype: fixture }')),
       ['fixture is used by production and test modules; an archetype holds one or the other'],
     );
   });
@@ -509,8 +508,8 @@ root:
       failures(`
 root:
   modules:
-    a: { dir: a, exposes: all }
-    b: { dir: b, exposes: all, modules: { log: { files: log.ts, exposes: all } } }
+    a: { dir: a }
+    b: { dir: b, modules: { log: { files: log.ts } } }
     c: { dir: c, archetype: card, dependencies: [a, b.log, a] }
   test:
     modules:
@@ -536,7 +535,7 @@ archetypes:
 root:
   modules:
     c: { dir: c, archetype: card, dependencies: [g], test: { dependencies: [g] } }
-    g: { dir: g, exposes: all }
+    g: { dir: g }
   test:
     modules:
       fx: { dir: fx, archetype: fixture }
@@ -546,7 +545,7 @@ archetypes:
     test: { requires: [kit] }
     exposes: 3
     modules:
-      view: { files: '*.ts', dependencies: [log, kit], exposes: all }
+      view: { files: '*.ts', dependencies: [log, kit] }
   fixture:
     exposes: [a, a, npm:x]
     modules:
@@ -554,8 +553,8 @@ archetypes:
 `),
       [
         "card.view.dependencies: 'kit': no module or input called kit here; kit is a test input, which only test code may name; in scope: log",
-        'card.exposes: expected all, a list of its modules, or { files: [...] }',
-        'fixture.a.exposes: expected all, or { files: [...] }',
+        'card.exposes: expected all, a list of its modules, { files: [...] }, or [] for nothing',
+        'fixture.a.exposes: expected all, { files: [...] }, or [] for nothing',
         "fixture.exposes: offers 'a' twice; rename the module at its source",
         "fixture.exposes: 'npm:x': exposes names the module's own modules",
       ],
@@ -627,7 +626,7 @@ root:
       failures(`
 root:
   modules:
-    flat: { files: 'a/*.ts', exposes: all }
+    flat: { files: 'a/*.ts' }
     ui: { dir: src/ui, archetype: ui }
     quiet: { dir: src/quiet, archetype: quiet }
     main: { files: main.ts, dependencies: [flat.x, ui.driver, quiet] }
@@ -640,12 +639,13 @@ archetypes:
   ui:
     exposes: [render]
     modules:
-      render: { files: '*.tsx', exposes: all }
+      render: { files: '*.tsx' }
     test:
       exposes: [driver]
       modules:
         driver: { files: '*.driver.ts' }
   quiet:
+    exposes: []
     test:
       exposes: [driver]
       modules:
@@ -657,7 +657,7 @@ archetypes:
       [
         "root.main.dependencies: 'flat.x': flat exposes all its files, not named surfaces",
         "root.main.dependencies: 'ui.driver': driver is a test surface of ui (ui), which only test code may name",
-        "root.main.dependencies: 'quiet': quiet (quiet) exposes nothing: give it exposes, or drop the reference",
+        "root.main.dependencies: 'quiet': quiet (quiet) exposes nothing: list what it offers in its exposes, or drop the reference",
         "root.e2e.dependencies: 'helpers.x': helpers exposes all its files, not named surfaces",
         "root.e2e.dependencies: 'ui.nope': ui (ui) exposes render, driver",
         "root.e2e.dependencies: 'quiet.nope': quiet (quiet) exposes driver",

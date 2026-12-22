@@ -4,8 +4,8 @@ Rule: an archetype slot that its uses fill with a whole group is reported with t
 root:
   ruleset: [warp:boundaries]
   modules:
-    domain: { dir: src/domain, exposes: all }
-    project: { dir: src/project, exposes: all }
+    domain: { dir: src/domain }
+    project: { dir: src/project }
     engine:
       dir: src/engine
       exposes: [rename]
@@ -23,7 +23,7 @@ root:
   test:
     provides: { testing: [shared, npm:vitest] }
     modules:
-      shared: { dir: src/testing, exposes: all }
+      shared: { dir: src/testing }
 ```
 
 ```ts src/domain/names.ts

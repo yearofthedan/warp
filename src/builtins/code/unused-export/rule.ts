@@ -37,7 +37,7 @@ const productionUses = (model: Model, files: readonly FileFacts[]): Use[] =>
 
 const judged = (verdicts: Verdicts, model: Model, module: ModuleView): boolean => {
   const exposes = verdicts.exposes(module);
-  return exposes?.kind === 'files' && !(isTopLevel(model, module) && exposes.entry === true);
+  return exposes.kind === 'files' && !(isTopLevel(model, module) && exposes.entry === true);
 };
 
 const used = (model: Model, module: ModuleView, path: string, name: Export, uses: readonly Use[]): boolean =>

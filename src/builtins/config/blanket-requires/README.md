@@ -40,7 +40,7 @@ root:
   test:
     provides: { testing: [shared, npm:vitest] }
     modules:
-      shared: { dir: src/testing, exposes: all }
+      shared: { dir: src/testing }
 ```
 
 Incorrect config:

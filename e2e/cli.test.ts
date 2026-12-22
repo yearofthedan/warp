@@ -29,6 +29,7 @@ beforeAll(() => {
     join(project, 'src/domain/audit.ts'),
     "import { handle } from '../app/handle.ts';\n\nexport const audit = handle;\n",
   );
+  rmSync(join(project, 'src/stray.ts'));
 });
 
 describe('warp diff', () => {
@@ -108,7 +109,7 @@ describe('warp diff', () => {
       encoding: 'utf8',
     });
     assert.equal(diffed.status, 0, diffed.stderr);
-    assert.equal(JSON.parse(diffed.stdout).added.length, 14);
+    assert.equal(JSON.parse(diffed.stdout).added.length, 13);
     assert.equal(run(['worktree', 'list']).trim().split('\n').length, 1);
   });
 
@@ -300,8 +301,8 @@ describe('rulesets', () => {
     writeFileSync(
       config,
       base.replace(
-        'app: { dir: src/app, dependencies: [domain], exposes: all }',
-        'app: { dir: src/app, dependencies: [domain], exposes: all, ruleset: { rules: { cognitive-complexity: off } } }',
+        'app: { dir: src/app, dependencies: [domain] }',
+        'app: { dir: src/app, dependencies: [domain], ruleset: { rules: { cognitive-complexity: off } } }',
       ),
     );
     const off = JSON.parse(run('diff', 'HEAD', '--reporter', 'json').stdout);

@@ -4,7 +4,7 @@ Rule: a module's declaration looked up by name in two other modules is reported,
 root:
   ruleset: { rules: { repeated-derivation: on } }
   modules:
-    config: { dir: src/config, exposes: all }
+    config: { dir: src/config }
     fixes: { dir: src/fixes, dependencies: [config] }
     rules: { dir: src/rules, dependencies: [config] }
 ```

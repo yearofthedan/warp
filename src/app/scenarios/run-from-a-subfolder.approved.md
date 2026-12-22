@@ -6,7 +6,7 @@ root:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     ui: { dir: src/ui }
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
 ```
 
 ```ts src/domain/order.ts

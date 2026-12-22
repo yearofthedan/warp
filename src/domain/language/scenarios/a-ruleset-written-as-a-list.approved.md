@@ -4,8 +4,8 @@ Rule: a ruleset written as a list extends the rulesets it names, with no rules o
 root:
   ruleset: [lint]
   modules:
-    domain: { dir: src/domain, exposes: all }
-    adapters: { dir: src/adapters, dependencies: [domain], exposes: all }
+    domain: { dir: src/domain }
+    adapters: { dir: src/adapters, dependencies: [domain] }
     generated: { dir: src/generated, ruleset: off }
 
 rulesets:

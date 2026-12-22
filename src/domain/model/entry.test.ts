@@ -37,8 +37,8 @@ archetypes:
   lib:
     entry: index.ts
     modules:
-      core: { dir: core, exposes: all }
-      hidden: { dir: hidden }
+      core: { dir: core }
+      hidden: { dir: hidden, exposes: [] }
       cli: { files: '*.ts', dependencies: [core] }
 `;
   const paths = [
@@ -77,7 +77,7 @@ describe('a module entry', () => {
         core: verdict('scripts/build.ts', 'src/core/a.ts'),
         cli: verdict('scripts/build.ts', 'src/cli.ts'),
       },
-      { entry: 'allowed: tooling uses lib', core: 'private to src', cli: 'private to src:cli' },
+      { entry: 'allowed: tooling uses lib', core: 'private to src', cli: 'private to src' },
     );
   });
 
@@ -99,7 +99,7 @@ describe('a module entry', () => {
       }
       assert.fail('expected a ConfigError');
     };
-    assert.deepEqual(failures('root: { modules: { x: { dir: x, entry: index.ts, exposes: all } } }'), [
+    assert.deepEqual(failures('root: { modules: { x: { dir: x, exposes: [], entry: index.ts } } }'), [
       "root.x.exposes: an entry is the module's whole surface; give it entry or exposes",
     ]);
     assert.deepEqual(failures('root: { modules: { x: { files: x.ts, entry: x.ts } } }'), [

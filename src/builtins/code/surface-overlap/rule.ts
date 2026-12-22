@@ -39,7 +39,7 @@ const doubled = (model: Model, module: ModuleView, to: string, edges: ImportEdge
     value: Math.max(1, names.length),
     message:
       `${from} (${place(model, from)}) re-exports ${to} (${place(model, to)}), and ${module.id} exposes both, ` +
-      `so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.`,
+      `so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what ${module.id} exposes to one of them.`,
     details: { module: module.id, to: model.moduleOf(to)!.id, edges },
   };
 };

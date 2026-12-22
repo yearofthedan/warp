@@ -6,8 +6,8 @@ root:
     extends: [warp:coupling]
     rules: { export-surface: { max: 2 } }
   modules:
-    orders: { dir: src/orders, exposes: all }
-    strings: { dir: src/strings, exposes: all, ruleset: [warp:toolkit] }
+    orders: { dir: src/orders }
+    strings: { dir: src/strings, ruleset: [warp:toolkit] }
     app: { dir: src/app, dependencies: [orders, strings] }
 ```
 
@@ -36,7 +36,7 @@ warp check
 ```
 
 ```text stdout
-src/orders/order.ts:1 [export-surface] src/orders offers 3 names that other modules use (2 values, 1 type). Its limit here is 2. Split it, or give it a smaller front.
+src/orders/order.ts:1 [export-surface] src/orders offers 3 names that other modules use (2 values, 1 type). Its limit here is 2. Other modules may import every file it owns: split it, or give it an exposes that lists fewer.
 
 By rule and module:
   export-surface  src/orders  1

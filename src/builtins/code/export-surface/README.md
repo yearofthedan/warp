@@ -42,7 +42,7 @@ the module, the value and type counts, and the names by file.
 root:
   ruleset: { extends: [warp:coupling], rules: { export-surface: { max: 2 } } }
   modules:
-    orders: { dir: src/orders, exposes: all }
+    orders: { dir: src/orders }
     app: { dir: src/app, dependencies: [orders] }
 ```
 
@@ -54,7 +54,7 @@ import { cancel, refund, type Order } from '../../orders/order.ts';
 ```
 
 ```text
-src/orders/order.ts:1 [export-surface] src/orders offers 3 names that other modules use (2 values, 1 type). Its limit here is 2. Split it, or give it a smaller front.
+src/orders/order.ts:1 [export-surface] src/orders offers 3 names that other modules use (2 values, 1 type). Its limit here is 2. Other modules may import every file it owns: split it, or give it an exposes that lists fewer.
 ```
 
 Correct code: `orders` offers one entry point that takes what to do.
@@ -66,7 +66,9 @@ import { settle } from '../../orders/order.ts';
 
 ## How to fix
 
-Split the module along the groups of names its callers use together, or put a smaller front on it.
+Split the module along the groups of names its callers use together, or put a smaller front on it. A module without
+[`exposes`](../../../../docs/config.md#reach) lets others import every file it owns: give it an `entry`, or an
+`exposes` that lists the files meant for them.
 
 ## Options
 

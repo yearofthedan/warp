@@ -85,7 +85,6 @@ root:
   modules:
     domain:
       dir: src/domain
-      exposes: all
       test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
     cards: { dir: 'src/*', archetype: card, dependencies: [domain] }
     main: { files: src/main.ts, dependencies: [cards.render] }
@@ -101,8 +100,8 @@ archetypes:
     exposes: [render]
     modules:
       sub: { dir: '*', archetype: card, dependencies: [domain] }
-      logic: { files: '*.ts', exposes: all, dependencies: [domain] }
-      render: { files: '{name}.dom.ts', exposes: all }
+      logic: { files: '*.ts', dependencies: [domain] }
+      render: { files: '{name}.dom.ts' }
     test:
       exposes: [dsl]
       modules:
@@ -163,7 +162,7 @@ describe('test modules', () => {
     );
     assert.equal(
       finding!.message,
-      "src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of root (root)), which is above src/a. Add 'src/main.ts' to the files of root.main.exposes and add main to root.cards.test.dependencies, or move the code. (+8 more in reach)",
+      'src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of root (root)), which is above src/a. Add main to root.cards.test.dependencies, or move the code. (+8 more in reach)',
     );
   });
 });
@@ -187,7 +186,7 @@ describe('test modules with modules inside', () => {
       `
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     main: { files: src/main.ts, dependencies: [domain] }
   test:
     provides: { testing: [helpers.drivers, npm:vitest] }

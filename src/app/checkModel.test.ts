@@ -210,7 +210,7 @@ describe('placing findings', () => {
       parse(`
 root:
   modules:
-    domain: { dir: domain, exposes: all, test: { modules: { tests: { files: '*.test.ts' } } } }
+    domain: { dir: domain, test: { modules: { tests: { files: '*.test.ts' } } } }
     infra: { dir: infra, dependencies: [domain] }
   ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling] }
 `),
@@ -230,7 +230,6 @@ root:
         ['loose.ts', '(root)'],
         ['domain/order.ts', 'domain'],
         ['domain/order.test.ts', 'domain:tests'],
-        ['warp.yaml', undefined],
         ['warp.yaml', undefined],
       ],
     );
@@ -298,16 +297,15 @@ describe('cycles', () => {
     const app = `
 root:
   modules:
-    domain: { dir: domain, exposes: all }
-    infra: { dir: infra, exposes: all, dependencies: [domain] }
+    domain: { dir: domain }
+    infra: { dir: infra, dependencies: [domain] }
     features: { dir: '*', archetype: feature, dependencies: [domain], ruleset: { rules: { module-cycle: off } } }
     main: { files: main.ts, dependencies: [domain, infra, features] }
 archetypes:
   feature:
     requires: [domain]
-    exposes: all
     modules:
-      src: { files: '**', exposes: all, dependencies: [domain] }
+      src: { files: '**', dependencies: [domain] }
 `;
     return { app };
   };
@@ -452,7 +450,7 @@ archetypes:
     const app = (rules: string, a = '') => `
 root:
   ruleset: { rules: { ${rules} } }
-  modules: { a: { dir: a, exposes: all${a} }, b: { dir: b } }
+  modules: { a: { dir: a${a} }, b: { dir: b } }
 `;
     const looping = { 'a/a.ts': ['b/b.ts'], 'b/b.ts': ['a/a.ts'] };
     const [loop] = check(app('file-cycle: on', ', ruleset: { rules: { file-cycle: off } }'), looping);
@@ -465,8 +463,7 @@ root:
 
   it('leaves out the imports of a module where the rule is off, and the loop when all of them are', () => {
     const off = 'ruleset: { rules: { module-cycle: off } }';
-    const app = (a: string, root = '') =>
-      `root: { ${root}modules: { a: { dir: a, exposes: all${a} }, b: { dir: b, exposes: all } } }`;
+    const app = (a: string, root = '') => `root: { ${root}modules: { a: { dir: a${a} }, b: { dir: b } } }`;
     const looping = { 'a/a.ts': ['b/b.ts'], 'b/b.ts': ['a/a.ts'] };
     const moduleCycles = (yaml: string) => check(yaml, looping).filter((finding) => finding.rule === 'module-cycle');
     const [loop] = moduleCycles(app(`, ${off}`));

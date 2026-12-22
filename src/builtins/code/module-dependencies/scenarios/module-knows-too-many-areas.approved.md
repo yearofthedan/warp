@@ -6,10 +6,10 @@ root:
     extends: [warp:coupling]
     rules: { module-dependencies: { max: 2 } }
   modules:
-    domain: { dir: src/domain, exposes: all }
-    icons: { dir: src/icons, exposes: all, ruleset: [warp:toolkit] }
-    strings: { dir: src/strings, exposes: all, ruleset: [warp:toolkit] }
-    ui: { dir: src/ui, dependencies: [domain, icons, strings], exposes: all }
+    domain: { dir: src/domain }
+    icons: { dir: src/icons, ruleset: [warp:toolkit] }
+    strings: { dir: src/strings, ruleset: [warp:toolkit] }
+    ui: { dir: src/ui, dependencies: [domain, icons, strings] }
     app:
       dir: src/app
       dependencies: [domain, icons, strings, ui]

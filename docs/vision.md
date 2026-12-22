@@ -13,9 +13,9 @@ checks the code against them: `warp diff` after each edit, and `warp check` over
 
 ## The config is the structure doc
 
-`warp.yaml` names each module, the files it owns, what it may import and what it offers. Every permission is written
-down, so the config is where a newcomer reads the architecture, and a change to the architecture is a change to the
-config, reviewed beside the code. warp's own [`warp.yaml`](../warp.yaml) is one.
+`warp.yaml` names each module, the files it owns, what it may import and what it offers. Every permission to import is
+written down, so the config is where a newcomer reads the architecture, and a change to the architecture is a change to
+the config, reviewed beside the code. warp's own [`warp.yaml`](../warp.yaml) is one.
 
 The config also reports on the design. A config that takes exceptions, long allow lists or path tricks to describe a
 codebase is describing a tangle, and the fix usually belongs in the code.

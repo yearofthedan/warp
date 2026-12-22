@@ -8,10 +8,9 @@ root:
   modules:
     domain:
       dir: src/domain
-      exposes: all
       modules:
-        orders: { dir: orders, exposes: all }
-        billing: { dir: billing, exposes: all }
+        orders: { dir: orders }
+        billing: { dir: billing }
     app: { dir: src/app, dependencies: [domain] }
 ```
 
@@ -42,7 +41,7 @@ warp check
 ```
 
 ```text stdout
-src/domain/orders/order.ts:1 [export-surface] src/domain/orders offers 3 names that other modules use (3 values, 0 types). Its limit here is 2. Split it, or give it a smaller front.
+src/domain/orders/order.ts:1 [export-surface] src/domain/orders offers 3 names that other modules use (3 values, 0 types). Its limit here is 2. Other modules may import every file it owns: split it, or give it an exposes that lists fewer.
 
 By rule and module:
   export-surface  src/domain/orders  1

@@ -54,15 +54,15 @@ const paths = [
 const engineYaml = `
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
-    project: { dir: src/project, exposes: all }
-    ops: { dir: src/ops, exposes: all }
+    domain: { dir: src/domain }
+    project: { dir: src/project }
+    ops: { dir: src/ops }
     engine:
       dir: src/engine
       provides: { base: [domain, project] }
       modules:
         wiring: { files: engine.ts, dependencies: [base, delete, rename] }
-        helpers: { dir: helpers, exposes: all }
+        helpers: { dir: helpers }
         delete:
           dir: delete
           archetype: capability
@@ -81,7 +81,6 @@ root:
 archetypes:
   capability:
     requires: [base]
-    exposes: all
     test:
       requires: [testing]
       modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } }
@@ -139,7 +138,7 @@ describe('groups', () => {
       parse(
         nested.replace(
           'archetype: capability\n          dependencies: [base, ops]\n          test: { dependencies: [testing, delete] }\n          modules',
-          'dependencies: [ops, base]\n          exposes: all\n          modules',
+          'dependencies: [ops, base]\n          modules',
         ),
       ),
     );
@@ -158,8 +157,8 @@ describe('groups', () => {
 root:
   provides: { domain: [domain], all: [inner, nested], empty: [] }
   modules:
-    domain: { dir: src/domain, exposes: all }
-    inner: { dir: src/inner, exposes: all, provides: { nested: [domain] } }
+    domain: { dir: src/domain }
+    inner: { dir: src/inner, provides: { nested: [domain] } }
     main: { files: main.ts, dependencies: [all.x], exposes: [all] }
     lib: { dir: lib, modules: { a: { files: a.ts, dependencies: [nested] } } }
   test:
@@ -171,7 +170,7 @@ root:
         'root.provides.domain: root has a module called domain; give the group another name',
         "root.provides.all: 'nested': no module or input called nested here; in scope: domain, inner, lib, main, spec",
         'root.provides.empty: expected the names the group holds, such as [domain, npm:zod]',
-        'root.main.exposes: expected all, or { files: [...] }',
+        'root.main.exposes: expected all, { files: [...] }, or [] for nothing',
         "root.main.dependencies: 'all.x': all is a group, which has no surfaces",
         "root.lib.a.dependencies: 'nested': no module or input called nested here; in scope: all, domain, empty, inner, lib, main, spec. A package is npm:nested",
         "root.spec.of: 'all': all is a group, root.provides.all; name a module here",
@@ -184,7 +183,7 @@ root:
       failures(`
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     listed: { dir: src/listed, provides: [domain] }
     named: { dir: src/named, provides: { 'a.b': [domain], twice: [domain] }, test: { provides: { twice: [domain] } } }
 `),
@@ -202,14 +201,13 @@ root:
 root:
   provides: { base: [domain] }
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     one: { dir: src/one, archetype: shape, dependencies: [testing] }
   test:
     provides: { testing: [npm:vitest] }
 archetypes:
   shape:
     requires: [testing]
-    exposes: all
 `),
       ["root.one.dependencies: 'testing': root.test.provides.testing is a test group, which only test code may name"],
     );
@@ -218,7 +216,7 @@ archetypes:
 root:
   provides: { base: [domain] }
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     two: { dir: src/two, archetype: reader, dependencies: [base] }
 archetypes:
   reader:
@@ -236,7 +234,7 @@ archetypes:
 root:
   provides: { base: [domain] }
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     one: { dir: src/one, archetype: mixed, dependencies: [base] }
 archetypes:
   mixed:
@@ -263,9 +261,9 @@ root:
     clash: { project: ops }
     same: { project: project, extra: ops }
   modules:
-    domain: { dir: src/domain, exposes: all }
-    project: { dir: src/project, exposes: all }
-    ops: { dir: src/ops, exposes: all }
+    domain: { dir: src/domain }
+    project: { dir: src/project }
+    ops: { dir: src/ops }
     one: { dir: src/engine/delete, archetype: kind, dependencies: ${dependencies} }
 archetypes:
   kind:
@@ -309,7 +307,7 @@ archetypes:
 root:
   provides: { base: [domain], both: [base] }
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     main: { files: main.ts, dependencies: [testing] }
   test:
     provides: { testing: [npm:vitest] }

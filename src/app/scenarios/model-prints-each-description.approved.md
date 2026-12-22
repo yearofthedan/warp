@@ -4,7 +4,7 @@ Rule: model prints each module's description under it, and each archetype's desc
 root:
   description: An order app
   modules:
-    domain: { dir: src/domain, description: The model of an order, exposes: all }
+    domain: { dir: src/domain, description: The model of an order }
     ui:
       description: |
         The pages a customer sees.

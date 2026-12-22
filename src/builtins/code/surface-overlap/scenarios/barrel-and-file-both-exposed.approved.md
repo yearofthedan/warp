@@ -28,7 +28,7 @@ warp check
 ```
 
 ```text stdout
-src/domain/index.ts:1 [surface-overlap] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
+src/domain/index.ts:1 [surface-overlap] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/domain exposes to one of them.
 
 By rule and module:
   surface-overlap  src/domain  1

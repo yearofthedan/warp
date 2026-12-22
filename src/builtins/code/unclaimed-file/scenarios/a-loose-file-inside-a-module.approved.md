@@ -10,7 +10,7 @@ archetypes:
   ui:
     entry: index.ts
     modules:
-      views: { files: '*.view.ts', exposes: all }
+      views: { files: '*.view.ts' }
 ```
 
 ```json tsconfig.json

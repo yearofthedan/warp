@@ -17,7 +17,7 @@ archetypes:
   card:
     requires: [log]
     archetypes:
-      part: { exposes: all }
+      part: { exposes: [] }
 rulesets:
   strict:
     rules: { file-cycle: off }

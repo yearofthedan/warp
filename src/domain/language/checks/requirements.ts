@@ -2,6 +2,7 @@ import { type ArchetypeData, type DirModuleData, isTestData, type RefData, users
 import type { PendingRef } from '../names/scope.ts';
 import { exposedProblem } from './references.ts';
 import { show } from '../../config/text.ts';
+import { exposesOf } from '../../surface/exposesOf.ts';
 import type { Fail } from '../shared/shared.ts';
 
 interface Site {
@@ -141,7 +142,7 @@ const surfaceProblem = (
   const inside = archetypes[module.archetype]!;
   return exposedProblem(
     binding.module,
-    { exposes: inside.exposes, testExposes: Object.keys(inside.testExposes ?? {}) },
+    { exposes: exposesOf(inside), testExposes: Object.keys(inside.testExposes ?? {}) },
     surface,
     tests,
   );

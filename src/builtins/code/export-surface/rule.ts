@@ -21,14 +21,16 @@ export const exportSurface: ProjectRule<typeof defaults> = {
   scope: 'project',
   defaults,
   parseOptions: wholeNumberOptions(defaults),
-  check: ({ model, project, atModule }) => {
+  check: ({ model, verdicts, project, atModule }) => {
     const production = new Set(project.files.map((file) => file.path).filter((path) => !model.isTest(path)));
     const uses = project.files.flatMap((file) => (production.has(file.path) ? usesIn(file, production) : []));
     return model.modules.flatMap((module): Finding[] => {
       const { on, options } = atModule(module);
       if (!on) return [];
       const names = surface(module, uses, (file) => model.moduleOf(file));
-      return names.length > options.max ? [finding(module, names, options.max)] : [];
+      return names.length > options.max
+        ? [finding(module, names, options.max, verdicts.exposes(module).kind === 'all')]
+        : [];
     });
   },
 };
@@ -63,7 +65,7 @@ const surface = (
   return [...names.values()].toSorted((a, b) => a.file.localeCompare(b.file) || a.name.localeCompare(b.name));
 };
 
-const finding = (module: ModuleView, names: readonly Name[], max: number): Finding => {
+const finding = (module: ModuleView, names: readonly Name[], max: number, open: boolean): Finding => {
   const values = names.filter((name) => name.value).length;
   const byFile = Map.groupBy(names, (name) => name.file);
   const [widest] = [...byFile].toSorted(([, a], [, b]) => b.length - a.length);
@@ -76,7 +78,7 @@ const finding = (module: ModuleView, names: readonly Name[], max: number): Findi
     limit: max,
     message:
       `${module.id} offers ${names.length} names that other modules use (${counted(values, 'value')}, ${counted(names.length - values, 'type')}). ` +
-      `Its limit here is ${max}. Split it, or give it a smaller front.`,
+      `Its limit here is ${max}. ${open ? 'Other modules may import every file it owns: split it, or give it an exposes that lists fewer.' : 'Split it, or give it a smaller front.'}`,
     details: {
       module: module.id,
       values,

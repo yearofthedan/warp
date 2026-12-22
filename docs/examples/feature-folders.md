@@ -36,7 +36,7 @@ its features share.
 ```yaml warp.yaml
 root:
   modules:
-    api: { files: src/api.ts, exposes: all }
+    api: { files: src/api.ts }
     features:
       dir: src/features
       exposes: [list]
@@ -47,8 +47,8 @@ root:
           test:
             modules: { tests: { files: '*.test.ts', of: [self], dependencies: [npm:vitest] } }
       modules:
-        list: { files: index.ts, dependencies: [feature], exposes: all, ruleset: [warp:wiring] }
-        helpers: { files: '*.ts', exposes: all, ruleset: [warp:toolkit] }
+        list: { files: index.ts, dependencies: [feature], ruleset: [warp:wiring] }
+        helpers: { files: '*.ts', ruleset: [warp:toolkit] }
         feature: { dir: '*', archetype: feature, dependencies: [helpers, api] }
     main: { files: src/main.ts, dependencies: [features] }
   test:

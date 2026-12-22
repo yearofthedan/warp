@@ -417,9 +417,8 @@ root:
     tooling: { files: ['*.ts', 'scripts/**/*.ts'] }
 archetypes:
   test-runner:
-    exposes: all
     modules:
-      runner: { files: '**', exposes: all }
+      runner: { files: '**' }
   layer:
     requires: [testRunner]
     modules:

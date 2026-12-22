@@ -5,8 +5,8 @@ root:
   ruleset:
     extends: [warp:boundaries]
   modules:
-    domain: { dir: src/domain, exposes: all }
-    db: { dir: src/db, exposes: all }
+    domain: { dir: src/domain }
+    db: { dir: src/db }
     api: { dir: src/api, dependencies: [domain] }
 ```
 

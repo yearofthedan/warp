@@ -5,7 +5,7 @@ root:
   ruleset:
     extends: [warp:boundaries]
   modules:
-    ports: { dir: src/ports, exposes: all }
+    ports: { dir: src/ports }
     move: { dir: src/move, archetype: capability, test: { dependencies: [ports] } }
     rename: { dir: src/rename, archetype: capability }
 archetypes:

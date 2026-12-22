@@ -46,7 +46,7 @@ The finding sits on the export's declaration. Its value is the number of boundar
 root:
   ruleset: { extends: [warp:coupling], rules: { export-consumers: { max: 2 } } }
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     ui: { dir: src/ui, dependencies: [domain] }
     jobs: { dir: src/jobs, dependencies: [domain] }
     app: { dir: src/app, dependencies: [domain] }

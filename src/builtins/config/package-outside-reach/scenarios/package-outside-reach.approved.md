@@ -5,7 +5,7 @@ root:
   ruleset:
     extends: [warp:boundaries]
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     adapters: { dir: src/adapters, dependencies: [domain, npm:pg] }
 ```
 

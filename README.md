@@ -20,8 +20,9 @@ warp needs Node 26 or later. Add it to the project as a dev dependency:
 pnpm add -D @yearofthedan/warp
 ```
 
-A simple example: one module per folder under `src/`, each exposing the files other modules may import, with a
-`test:` block claiming the test files. Put it in a `warp.yaml` next to the project's `tsconfig.json`:
+A simple example: one module per folder under `src/`, with a `test:` block claiming the test files. Each module's
+`exposes` names the files other modules may import; without it, they may import every file the module owns. Put this in
+a `warp.yaml` next to the project's `tsconfig.json`:
 
 ```yaml
 root:

@@ -50,7 +50,7 @@ plugins:
 
 root:
   modules:
-    domain: { files: 'src/domain/**', exposes: all }
+    domain: { files: 'src/domain/**' }
     application:
       files: 'src/application/**'
       dependencies: [domain]

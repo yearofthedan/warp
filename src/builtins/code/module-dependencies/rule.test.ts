@@ -54,9 +54,9 @@ const yaml = (ui: string) => `
 root:
   ruleset: { rules: { module-dependencies: { max: 2 } } }
   modules:
-    domain: { dir: domain, exposes: all }
-    icons: { dir: icons, exposes: all }
-    strings: { dir: strings, exposes: all, dependencies: [icons] }
+    domain: { dir: domain }
+    icons: { dir: icons }
+    strings: { dir: strings, dependencies: [icons] }
     shell:
       dir: shell
       dependencies: [domain, strings]
@@ -65,8 +65,8 @@ root:
       dir: ui
       dependencies: [domain, icons, strings]${ui}
       modules:
-        card: { dir: card, exposes: all, dependencies: [theme] }
-        theme: { dir: theme, exposes: all }
+        card: { dir: card, dependencies: [theme] }
+        theme: { dir: theme }
   test: { modules: { tests: { files: '*.test.ts' } } }
 `;
 
@@ -265,8 +265,8 @@ describe('module-dependencies', () => {
 root:
   ruleset: { rules: { module-dependencies: { max: 1 } } }
   modules:
-    domain: { dir: domain, exposes: all }
-    icons: { dir: icons, exposes: all }
+    domain: { dir: domain }
+    icons: { dir: icons }
     ui:
       dir: ui
       dependencies: [domain, icons]

@@ -63,7 +63,7 @@ const yaml = (domain: string) => `
 root:
   ruleset: { rules: { export-consumers: { max: 2 } } }
   modules:
-    domain: { dir: domain, exposes: all${domain} }
+    domain: { dir: domain${domain} }
     ui:
       dir: ui
       modules:

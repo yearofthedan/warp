@@ -5,8 +5,8 @@ root:
   ruleset:
     extends: [warp:boundaries]
   modules:
-    domain: { dir: src/domain, exposes: all }
-    application: { dir: src/application, dependencies: [domain], exposes: all }
+    domain: { dir: src/domain }
+    application: { dir: src/application, dependencies: [domain] }
     orders: { dir: src/orders, dependencies: [application], test: { modules: { tests: { files: '*.test.ts' } } } }
   test:
     modules:

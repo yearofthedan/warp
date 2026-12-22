@@ -240,13 +240,13 @@ archetypes:
 root:
   ruleset: { rules: { export-spread: { ignore: [shared] } } }
   modules:
-    shared: { dir: shared, exposes: all }
-    icons: { dir: icons, exposes: all, ruleset: { rules: { export-spread: { max: 3 } } } }
+    shared: { dir: shared }
+    icons: { dir: icons, ruleset: { rules: { export-spread: { max: 3 } } } }
     ui:
       dir: ui
       ruleset: { rules: { export-spread: { ignore: [icons, kit] } } }
       modules:
-        kit: { files: 'kit*.ts', exposes: all }
+        kit: { files: 'kit*.ts' }
     pages: { dir: pages, archetype: page, dependencies: { strings: shared } }
 archetypes:
   page:
@@ -285,7 +285,7 @@ rulesets:
 root:
   ruleset: [shared]
   modules:
-    ui: { dir: ui, exposes: [kit], modules: { kit: { dir: kit, exposes: all } }, ruleset: { rules: { module-cycle: on } } }
+    ui: { dir: ui, exposes: [kit], modules: { kit: { dir: kit } }, ruleset: { rules: { module-cycle: on } } }
     app: { dir: app, ruleset: { rules: { export-spread: { ignore: ['npm:zod', ui.kit] } } } }
 `),
       [

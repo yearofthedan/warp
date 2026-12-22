@@ -27,8 +27,8 @@ re-exported, 1 for `export *`. Its `details` gives both files' modules, the name
 ```yaml
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
-    ports: { dir: src/ports, exposes: all, dependencies: [domain] }
+    domain: { dir: src/domain }
+    ports: { dir: src/ports, dependencies: [domain] }
     application: { dir: src/application, dependencies: [domain, ports] }
   ruleset: [warp:boundaries]
 ```

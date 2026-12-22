@@ -5,8 +5,8 @@ root:
   ruleset:
     extends: [warp:boundaries]
   modules:
-    domain: { dir: src/domain, exposes: all, dependencies: [infra] }
-    infra: { dir: src/infra, exposes: all, dependencies: [domain] }
+    domain: { dir: src/domain, dependencies: [infra] }
+    infra: { dir: src/infra, dependencies: [domain] }
 ```
 
 ```ts src/domain/order.ts

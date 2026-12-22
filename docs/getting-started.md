@@ -26,25 +26,25 @@ pnpm add -D @yearofthedan/warp
 
 ## 2. Describe the project as it is
 
-Start with a config that holds what the code already does: a module per folder, each exposing all its files, and
-each depending on what it imports today. Put it in `warp.yaml`, next to the project's `tsconfig.json`. warp reads the
+Start with a config that holds what the code already does: a module per folder, each
+depending on what it imports today. Put it in `warp.yaml`, next to the project's `tsconfig.json`. warp reads the
 files that tsconfig includes; with no `tsconfig.json`, add one, or name yours with `tsconfig: [tsconfig.app.json]`:
 
 ```yaml
 root:
   modules:
-    utils: { dir: src/utils, exposes: all }
-    db: { dir: src/db, exposes: all }
-    api: { dir: src/api, dependencies: [db, utils, 'npm:*'], exposes: all }
+    utils: { dir: src/utils }
+    db: { dir: src/db }
+    api: { dir: src/api, dependencies: [db, utils, 'npm:*'] }
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
 ```
 
 - `root` is the project's folder, and each key under its `modules` is a [module](concepts.md#module).
   `dir: src/api` makes the folder `src/api` a module.
-- `exposes: all` lets other modules import every file of the module. A module
-  [exposes](concepts.md#exposes-and-surface) nothing until it says so.
 - `dependencies` is what the module may import: `api` may import `db` and `utils`, and `'npm:*'` lets it import any
   package.
+- A module that others name in `dependencies` offers them every file it owns. To offer fewer, give it
+  [`exposes`](concepts.md#exposes-and-surface).
 - The root's `ruleset` runs warp's three [classes of rules](config.md#rulesets), boundaries, cohesion and coupling,
   here and in every module inside. With no ruleset, no rule runs, and `warp check` says so.
 
@@ -98,11 +98,11 @@ give it a files module that depends on `api`. The changed lines:
 ```diff
  root:
    modules:
-+    lib: { dir: src/lib, exposes: all }
-     utils: { dir: src/utils, exposes: all }
-     db: { dir: src/db, exposes: all }
--    api: { dir: src/api, dependencies: [db, utils, 'npm:*'], exposes: all }
-+    api: { dir: src/api, dependencies: [db, lib, utils, 'npm:*'], exposes: all }
++    lib: { dir: src/lib }
+     utils: { dir: src/utils }
+     db: { dir: src/db }
+-    api: { dir: src/api, dependencies: [db, utils, 'npm:*'] }
++    api: { dir: src/api, dependencies: [db, lib, utils, 'npm:*'] }
 +    main: { files: src/index.ts, dependencies: [api] }
 ```
 
@@ -171,10 +171,10 @@ test runner:
 # warp.yaml
 root:
   modules:
-    lib: { dir: src/lib, exposes: all }
-    utils: { dir: src/utils, exposes: all }
-    db: { dir: src/db, exposes: all }
-    api: { dir: src/api, dependencies: [db, lib, utils, npm:zod], exposes: all }
+    lib: { dir: src/lib }
+    utils: { dir: src/utils }
+    db: { dir: src/db }
+    api: { dir: src/api, dependencies: [db, lib, utils, npm:zod] }
     main: { files: src/index.ts, dependencies: [api] }
   test:
     modules:
