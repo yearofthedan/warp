@@ -107,7 +107,6 @@ root:
       description: The scripts behind ./do and the tool configs
       files: ['*.ts', 'scripts/*.ts']
       dependencies: ['node:child_process', 'node:fs', 'node:url', npm:vite-plus, npm:typescript]
-      exposes: all
   test:
     ruleset: [warp:test]
     provides: { testing: [npm:vite-plus/test, 'node:*'] }
