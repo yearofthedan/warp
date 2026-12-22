@@ -1,19 +1,20 @@
 # Getting started
 
 **Audience:** someone adding warp to a TypeScript project for the first time, person or agent.
-**Purpose:** a walk from install to a clean `warp check` and a first `warp diff`, on a small project.
+**Purpose:** a walk from install to a config that states the project's design, a clean `warp check` and a first
+`warp diff`, on a small project.
 
 The walk uses this project. Yours will differ in names, and the steps are the same:
 
 ```text
 src/
 ├── api/
-│   ├── orders.ts       imports db, lib, utils and zod
-│   └── orders.test.ts  imports orders.ts and vitest
-├── db/client.ts
-├── lib/format.ts
-├── utils/slug.ts
-└── index.ts            imports api/orders.ts
+│   ├── orders.ts       takes an order and saves it
+│   └── orders.test.ts
+├── db/client.ts        reads and writes the database
+├── lib/format.ts       formats amounts
+├── utils/slug.ts       turns a title into a slug
+└── index.ts            starts the app
 ```
 
 ## 1. Install
@@ -24,29 +25,50 @@ warp needs Node 26 or later.
 pnpm add -D @yearofthedan/warp
 ```
 
-## 2. Describe the project as it is
+## 2. Say how the project should fit together
 
-Start with a config that holds what the code already does: a module per folder, each
-depending on what it imports today. Put it in `warp.yaml`, next to the project's `tsconfig.json`. warp reads the
-files that tsconfig includes; with no `tsconfig.json`, add one, or name yours with `tsconfig: [tsconfig.app.json]`:
+Write down the parts the project is meant to have, and what each may use. Go by the design you want rather than by the
+imports in the code: step 4 shows where the two differ. For this project:
+
+- `utils`, `lib` and `db` each do one job, and use nothing else in the project.
+- `api` uses all three, and zod to check its input.
+- `main` starts the app, so it uses `api`.
+- Tests may use what the project uses, and vitest.
+
+Put that in `warp.yaml`, next to the project's `tsconfig.json`:
 
 ```yaml
 root:
+  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     utils: { dir: src/utils }
+    lib: { dir: src/lib }
     db: { dir: src/db }
-    api: { dir: src/api, dependencies: [db, utils, 'npm:*'] }
-  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
+    api: { dir: src/api, dependencies: [db, lib, utils, npm:zod] }
+    main: { files: src/index.ts, dependencies: [api], public: true }
+  test:
+    ruleset: [warp:test]
+    modules:
+      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }
 ```
 
-- `root` is the project's folder, and each key under its `modules` is a [module](concepts.md#module).
-  `dir: src/api` makes the folder `src/api` a module.
-- `dependencies` is what the module may import: `api` may import `db` and `utils`, and `'npm:*'` lets it import any
-  package.
-- A module that others name in `dependencies` offers them every file it owns. To offer fewer, give it
+- `root` is the project's folder, and each key under its `modules` is a [module](concepts.md#module). `dir` makes a
+  folder a module, and `files` makes one of the files it matches.
+- `dependencies` is all a module may import from outside itself: other modules, and packages as `npm:` entries. `utils`
+  names none, so it may import only its own files.
+- `public: true` says a module is [used from outside the project](concepts.md#public-module), so nothing inside has to
+  import it.
+- A module offers every file it owns to the modules that name it. To offer fewer, give it
   [`exposes`](concepts.md#exposes-and-surface).
-- The root's `ruleset` runs warp's three [classes of rules](config.md#rulesets), boundaries, cohesion and coupling,
-  here and in every module inside. With no ruleset, no rule runs, and `warp check` says so.
+- `ruleset` turns on warp's three [classes of rules](config.md#rulesets) for the whole project. No rule runs without
+  one.
+- The `test` block makes the test files a [test module](concepts.md#test-module), which production code may not import.
+  `of: [self]` lets them reach what the root reaches, and `warp:test` turns off the rules that misfire on test code.
+- warp reads the files that `tsconfig.json` includes. If yours has another name, add `tsconfig: [tsconfig.app.json]` at
+  the [top level](config.md) of `warp.yaml`, beside `root`.
+
+Each folder here plays a different part, so each has a line. Where many folders play the same part, such as one per
+feature, [one declaration covers them all](good-config.md#state-the-rule-for-a-kind-and-name-only-the-exceptions).
 
 ## 3. See how warp reads it
 
@@ -56,149 +78,92 @@ pnpm exec warp model
 
 ```text
 (root)  root: root
-  loose: src/index.ts
-  loose: src/lib/format.ts
   src/utils  utils: root.utils, 1 file
+  src/lib  lib: root.lib, 1 file
   src/db  db: root.db, 1 file
-  src/api  api: root.api, 2 files
+  src/api  api: root.api, 1 file
+  (root):main  1 file, public
+  (root):tests  1 test file
 
-4 modules, 6 files, 2 loose.
+7 modules, 5 files, 1 test file, 0 loose.
 ```
 
-Each line is a module, its name and its files. The 4 modules are the root, `(root)`, and the three the config
-declares. `src/index.ts` and `src/lib/format.ts` are [loose](concepts.md#loose-file): no module holds them yet.
+Each line is a module and its files. A [loose](concepts.md#loose-file) file is one that no module holds. On a larger
+project the first config often leaves some. Decide which part of the design each belongs to, then have that part's
+module hold it, adding the module if there isn't one.
 
-## 4. Check it
+## 4. See where the code disagrees
 
 ```sh
 pnpm exec warp check
 ```
 
 ```text
-src/index.ts:1 [unclaimed-file] src/index.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
-src/lib/format.ts:1 [unclaimed-file] src/lib/format.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
-src/api/orders.ts:3 [import-outside-reach] src/api/orders.ts (root.api src/api) imports src/lib/format.ts (loose in root (root)), which is in no module yet. Add a module that holds src/lib/format.ts, then add it to the importer's dependencies if the dependency is intended.
+src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. Add db to root.utils.dependencies (warp.yaml:4), or move the code.
 
 By rule and module:
-  unclaimed-file          (root)   2
-  import-outside-reach  src/api  1
-
-3 findings
-```
-
-Each [finding](concepts.md#finding) is a file and line, the rule in brackets, what is wrong, and how to fix it.
-[Fixing findings](fixing-findings.md) explains how to choose between the fixes. All three come from the two loose
-files.
-
-## 5. Give every file a module
-
-`lib` is a folder of its own, so give it a module, and let `api` depend on it. `src/index.ts` starts the project, so
-give it a files module that depends on `api`, with `public: true` since it is used from outside the project. The changed
-lines:
-
-```diff
- root:
-   modules:
-+    lib: { dir: src/lib }
-     utils: { dir: src/utils }
-     db: { dir: src/db }
--    api: { dir: src/api, dependencies: [db, utils, 'npm:*'] }
-+    api: { dir: src/api, dependencies: [db, lib, utils, 'npm:*'] }
-+    main: { files: src/index.ts, dependencies: [api], public: true }
-```
-
-```sh
-pnpm exec warp check
-```
-
-```text
-warp.yaml:6 [package-glob] root.api.dependencies names npm:*, which grants any npm package. Name the ones its files import instead: npm:vitest, npm:zod.
-
-By rule and module:
-  package-glob  warp.yaml  1
+  import-outside-reach  src/utils  1
 
 1 finding
 ```
 
-Step 7 settles this one. On a real codebase, more findings remain once nothing is `unclaimed-file`. Each one says the config and the code disagree,
-and you choose which is wrong: change the config if the design allows what the code does, or fix the code if it
-doesn't. If `src/utils/slug.ts` imported `db` today, either add `db` to the dependencies of `utils`, or move the query
-out of `slug.ts`. [Fixing findings](fixing-findings.md) helps with the choice.
+Each [finding](concepts.md#finding) is a file and line, the rule in brackets, what is wrong, and how to fix it. This
+one says `slug.ts` reads the database, which the design keeps out of `utils`.
 
-They needn't all be settled before you commit the config. Code scanning shows a pull request only the findings it
-adds, and `warp diff` shows an agent only those its edit adds, so the findings there today can be worked through one
-at a time.
+## 5. Choose which one is wrong
 
-## 6. Check the project, and each edit
+A finding means the code or the config is wrong, and you decide which:
 
-`warp check` judges the whole codebase, so it is the check for CI and the project's own check script. With `--fail`
-it exits 1 on any finding:
+- If the design is still what you want, change the code.
+- If the import is how the project should work, change the config. For this finding, that would
+  mean adding `db` to the `dependencies` of `utils`.
 
-```sh
-pnpm exec warp check --fail
+Here the code is wrong. `slug.ts` asks the database whether a slug is taken:
+
+```ts fragment
+import { slugExists } from '../db/client.ts';
+
+export const uniqueSlug = (title: string): string => {
+  const slug = slugify(title);
+  return slugExists(slug) ? `${slug}-2` : slug;
+};
 ```
 
-`warp diff` is for the edit loop. `warp diff HEAD` reports what the working tree made new or worse since the last
-commit. Here an edit made `src/utils/slug.ts` import from `db`:
+It can take that question as a parameter instead, and `api`, which may use `db`, passes `slugExists` in:
+
+```ts fragment
+export const uniqueSlug = (title: string, exists: (slug: string) => boolean): string => {
+  const slug = slugify(title);
+  return exists(slug) ? `${slug}-2` : slug;
+};
+```
+
+`warp check` then reports no findings. [Fixing findings](fixing-findings.md) helps with harder choices.
+
+## 6. Check each edit
+
+`warp diff HEAD` reports only what the working tree made new or worse since the last commit. Here an edit made
+`src/lib/format.ts` import from `db`:
 
 ```sh
 pnpm exec warp diff HEAD
 ```
 
 ```text
-new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. Add db to root.utils.dependencies (warp.yaml:4), or move the code.
+new: src/lib/format.ts:1 [import-outside-reach] src/lib/format.ts (root.lib src/lib) imports src/db/client.ts (root.db src/db), which is outside lib's reach. Add db to root.lib.dependencies (warp.yaml:5), or move the code.
 
 1 new finding, 0 worsened, 0 resolved.
 ```
 
-[Agents and CI](agents-and-ci.md) runs it after each edit of a coding agent, and `warp check` on pull requests.
+An existing project may start with many findings. Commit the config with them still there: `warp diff` leaves them out
+unless an edit makes one worse, so you can work through them one at a time.
 
-## 7. Tighten one module's dependencies at a time
+Once none are left, `warp check --fail` in CI keeps it that way: it exits 1 on any finding. [Agents and
+CI](agents-and-ci.md) shows how to run `warp diff` after each edit and `warp check` in CI. While old findings remain,
+a project on GitHub can use the code scanning setup there, which shows a pull request only the findings it adds.
 
-Each narrower `dependencies` makes the config stricter. Replacing `'npm:*'` with the packages `package-glob` listed
-limits `api` to what it uses, so a new package becomes a decision. Only the test imports vitest, so name `npm:zod`
-alone. `warp check` then reports the test's import of vitest:
+## Read next
 
-```text
-src/api/orders.test.ts:1 [package-outside-reach] src/api/orders.test.ts (root.api src/api) imports vitest, a package outside api's reach. Add npm:vitest to root.api.dependencies (warp.yaml:6), or move the code. (+1 more in reach)
-```
-
-## 8. Tell warp which files are tests
-
-warp treats `orders.test.ts` as production code until a test module holds it. Declare one, and give every test the
-test runner:
-
-```yaml
-# warp.yaml
-root:
-  modules:
-    lib: { dir: src/lib }
-    utils: { dir: src/utils }
-    db: { dir: src/db }
-    api: { dir: src/api, dependencies: [db, lib, utils, npm:zod] }
-    main: { files: src/index.ts, dependencies: [api], public: true }
-  test:
-    modules:
-      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }
-    ruleset: [warp:test]
-  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
-```
-
-- `test: { modules: { tests: ... } }` makes the test files a [test module](concepts.md#test-module) of the root, and
-  `of: [self]` opens the root to them: its tests reach what the root reaches, each module's surface. A test that
-  needs a file a module keeps private names that module too, as `of: [self, api]`. Nothing in production may import
-  them.
-- `dependencies: [npm:vitest]` gives the tests the test runner. A module deeper down declares its own tests with what
-  they need: with
-  `test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [npm:vitest, npm:testcontainers] } } }`
-  on `db`, the tests in `src/db` import vitest and testcontainers, and the tests in `src/api` import vitest alone.
-  When several test modules take the same list, a [group](concepts.md#group) names it once.
-- The test block's `ruleset: [warp:test]` turns `function-cohesion` and `cognitive-complexity` off for every test
-  module inside the root, since a `describe` callback holds `it` calls that share no locals, which those rules would
-  report as one function to split. Production code keeps them. To quiet a rule for one test module alone, give that
-  module the ruleset instead, as `tests: { files: 'src/**/*.test.ts', of: [self], ruleset: [warp:test] }`.
-
-`warp check` reports no findings again, and `warp model` lists `orders.test.ts` under `(root):tests`.
-
-The [hexagonal layout](examples/hexagonal.md) shows a stricter config, and the [config reference](config.md) has every
-option.
+- [What a good warp.yaml looks like](good-config.md): what belongs in the config as the project grows.
+- [Hexagonal layout](examples/hexagonal.md): a stricter config, for ports and adapters.
+- [Config](config.md): every option.
