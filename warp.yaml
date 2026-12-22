@@ -1,3 +1,5 @@
+tsconfig: tsconfig.warp.json
+
 root:
   description: 'warp: checks a TypeScript codebase against a declared model of its modules'
   ruleset:
@@ -101,16 +103,11 @@ root:
         modules:
           appTests: { files: 'app/*.test.ts', of: [app], dependencies: [builtins, npm:yaml, testing] }
           tests: { files: '*.test.ts', of: [self], dependencies: [adapters, app, builtins, domain, testing] }
-    tooling:
-      description: The scripts behind ./do and the tool configs
-      files: ['*.ts', 'scripts/*.ts']
-      exposes: []
-      dependencies: ['node:child_process', 'node:fs', 'node:url', npm:vite-plus, npm:typescript]
   test:
     ruleset: [warp:test]
     provides: { testing: [npm:vite-plus/test, 'node:*'] }
     modules:
-      tests: { files: ['*.test.ts', 'scripts/*.test.ts', 'e2e/*.ts'], of: [tooling], dependencies: [testing] }
+      e2e: { files: 'e2e/*.ts', dependencies: [testing] }
 
 archetypes:
   concept:
