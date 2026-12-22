@@ -13,9 +13,10 @@ checks the code against them: `warp diff` after each edit, and `warp check` over
 
 ## The config is the structure doc
 
-`warp.yaml` names each module, the files it owns, what it may import and what it offers. Every permission to import is
-written down, so the config is where a newcomer reads the architecture, and a change to the architecture is a change to
-the config, reviewed beside the code. warp's own [`warp.yaml`](../warp.yaml) is one.
+`warp.yaml` states the kinds of module a codebase is built from, the files each owns, what each may import and what it
+offers. Every permission to import is written down, so the config is where a newcomer reads the architecture, and a
+change to the architecture is a change to the config, reviewed beside the code. warp's own [`warp.yaml`](../warp.yaml)
+is one, and [good-config.md](good-config.md) says what makes a good one.
 
 The config also reports on the design. A config that takes exceptions, long allow lists or path tricks to describe a
 codebase is describing a tangle, and the fix usually belongs in the code.
@@ -55,8 +56,8 @@ module of shared helpers, sets the limits for every module of that kind, so each
   other module's findings as they were.
 - **A small language.** Each key does one job, so a config reads plainly and people and agents write it correctly.
 - **Any layout.** warp describes the structure a project has, such as [ports and
-  adapters](examples/hexagonal.md), [nested components](examples/ui-components.md) or [feature
-  folders](examples/feature-folders.md).
+  adapters](examples/hexagonal.md), [nested components](examples/ui-components.md), [feature
+  folders](examples/feature-folders.md) or a [modular monolith](examples/modular-monolith.md).
 - **Built for the edit loop.** `warp diff` reports only what an edit made new or worse, and each finding says how
   to fix it, so an agent can act on it after every edit
   ([agents-and-ci.md](agents-and-ci.md)).
