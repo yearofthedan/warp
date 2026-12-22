@@ -1,5 +1,5 @@
 import type { Model, ModuleView } from '../../domain/model/resolve.ts';
-import type { ResolvedRules, RulesOf } from '../../domain/model/settings.ts';
+import type { ResolvedRules, RulesOf } from '../../domain/settings/settings.ts';
 
 export const modelText = (model: Model, rules?: RulesOf): string => {
   const lines: string[] = [];

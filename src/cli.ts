@@ -15,7 +15,7 @@ import { toolDigest } from './adapters/git/toolDigest.ts';
 import { gitDirCache } from './adapters/git/cache.ts';
 import { gitRepository, projectPathOf } from './adapters/git/repository.ts';
 import type { ConfigData } from './domain/config/data.ts';
-import { anyRuleOn, rulesOf } from './domain/model/settings.ts';
+import { anyRuleOn, rulesOf } from './domain/settings/settings.ts';
 import { loadConfig } from './app/load.ts';
 import { ConfigError } from './domain/errors/configError.ts';
 import type { Rule } from './domain/rules/rule.ts';

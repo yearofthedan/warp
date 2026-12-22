@@ -12,7 +12,7 @@ root:
           description: What warp knows, with no I/O
           dir: domain
           exposes: [concept, facts, language]
-          ruleset: { rules: { export-consumers: off, export-surface: { max: 25 } } }
+          ruleset: { rules: { export-consumers: off } }
           modules:
             concept:
               description: One idea each, free to use the others but never in a loop

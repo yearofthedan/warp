@@ -3,7 +3,7 @@ import type { Rule, Finding, ProjectContext } from '../domain/rules/rule.ts';
 import type { ConfigData } from '../domain/config/data.ts';
 import { verdicts } from '../domain/model/reach.ts';
 import type { Model } from '../domain/model/resolve.ts';
-import { settings, type Settings } from '../domain/model/settings.ts';
+import { settings, type Settings } from '../domain/settings/settings.ts';
 
 export const checkModel = (
   config: ConfigData,
