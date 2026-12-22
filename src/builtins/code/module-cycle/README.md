@@ -42,12 +42,12 @@ Incorrect code:
 
 ```ts fragment
 // src/domain/order.ts
-import { connect } from '../../infra/db.ts';
+import { connect } from '../infra/db.ts';
 ```
 
 ```ts fragment
 // src/infra/db.ts
-import { order } from '../../domain/order.ts';
+import { order } from '../domain/order.ts';
 ```
 
 ```text
@@ -65,7 +65,7 @@ export interface Orders {
 
 ```ts fragment
 // src/infra/db.ts
-import type { Orders } from '../../domain/order.ts';
+import type { Orders } from '../domain/order.ts';
 ```
 
 ## How to fix

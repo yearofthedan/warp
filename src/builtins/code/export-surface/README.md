@@ -50,7 +50,7 @@ Incorrect code, three names used from outside `orders`:
 
 ```ts fragment
 // src/app/main.ts
-import { cancel, refund, type Order } from '../../orders/order.ts';
+import { cancel, refund, type Order } from '../orders/order.ts';
 ```
 
 ```text
@@ -61,7 +61,7 @@ Correct code: `orders` offers one entry point that takes what to do.
 
 ```ts fragment
 // src/app/main.ts
-import { settle } from '../../orders/order.ts';
+import { settle } from '../orders/order.ts';
 ```
 
 ## How to fix

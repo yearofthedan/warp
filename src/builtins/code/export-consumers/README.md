@@ -61,7 +61,7 @@ export const cancelOrder = (order: Order) => order.id;
 
 ```ts fragment
 // src/ui/cart.ts, src/jobs/expire.ts and src/app/main.ts
-import { cancelOrder } from '../../domain/order.ts';
+import { cancelOrder } from '../domain/order.ts';
 ```
 
 ```text
@@ -72,7 +72,7 @@ Correct code: one use case fronts the domain, and the layers call it.
 
 ```ts fragment
 // src/application/orders.ts
-import { cancelOrder } from '../../domain/order.ts';
+import { cancelOrder } from '../domain/order.ts';
 export const cancel = (id: string) => cancelOrder(load(id));
 ```
 

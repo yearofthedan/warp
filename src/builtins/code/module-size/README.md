@@ -40,7 +40,7 @@ Incorrect code, 8 lines in `orders`:
 
 ```ts fragment
 // src/orders/order.ts
-import { price } from '../../pricing/price.ts';
+import { price } from '../pricing/price.ts';
 export interface Order {
   id: string;
   total: number;

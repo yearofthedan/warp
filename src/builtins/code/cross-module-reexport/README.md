@@ -15,8 +15,8 @@ A re-export is `export { x } from`, `export * from`, `export * as ns from`, or a
 `export { x }` or `export default x`. Type-only re-exports count.
 
 A module owns its own files and the modules nested in it, so a barrel over its own files or its children's surfaces
-passes. A package's public entry is a barrel of this kind: declare it with `.entry(files('index.ts'))` on the module
-that holds what it re-exports. A re-export of a sibling's, an ancestor's or a provided module's file is a finding.
+passes. A package's public entry is a barrel of this kind: write `entry: index.ts` on the module that holds what it
+re-exports. A re-export from any other module is a finding.
 
 There is one finding per pair of files, keyed
 `cross-module-reexport:src/application/project.ts->src/ports/projects-folder.ts`. Its value is the number of names
@@ -37,12 +37,12 @@ Incorrect code:
 
 ```ts fragment
 // src/application/project.ts
-export { type ProjectsFolder } from '../../ports/projects-folder.ts';
+export { type ProjectsFolder } from '../ports/projects-folder.ts';
 ```
 
 ```ts fragment
 // src/application/index.ts
-export * from '../../domain/order.ts';
+export * from '../domain/order.ts';
 ```
 
 ```text
@@ -58,7 +58,7 @@ export { openProject } from './project.ts';
 
 ```ts fragment
 // src/application/project.ts: uses the port and keeps it to itself
-import type { ProjectsFolder } from '../../ports/projects-folder.ts';
+import type { ProjectsFolder } from '../ports/projects-folder.ts';
 
 export const openProject = (folder: ProjectsFolder, name: string) => folder.open(name);
 ```
