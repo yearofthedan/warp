@@ -47,13 +47,13 @@ root:
         adapters:
           description: What app reaches through its ports, and the output formats. No adapter knows another
           dir: adapters
-          exposes: [adapter, analysis]
+          exposes: [adapter, analysis, config]
           ruleset: { rules: { package-glob: off } }
           modules:
             adapter:
               dir: '*'
               archetype: adapter
-              dependencies: [domain, ports, 'node:*', npm:yaml]
+              dependencies: [domain, ports, 'node:*']
               test: { dependencies: [npm:yaml, testing] }
             analysis:
               description: The only adapter that knows TypeScript
@@ -68,6 +68,12 @@ root:
               test:
                 modules:
                   tests: { files: '*.test.ts', of: [self], dependencies: [domain, ports, testing] }
+            config:
+              description: The only adapter that knows YAML
+              dir: config
+              archetype: adapter
+              dependencies: [domain, ports, 'node:*', npm:yaml]
+              test: { dependencies: [testing] }
         builtins:
           description: warp's own rules, one folder each, and the helpers they share
           dir: builtins
