@@ -131,7 +131,7 @@ export const page = renderCart([3, 4]);
 `badge` exposes only its render, so `cart.dom.ts` reaching `badge.ts` is a finding. The cart's grant to
 `subcomponent.render`, the way in meant for this import, goes unused, and nothing imports the badge's render, so
 `dead-config` reports both. The fix is in the code, as [fixing
-findings](../fixing-findings.md#decide-is-the-dependency-intended) describes: the cart calls `renderBadge`, and the
+findings](../fixing-findings.md#read-it-as-a-question-about-the-design) describes: the cart calls `renderBadge`, and the
 badge keeps how it counts to itself.
 
 ```sh

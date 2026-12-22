@@ -117,7 +117,7 @@ export const routes = features.map((feature) => feature.path);
 ```
 
 Features reach no other feature, so `refunds` reaching `orderRow.ts` is a finding. The fix is in the code, as [fixing
-findings](../fixing-findings.md#decide-is-the-dependency-intended) describes: a row that both features show is shared,
+findings](../fixing-findings.md#read-it-as-a-question-about-the-design) describes: a row that both features show is shared,
 so `orderRow` moves into `helpers` beside `money`, and each feature imports it from there.
 
 ```sh
