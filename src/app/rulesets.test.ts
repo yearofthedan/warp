@@ -5,7 +5,7 @@ import { warp } from '../builtins/index.ts';
 import { ConfigError } from '../domain/errors/configError.ts';
 import { loadConfigData } from './load.ts';
 import { type Folders, resolveModel } from '../domain/model/resolve.ts';
-import { anyRuleOn, settings } from '../domain/model/settings.ts';
+import { anyRuleOn, settings } from '../domain/settings/settings.ts';
 
 const structure = `
 root:

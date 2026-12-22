@@ -5,7 +5,7 @@ import { compileConfig } from '../language/compile.ts';
 import { ConfigError } from '../errors/configError.ts';
 import { grantText, verdicts } from './reach.ts';
 import { type Folders, resolveModel } from './resolve.ts';
-import { settings } from './settings.ts';
+import { settings } from '../settings/settings.ts';
 
 const folders = (paths: readonly string[]): Folders => {
   const dirs = new Set(

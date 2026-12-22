@@ -6,7 +6,7 @@ import { builtinRules, warp } from '../builtins/index.ts';
 import { checkModel } from './checkModel.ts';
 import { loadConfigData } from './load.ts';
 import { type Folders, resolveModel } from '../domain/model/resolve.ts';
-import { rulesOf, settings } from '../domain/model/settings.ts';
+import { rulesOf, settings } from '../domain/settings/settings.ts';
 
 const folders = (paths: readonly string[]): Folders => {
   const dirs = new Set(

@@ -3,7 +3,7 @@ import { describe, it } from 'vite-plus/test';
 import { parse } from 'yaml';
 import { loadConfigData } from '../app/load.ts';
 import { type Folders, resolveModel } from '../domain/model/resolve.ts';
-import { settings } from '../domain/model/settings.ts';
+import { settings } from '../domain/settings/settings.ts';
 import { builtinRules, warp } from './index.ts';
 
 const folders: Folders = { folders: () => ['strings', 'domain'], exists: () => true };

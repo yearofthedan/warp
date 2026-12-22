@@ -3,7 +3,7 @@ import { describe, it } from 'vite-plus/test';
 import { parse } from 'yaml';
 import { compileConfig } from '../../domain/language/compile.ts';
 import { resolveModel } from '../../domain/model/resolve.ts';
-import { rulesOf } from '../../domain/model/settings.ts';
+import { rulesOf } from '../../domain/settings/settings.ts';
 import { modelJson, modelText } from './model.ts';
 
 const paths = [
