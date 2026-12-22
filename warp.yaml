@@ -13,15 +13,9 @@ root:
         domain:
           description: "Describing a codebase's modules, and judging its code against them"
           dir: domain
-          exposes: [concept, facts, language]
+          exposes: [facts, language, everyOtherConcept]
           ruleset: { rules: { export-consumers: off } }
           modules:
-            concept:
-              description: "Every other folder here: one idea in warp's vocabulary"
-              dir: '*'
-              archetype: concept
-              dependencies: [domain]
-              test: { dependencies: [domain, npm:yaml, testing] }
             facts:
               description: "What is known about a project's source, for rules to judge"
               dir: facts
@@ -32,9 +26,15 @@ root:
               entry: compile.ts
               dependencies: [domain]
               modules:
-                stage: { dir: '*', dependencies: [domain, shared, names] }
                 names: { dir: names, dependencies: [domain, shared] }
                 shared: { dir: shared, dependencies: [] }
+                everyOtherStage: { dir: '*', dependencies: [domain, shared, names] }
+            everyOtherConcept:
+              description: One idea in warp's vocabulary
+              dir: '*'
+              archetype: concept
+              dependencies: [domain]
+              test: { dependencies: [domain, npm:yaml, testing] }
         app:
           description: Loading a config, running the rules on a model, and diffing two commits
           files: 'app/*.ts'
@@ -46,24 +46,18 @@ root:
         adapters:
           description: 'Connecting warp to what is outside it: source files, git, and whoever reads its output'
           dir: adapters
-          exposes: [adapter, analysis, config]
+          exposes: [analysis, config, everyOtherAdapter]
           ruleset: { rules: { package-glob: off } }
           modules:
-            adapter:
-              description: 'Every other folder here: one outside thing warp works with or reports to'
-              dir: '*'
-              archetype: adapter
-              dependencies: [domain, ports, 'node:*']
-              test: { dependencies: [npm:yaml, testing] }
             analysis:
               description: Reading a TypeScript project into facts
               dir: analysis
               exposes: [main]
               ruleset: { rules: { module-dependencies: { ignore: [domain] } } }
               modules:
-                main: { files: '*.ts', dependencies: [domain, ports, part, source, 'node:*', npm:typescript] }
-                part: { dir: '*', dependencies: [domain, source, 'node:*', npm:typescript] }
+                main: { files: '*.ts', dependencies: [domain, ports, source, everyOtherPart, 'node:*', npm:typescript] }
                 source: { dir: source, dependencies: [npm:typescript] }
+                everyOtherPart: { dir: '*', dependencies: [domain, source, 'node:*', npm:typescript] }
               test:
                 modules:
                   tests: { files: '*.test.ts', of: [self], dependencies: [domain, ports, testing] }
@@ -73,6 +67,12 @@ root:
               archetype: adapter
               dependencies: [domain, ports, 'node:*', npm:yaml]
               test: { dependencies: [testing] }
+            everyOtherAdapter:
+              description: One outside thing warp works with or reports to
+              dir: '*'
+              archetype: adapter
+              dependencies: [domain, ports, 'node:*']
+              test: { dependencies: [npm:yaml, testing] }
         builtins:
           description: warp's own rules, one folder each, and the helpers they share
           dir: builtins
