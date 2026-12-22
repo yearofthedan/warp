@@ -55,10 +55,16 @@ root:
             analysis:
               description: The only adapter that knows TypeScript
               dir: analysis
-              archetype: adapter
-              dependencies: [domain, ports, 'node:*', npm:typescript]
-              test: { dependencies: [testing] }
-              ruleset: { rules: { module-size: { max: 1500 } } }
+              exposes: [main]
+              ruleset: { rules: { module-dependencies: { ignore: [domain] } } }
+              modules:
+                main:
+                  { files: '*.ts', dependencies: [domain, ports, part, source, 'node:*', npm:typescript], exposes: all }
+                part: { dir: '*', dependencies: [domain, source, 'node:*', npm:typescript], exposes: all }
+                source: { dir: source, dependencies: [npm:typescript], exposes: all }
+              test:
+                modules:
+                  tests: { files: '*.test.ts', of: [self], dependencies: [domain, ports, testing] }
         builtins:
           description: warp's own rules, one folder each, and the helpers they share
           dir: builtins
