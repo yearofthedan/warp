@@ -3,15 +3,9 @@
 **Audience:** anyone writing or changing a warp config.
 **Purpose:** every part of the config language: its keys, modules, names, archetypes, reach, tests and rulesets.
 
-The config is a `warp.yaml` next to the project's tsconfig. It declares the modules of the codebase, which files each
-owns, what each may import and what each offers, and the rulesets on its modules say which rules judge each one, and
-how strictly. [concepts.md](concepts.md) defines its terms, [good-config.md](good-config.md) says what to put in one,
-and [`warp.yaml`](../warp.yaml) is the config warp checks itself with.
-
-Every permission to import is written down: a module may import only what its `dependencies` name. It offers
-its own files and what the modules inside it expose, unless its `exposes` or `entry` narrows that.
-When describing a project takes exceptions, long allow lists or path tricks, the structure being described is usually
-tangled too, and the fix is usually in the code rather than the config.
+The config is a `warp.yaml` next to the project's tsconfig. It declares the project's modules, what each may import and
+offers, and which rules judge it. [good-config.md](good-config.md) says what to put in one, and
+[`warp.yaml`](../warp.yaml) is the config warp checks itself with.
 
 ```yaml
 root:
@@ -23,7 +17,7 @@ root:
     application: { dir: src/app, dependencies: [domain] }
     adapters:
       dir: src/adapters
-      dependencies: [domain, application, 'npm:*']
+      dependencies: [domain, application, npm:pg]
       ruleset: { rules: { file-cohesion: { maxLines: 300 } } }
 ```
 
@@ -32,14 +26,16 @@ The top level takes these keys:
 | Key | Takes | Default |
 | --- | --- | --- |
 | `root` | the repository: the module of the config's folder | required |
-| `archetypes` | archetypes by name, see [Archetypes](#archetypes) | none |
-| `rulesets` | named rulesets that other rulesets extend, see [Rulesets](#rulesets) | none |
-| `plugins` | custom rules' files by namespace, see [custom-rules.md](custom-rules.md) | none |
+| `archetypes` | [archetypes](#archetypes) by name | none |
+| `rulesets` | named [rulesets](#rulesets) that other rulesets extend | none |
+| `plugins` | [custom rules](custom-rules.md)' files by namespace | none |
 | `tsconfig` | a path, or a list of paths, relative to the config | `tsconfig.json` |
 
-The file is YAML 1.2. Anchors, aliases and merge keys are refused: write each part out. Unknown keys, names, rules
-and options are refused too, so a misspelling fails loudly. The config holds no code, and warp runs only the plugins
-it names; [SECURITY.md](../SECURITY.md) says what that means.
+warp reads every file of the programs its `tsconfig` files make, except declaration files. For a solution-style
+tsconfig, list each project config: `tsconfig: [tsconfig.app.json, tsconfig.node.json]`.
+
+The file is YAML 1.2, without anchors, aliases or merge keys. A misspelled key, name, rule or option stops the run with
+an error that names it.
 
 ## Modules
 
@@ -47,18 +43,18 @@ Every boundary the config declares is a module, a key under some `modules:`. A m
 
 | Key | Takes |
 | --- | --- |
-| `description` | what it is for, as a note for whoever reads the config. `warp model` prints it under the module, and an archetype's once, after the modules |
+| `description` | what it is for. `warp model` prints it |
 | `dir` or `files` | the folder it owns, or the files: a pattern or a list of them |
 | `archetype` | the [archetype](#archetypes) that defines what is inside it |
 | `dependencies` | what its files may import, see [Names](#names); on a module with `modules`, also a [fence](#fences) |
-| `exposes` | what the modules that name it may import from it: a list of its own modules, `{ files: [...] }`, or `[]` for nothing. Left out, it is the module's own files and what the modules inside it expose, see [Reach](#reach) |
-| `entry` | its one way in, in place of `exposes`: a file pattern |
+| `exposes` | what other modules may import from it, when that is less than everything, see [Reach](#reach) |
+| `entry` | the one file other modules may import, in place of `exposes` |
 | `public` | `true` when it is used from outside the project, see [Reach](#reach) |
-| `modules` | the modules inside it, on a `dir` module only: a folder holds modules, a list of files doesn't |
-| `provides` | named lists of modules and packages that its modules take together, see [Groups](#groups) |
-| `archetypes` | archetypes for it and everything inside it, see [Archetypes](#archetypes) |
-| `test` | its test code, see [Tests](#tests) |
-| `ruleset` | the rules for it and everything inside it, see [Rulesets](#rulesets) |
+| `modules` | the modules inside it, on a `dir` module only |
+| `provides` | [groups](#groups): named lists of modules and packages |
+| `archetypes` | [archetypes](#archetypes) for it and everything inside it |
+| `test` | its [test code](#tests) |
+| `ruleset` | the [rules](#rulesets) for it and everything inside it |
 
 ```yaml
 root:
@@ -76,21 +72,16 @@ root:
     main: { files: src/main.ts, dependencies: [adapters], public: true }
 ```
 
-- `dir` owns a folder and everything below it that no deeper module claims. `files` owns the files its patterns
-  match in its folder. In a pattern `*` stays in one folder, `**` crosses folders, and the rest is literal. Patterns
-  are relative to the module they are written in.
-- When modules overlap, the most specific claims: the deepest `dir`, then the `files` pattern with the longest fixed
-  ending after its last `*` (`*.dom.ts` beats `*.ts`), with `**` last. A tie fails to load and names both modules.
-- A file belongs to its deepest folder module, then to the files module there that matches it. A file in a folder
-  module that has modules, which none of them matches, is loose. A folder module's entry is never loose.
-  [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) reports loose files, and `warp model` lists them.
-- Each module names its own `dependencies`: nothing passes down from the module that holds it. `db` above names
-  `domain` itself. `adapters` holds modules, so its `dependencies` are also a [fence](#fences): `db` may name `domain`
-  because the fence lets it out.
-- [`warp model`](cli.md) shows how warp reads the config. A folder module's id is its folder (`(root)` for the root),
-  and a files module's is its folder and name, `(root):main`.
-- warp reads every file of the programs its `tsconfig` files make, except declaration files. For a solution-style
-  tsconfig, list each project config: `tsconfig: [tsconfig.app.json, tsconfig.node.json]`.
+- `dir` owns a folder and everything below it that no deeper module claims. `files` owns the files its patterns match.
+  In a pattern `*` stays in one folder, `**` crosses folders, and the rest is literal. Paths are relative to the module
+  they are written in.
+- When modules overlap, the most specific claims the file: the deepest `dir`, then the `files` pattern with the longest
+  fixed ending, so `*.dom.ts` beats `*.ts`.
+- A file that sits in a module with `modules` and matches none of them is loose, and
+  [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) reports it.
+- Each module names its own `dependencies`, whatever the module around it names. `db` above names `domain` itself.
+- [`warp model`](cli.md) shows how warp reads the config. It names a folder module by its folder, `(root)` for the root,
+  and a files module by its folder and name, `(root):main`.
 
 ## Names
 
@@ -98,17 +89,13 @@ root:
 dependencies: [domain, ports.store, top.adapters, npm:zod, 'npm:@aws-sdk/*', 'node:*', 'virtual:pwa-register']
 ```
 
-- A bare name is a sibling in the same `modules:`, then a module above it inside the same archetype, fence or root,
-  then one of the archetype's `requires` or the fence's entries. A module named like one of those shadows it, and
-  fails to load.
-- A dotted name is a module and one of its surfaces (`ports.store`), or with `top.` a module at the top of the
-  archetype, fence or root it is written in.
-- A name is used exactly as it is written: nothing shortens `domain.rules` to `rules`. A map gives a local name,
-  `{ rules: domain.rules }`, where a use fills a slot or a fence lets a name in.
-- `npm:x` is a package and its subpaths, `node:x` a Node built-in, `virtual:x` a bundler's virtual module. `*` in a
-  package matches any run of characters: `'npm:*'`, `'node:*'`, `'npm:@aws-sdk/*'`. Quote an entry that starts with
-  `*` or holds `: `.
-- A name that is not in scope fails to load, and lists what is.
+- A bare name is a sibling in the same `modules:`, or a module further up. The nearest wins.
+- A dotted name is a module and one of its surfaces: `ports.store`. With `top.` it is a module at the top, for when a
+  nearer one has the same name.
+- `npm:x` is a package and its subpaths, `node:x` a Node built-in, and `virtual:x` a bundler's virtual module. `*` in a
+  package matches any run of characters. Quote an entry that starts with `*` or holds `: `.
+- A map gives an entry a local name, `{ rules: domain.rules }`, where it fills an archetype's [slot](#archetypes) or
+  passes a [fence](#fences).
 
 ```yaml
 root:
@@ -122,15 +109,15 @@ root:
         jobs: { dir: jobs, dependencies: [top.core] }
 ```
 
-`api` reaches `src/feat/core`, the nearest `core`, and `jobs` reaches `src/core`. Inside an archetype or a fence, `top.`
-is its top, never the root: a module outside an archetype comes in through its `requires`, and one outside a fence
-through the fence's `dependencies`.
+`api` reaches `src/feat/core`, the nearest `core`, and `jobs` reaches `src/core`.
+
+Names stop at the edge of an [archetype](#archetypes) or a [fence](#fences): inside one, a module from outside comes in
+only through the archetype's `requires` or the fence's `dependencies`, and `top.` is the top of that archetype or fence.
 
 ## Fences
 
 A module that holds modules and names `dependencies` draws a fence: nothing inside it reaches outside except through
-those entries. The module's own files reach every entry, and each module inside names the ones it uses. The config
-then says in one place what a part of the tree takes from the rest.
+those entries. Each module inside still names the ones it uses.
 
 ```yaml
 root:
@@ -156,27 +143,20 @@ src/adapters/db/db.ts      src/adapters/db    reaches domain.rules and pg
 src/adapters/jobs/jobs.ts  src/adapters/jobs  reaches log; naming domain.model here fails to load
 ```
 
-- A list entry is named inside as written: `db` names `domain.rules`. A map entry is named by its key: with
-  `dependencies: { rules: domain.rules, log: log }`, the modules inside write `rules`.
-- A name from outside that the fence does not hold fails to load, a package included. A package glob in the fence,
-  such as `'node:*'`, lets each package it matches out.
-- `dependencies: []` is a fence that lets nothing out. With no `dependencies`, there is no fence, and each module
-  inside names what it reaches from outside.
+- Modules inside name an entry as the fence writes it: `db` names `domain.rules`. A map entry goes by its key, so under
+  `dependencies: { rules: domain.rules }` they write `rules`.
+- A glob such as `'node:*'` lets out every package it matches. `dependencies: []` lets nothing out. Without
+  `dependencies` there is no fence, and each module inside names what it reaches from outside.
 - The fence holds the test code inside too. `test.dependencies` on the fenced module adds what only that test code may
-  reach, such as a test group.
-- A test module that holds test modules and names `dependencies` is a fence the same way, around test code only.
-  Its `of` entries come in through it as names do.
-- A fence inside a fence takes its entries from inside the one around it.
-- A ruleset on the fenced module names entries the way its modules do, so `ignore: [rules]` names `domain.rules`.
-- [`dead-config`](../src/builtins/config/dead-config/README.md) reports an entry that nothing inside imports through, and a
-  `dependencies` entry that only test code inside imports through.
+  reach.
+- A test module that holds test modules and names `dependencies` is a fence in the same way.
+- [`dead-config`](../src/builtins/config/dead-config/README.md) reports an entry that nothing inside imports through.
 
 ## Groups
 
-A group names a list of modules and packages that several modules take together. `provides` declares groups on the
+A group is a named list of modules and packages that several modules take together. `provides` declares groups on the
 root, a folder module or an archetype. A module takes a group by naming it in its `dependencies`, or through an
-archetype's `requires`, so every grant stays visible where it is taken: being inside the module that provides a group
-gives nothing.
+archetype's `requires`. Being inside the module that provides it gives nothing.
 
 ```yaml
 root:
@@ -202,19 +182,16 @@ src/engine/rename/rename.ts  src/engine/rename   reaches domain and project thro
 src/engine/helpers/text.ts   src/engine/helpers  reaches neither: it names no group
 ```
 
-- A group's entries are names as in `dependencies`, read where the group is written. A group holds modules and
-  packages, never another group, and is never empty. A map names its entries, `{ core: domain }`, for the slots of
-  an archetype they fill, see [Archetypes](#archetypes).
-- A group has no surfaces: `base.domain` fails to load. Name the module directly instead.
-- A group may not share a name with a module beside it, and `of`, `exposes` and rulesets name modules, never groups.
+- A group holds modules and packages, named as in `dependencies` from where the group is written. A map names its
+  entries, `{ core: domain }`, for the archetype slots they fill.
+- `of`, `exposes`, a ruleset and a dotted name take a module, so name the module there and not its group.
 - [`dead-config`](../src/builtins/config/dead-config/README.md) reports an entry that no module taking the group imports
-  through, once, at the group.
+  through.
 
 ## Archetypes
 
-An archetype is a kind of module, such as a component, an adapter or a rule, behind a declared interface: the slots it
-`requires` and what it exposes. Each module that uses it is an instance of that kind. Name it for the kind, not for
-its folder layout. A part of the tree that is no kind is written in place, with a [fence](#fences) where it needs one.
+An archetype is a kind of module, such as a component, an adapter or a rule. It declares what is inside, what each
+instance `requires` from outside, and what it exposes. Name it for the kind, such as `adapter`.
 
 ```yaml
 root:
@@ -247,62 +224,57 @@ An archetype takes a module's keys except `dir`, `files`, `archetype` and `depen
 
 | Key | Takes |
 | --- | --- |
-| `marker` | a file that marks a folder as one of its instances, such as `'{name}.dom.ts'` |
 | `requires` | its slots: the names it needs from where it is used, a name or a list of them |
+| `marker` | a file that marks a folder as one of its instances, such as `'{name}.dom.ts'` |
 
-- The module that uses an archetype gives `dir` and `archetype`, and fills every slot in its own `dependencies`. An
-  entry fills the slot it is named as: `strings` fills `strings`. A map fills a slot from something called
-  otherwise, `dependencies: { strings: copy, zod: npm:zod }`. A slot left unfilled fails to load, and so does a map
-  key that names no slot.
-- A group named on a use fills the slot of its own name as a whole, which
-  [`blanket-requires`](../src/builtins/config/blanket-requires/README.md) reports. Otherwise each of its entries fills the slot it
-  is named as. Two entries that fill one slot with different modules fail to load.
+**Using one**
+
+- A module that uses an archetype gives `dir` and `archetype`, and fills every slot in its own `dependencies`. An entry
+  fills the slot of the same name: `strings` fills `strings`. A map fills a slot from something with another name:
+  `dependencies: { strings: copy, zod: npm:zod }`.
 - An entry that fills no slot adds to what the instance's own files reach.
-- Inside, an archetype names its own modules and its slots, and nothing of the place where it is written or used. Each
-  module inside takes only what its own `dependencies` name. A slot no module names fails to load.
-- An archetype with no modules of its own is a shape: its own files take what it `requires`. `capability` in
-  [Groups](#groups) is one.
-- An archetype is written under the top-level `archetypes:`, or under `archetypes:` on a module or another archetype.
-  There it is in scope for that module and everything inside it, itself included, and its name may not repeat one in
-  scope. warp names it by its path, `root.ui.archetypes.component`.
-- `dir: '*'` with an archetype makes each matching folder its own instance. Inside the archetype, `{name}` is the
-  instance's folder name, whether `dir` matches the folder or names it: `files: '{name}.dom.ts'` in `cart/` means
-  `cart.dom.ts`.
-- With a `marker`, `dir` matches only folders that hold it: `dir: '*'` above takes `cart/`, which holds
-  `cart.dom.ts`, and leaves `src/ui/icons/`, which holds no `icons.dom.ts`. The marker can be a file outside the
-  program, such as `component.json`.
-- An archetype may use itself: `subcomponent` finds `cart/badge`, another component, and fills `strings` from the
-  `strings` slot of `cart`.
-- A module with `modules:` and no `archetype` is written in place. warp names it by its path, `root.ui`.
+- Each entry of a [group](#groups) fills the slot of its name. When a slot has the group's own name, the whole group
+  fills it instead, which [`blanket-requires`](../src/builtins/config/blanket-requires/README.md) reports.
+- `dir: '*'` makes each matching folder an instance. With a `marker`, only folders that hold the file match: `cart/`
+  holds `cart.dom.ts`, and `src/ui/icons/` without an `icons.dom.ts` is left out. The marker can be any file, such as
+  `component.json`.
+
+**Writing one**
+
+- Inside, an archetype names only its own modules and its slots. Each module inside takes what its own `dependencies`
+  name.
+- `{name}` is the instance's folder name: `files: '{name}.dom.ts'` in `cart/` means `cart.dom.ts`.
+- An archetype may use itself, so components nest as deep as the folders do: `subcomponent` finds `cart/badge`.
+- An archetype with no modules of its own gives its `requires` to its own files, as `capability` does in
+  [Groups](#groups).
+- Write it under the top-level `archetypes:`, or under `archetypes:` on a module or another archetype, where it is in
+  scope for that module and everything inside.
 
 ## Reach
 
-`check` and `diff` judge every import between project files against the importer's reach, and report each one
-outside it as [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md):
+A file reaches the rest of its own module, what the modules inside that one expose, and what its module's `dependencies`
+name. Every other import of a project file is reported as
+[`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md).
 
-- A file reaches the rest of its own module, and what its module's `dependencies` name.
-- A module's surface is what it exposes. With no `exposes` it is open: its surface is every file it owns and what the
-  modules inside it expose. The module that holds it reaches that surface, and so does any module whose
-  `dependencies` name it. To every other module it stays out of reach, open or not.
-- `exposes` narrows the surface: `exposes: { files: ['ports/*.ts'] }` to some of those files, `exposes: [render]` to
-  named surfaces, one per module listed, and `exposes: []` to nothing. Naming the module reaches all its surfaces, and
-  `ui.render` one of them. Naming a module that exposes nothing fails to load.
-- Each module is judged by its own `exposes`. A module inside an open one is open too, to whatever reaches the outer
-  module, so keep one private with its own `exposes: []`, or list the others on the outer module. An archetype with no
-  `exposes` opens each of its instances.
-- [`dead-config`](../src/builtins/config/dead-config/README.md) reports an open module that nothing imports. Write
-  `public: true` on one that is used from outside the project, such as a command or the file that starts an app, and
-  `exposes: []` on one that is private to the project, such as a lint plugin only its own tools load.
-- `public: true` changes no module's reach. What a public module lists in `exposes`, or gives as its `entry`, counts as
-  used. The `entry` of a module directly below the root is public without the mark.
-- `exposes: all` repeats the default, and `dead-config` reports it as a line to remove.
-- The surface is set by the config, separately from TypeScript's `export`. With `exposes: { files: [index.ts] }`,
-  `order.ts` can export anything, and another module's import of it is still a finding.
-- `entry: index.ts` gives a folder module one way in, in place of `exposes`. The entry belongs to the folder module
-  itself, ahead of any files module that matches it, and it is the module's whole surface. It reaches what the
-  module's own modules expose, so it can re-export them.
+What a module offers those that name it is its surface. By default that is every file it owns, and what the modules
+inside it expose. To offer less:
+
+| Write | The surface is |
+| --- | --- |
+| `exposes: { files: ['ports/*.ts'] }` | those of its files |
+| `exposes: [render, driver]` | what those modules inside it expose. `ui` in a `dependencies` takes both, and `ui.render` one |
+| `exposes: []` | nothing |
+| `entry: index.ts` | that one file, which may re-export what the modules inside expose |
+
+- A module inside an open module is open too. Give it `exposes: []` to keep it private, or list the others on the outer
+  module.
+- `exposes` narrows what other modules may import, whatever a file `export`s in TypeScript.
 - An import is judged on the file its specifier names, so a barrel on a surface lets importers through to the files
   behind it. Type-only imports count.
+- `public: true` marks a module used from outside the project, such as a command or the file that starts an app. Its
+  reach stays the same. It tells [`dead-config`](../src/builtins/config/dead-config/README.md) and
+  [`unused-export`](../src/builtins/code/unused-export/README.md) that its surface has users they can't see. The `entry`
+  of a module directly below the root is public without the mark.
 
 ```yaml
 root:
@@ -324,25 +296,24 @@ src/cli.ts         src:cli
 src/core/order.ts  src/core, reached from outside src only through index.ts
 ```
 
-A package import is judged against the packages in the file's reach, and one outside it is reported as
-[`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md). A bare specifier that resolves to no project file
-is a package import. Its package is the specifier's first segment, or two for a scoped package, so
-`@aws-sdk/client-s3/commands` is `npm:@aws-sdk/client-s3`. A Node built-in is `node:` and its name, so `fs/promises`
-is `node:fs`.
+A package import outside the importer's reach is reported as
+[`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md). A bare specifier that resolves to no
+project file is a package import, named by its package: `@aws-sdk/client-s3/commands` is `npm:@aws-sdk/client-s3`, and
+`fs/promises` is `node:fs`.
 
 ## Tests
 
-Each folder module, archetype and the root has one `test:` block, the test-side twin of its production keys. A files
-module has none: its tests are declared beside it.
+The root, a folder module and an archetype can each have a `test:` block for their test code. Tests of a files module
+are declared beside it, in the block of the module around it.
 
 | Key | Takes |
 | --- | --- |
-| `modules` | its test modules: test files and the drivers, fixtures and DSLs they share |
-| `provides` | named lists of modules and packages that test code takes together, see [Groups](#groups) |
-| `exposes` | what test code outside may import from it; production code never sees it |
+| `modules` | its test modules: test files, and the drivers, fixtures and DSLs they share |
+| `provides` | [groups](#groups) that only test code may take |
+| `exposes` | the test modules that test code outside may import |
 | `requires` | on an archetype, slots only its tests need |
-| `dependencies` | on a use of an archetype, what fills its `test.requires`; an entry that fills none reaches that instance's test modules. On a fenced module, what only its test code may reach past the [fence](#fences) |
-| `ruleset` | the rules for its test code, see [Rulesets](#rulesets) |
+| `dependencies` | on a use of an archetype, what fills its `test.requires`. On a [fenced](#fences) module, what only its test code may reach outside |
+| `ruleset` | the [rules](#rulesets) for its test code |
 
 ```yaml
 root:
@@ -389,24 +360,25 @@ e2e/checkout.dsl.ts                e2e:journeys                reaches each page
 e2e/checkout.test.ts               e2e                         reaches the journeys, each page's driver, the seeds and vitest
 ```
 
-- A test module reaches what a production module does: its own files, its children's surfaces and what its
-  `dependencies` name. As in production, what a module's
-  `dependencies` and `of` name is its own, and passes to no module inside it: `journeys` names `pages.driver` though
-  `e2e` names it too.
-- `of` on a test module names the modules it opens: `self`, the module that declares it, or any module, named as in
-  `dependencies` or by its dotted path. Opening a module gives every file directly in it and what it reaches, as code
-  inside it sees them: its own files, its children's surfaces and its `dependencies`. `cart.test.ts` reaches `logic`
-  and `render` because its `of` names `self` and both are open. Had `logic` set `exposes: []`, `of: [self, logic]`
-  would open it. A folder of integration tests at the root opens one deep module with `of: [pages.checkout]`. No
-  module may be called `self`, and no test module may share a name with a module beside it.
-- A test group is taken as a production one is: `e2e` and `journeys` name `testing`, and at `pages` its
-  `fixtures.seeds` fills the slot of that name in `page`'s `test.requires`. Only test code names a test group, and test
-  code declares none.
-- On a use of an archetype, a `test.dependencies` entry that fills no `test.requires` reaches the test modules of that
-  instance alone: `pages: { ..., test: { dependencies: [fixtures.seeds] } }` gives every page's tests the seeds.
-- A test module with `dir` is a folder of test code, and may hold test modules of its own; it may use an archetype,
-  which then holds test code only. With a `test.exposes` and no `exposes`, that archetype offers what its
-  `test.exposes` lists and nothing else; `exposes: all` opens the rest.
+A test module has `dependencies` like any other, and `of`, which opens the modules it tests:
+
+- `of: [self]` opens the module that declares the test block, and `of` can name any other module, as in `dependencies`
+  or by its dotted path, such as `of: [pages.checkout]`. It gives the test every file directly in that module, and
+  everything that module itself reaches.
+- Opening a module leaves the private parts of the modules inside it closed. `cart.test.ts` reaches `logic` and `render`
+  because both are open. If `logic` had `exposes: []`, the test would need `of: [self, logic]`.
+- As in production, `dependencies` and `of` hold for the module that names them alone: `journeys` names `pages.driver`
+  though `e2e` around it does too.
+
+Production code can't import test code. Test code reaches another module's code in one of four ways:
+
+| Written on | Grants | To |
+| --- | --- | --- |
+| a test module's `of` | every file directly in each module it names, and what that module reaches | that test module |
+| a test module's `dependencies` | the surface, test surface included, of each module it names | that test module |
+| a use's `test.dependencies` | the surface of each module it names that fills no `test.requires` | the test modules of that instance |
+| a `test.exposes` | the named test modules | test code that reaches the module |
+
 - Tests that share a helpers folder are two test modules side by side, the tests naming the helpers:
 
   ```yaml fragment
@@ -415,34 +387,22 @@ e2e/checkout.test.ts               e2e                         reaches the journ
       helpers: { dir: test-helpers }
       tests: { files: '*.test.ts', dependencies: [helpers] }
   ```
-- Only test code reaches a test module: through a test module's `dependencies`, a test group, or a test surface.
-  Naming a test module in production `dependencies` or `exposes` fails to load, and a production file that imports
-  one is a [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) finding.
-- A test surface passes up one module at a time. Had `pages` sat inside a `ui` module, `ui` would pass the drivers on
-  with `test: { exposes: [pages.driver] }`, since a module's production surface carries production files alone.
-- A test module's `files` claim ahead of any production module. Where several match, the deepest module's wins, then
-  the more specific pattern, as for files modules. A `dir` test module's folder is its own, so `journeys` sits inside
-  `e2e` rather than beside it.
-- Test code reaches another module's code through one of these grants:
-
-  | Written on | Grants | To |
-  | --- | --- | --- |
-  | a test module's `of` | every file directly in each module it names, and what that module reaches | that test module |
-  | a test module's `dependencies` | the surface, test surface included, of each module it names | that test module |
-  | a use's `test.dependencies` | the surface of each module it names that fills no `test.requires` | the test modules of that instance |
-  | a `test.exposes` | the named test modules, to test code outside | test code that reaches the module |
-- A file is test code only when a test module claims it. A test file nothing claims is production code of its module,
-  or loose and reported by [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md).
-- [`module-cycle`](../src/builtins/code/module-cycle/README.md) leaves test modules' imports out.
+- A test surface passes up one module at a time. If `pages` sat inside a `ui` module, `ui` would pass the drivers on
+  with `test: { exposes: [pages.driver] }`.
+- A test module's `files` claim ahead of any production module. A `dir` test module owns its folder, so `journeys` sits
+  inside `e2e`.
+- A file is test code only when a test module claims it. Any other test file is judged as production code.
+- An archetype that only test modules use holds test code. With a `test.exposes` and no `exposes`, it offers only what
+  `test.exposes` lists, and `exposes: all` opens the rest.
 
 ## Rulesets
 
-A ruleset turns rules on or off and sets their options. No rule runs until a ruleset turns it on. A ruleset is
-written where it applies: `ruleset:` on the root, a module or an archetype, and `ruleset:` in a `test:` block for test
-code. It reaches everything inside that place, and each place inside adds its own on top, as nested ESLint configs do.
+A ruleset turns rules on or off and sets their options. No rule runs until a ruleset turns it on. `ruleset:` on the
+root, a module or an archetype applies to everything inside, and in a `test:` block to its test code. Each place inside
+adds its own on top, as nested ESLint configs do.
 
-warp's own rulesets come in two kinds. Three turn on each class of built-in rule with its defaults, as
-[rules.md](rules.md) groups them, and a project usually starts from all three on the root:
+Three of warp's rulesets each turn on a class of built-in rules, listed in [rules.md](rules.md). Most projects start
+from all three on the root:
 
 | Ruleset | Turns on the rules that check |
 | --- | --- |
@@ -450,7 +410,7 @@ warp's own rulesets come in two kinds. Three turn on each class of built-in rule
 | `warp:cohesion` | that each function, class, file and module holds one idea. |
 | `warp:coupling` | how many connections each module makes to and from others. |
 
-The other three go on a place whose job makes some of those rules misfire, and turn them off there:
+The other three turn off the rules that misfire on one kind of code:
 
 | Ruleset | Goes on | Turns off |
 | --- | --- | --- |
@@ -458,8 +418,7 @@ The other three go on a place whose job makes some of those rules misfire, and t
 | `warp:wiring` | A composition root, which imports from every area to put them together. | `module-dependencies`, `export-spread` |
 | `warp:test` | A `test:` block. | `function-cohesion`, `cognitive-complexity` |
 
-`warp:test` turns off the function measures because `describe` and `it` callbacks nest every test of a file inside
-one outer function. `module-size` still bounds a module that takes `warp:toolkit`.
+`warp:test` turns off the function measures because a `describe` callback nests every test of a file in one function.
 
 ```yaml
 root:
@@ -497,14 +456,19 @@ src/adapters/db.test.ts   as db.ts, then warp:test, then file-cohesion maxLines 
 src/generated/api.ts      no rules
 ```
 
-- A ruleset takes `extends`, the rulesets it starts from in order, and `rules`, settings by rule id laid over them.
-  `extends` names one of warp's rulesets, such as `warp:boundaries`, a plugin's ruleset as `namespace:name`, or a
-  ruleset under the top-level `rulesets:`. A named ruleset applies only through an `extends`; one that nothing extends fails to load.
-- A ruleset with no rules of its own is the list it extends: `ruleset: [warp:boundaries, warp:cohesion]` is
-  `ruleset: { extends: [warp:boundaries, warp:cohesion] }`, here or under `rulesets:`. `ruleset: off` is
-  `ruleset: { rules: off }`.
-- Name a ruleset to give a set of presets one name, or to use the same settings in several places that don't
-  share them through the tree:
+**What a ruleset takes**
+
+- `extends` lists the rulesets it starts from, in order: one of warp's, a plugin's as `namespace:name`, or one under the
+  top-level `rulesets:`. `rules` holds settings by rule id, laid over them.
+- A setting is `on`, `off` or the rule's options, which also turn it on. Plugin rules are `namespace/id`. `'*': off`
+  turns off every rule the ruleset doesn't name.
+- `ruleset: [warp:boundaries]` is short for `ruleset: { extends: [warp:boundaries] }`, and `ruleset: off` for
+  `ruleset: { rules: off }`, which turns every rule off.
+- Options that list modules, such as `ignore` on [`export-spread`](../src/builtins/code/export-spread/README.md), take
+  [names](#names) as `dependencies` do, from where the ruleset is written: on an archetype or a module with `modules`,
+  what the modules inside can name comes first. A ruleset under `rulesets:` can't hold them.
+
+Name a ruleset under `rulesets:` to use the same settings in several places:
 
 ```yaml
 plugins:
@@ -522,19 +486,11 @@ root:
     scripts: { dir: scripts }
 ```
 
-- Settings are `on`, `off` or options by rule id, and options turn the rule on. `'*': off` turns off every rule the
-  ruleset doesn't name, and `rules: off` is `'*': off`. A rule comes on only where it is named or a ruleset that
-  names it is extended, so the config shows what runs. Plugin rules are `namespace/id`.
-- An option that lists modules, such as `ignore` on [`export-spread`](../src/builtins/code/export-spread/README.md) and
-  [`module-dependencies`](../src/builtins/code/module-dependencies/README.md), names
-  them as `dependencies` do, from inside the place the ruleset is written: on a module with `modules:` or an
-  archetype, its own modules and inputs first, then the names above; on any other module, its siblings and the
-  names above. A named ruleset holds no module names, since it is written nowhere in the tree.
-- For a file, warp lays the rulesets from the root down to the file's module. At each module it takes the
-  archetype's ruleset, then the one where the module is written, so a use of an archetype adds to the archetype. A
-  later setting decides whether a rule is on, and its options merge into the ones inherited.
-- Nothing resets what a place inherits. `off` and `'*': off` are settings like any other, and a module further in
-  turns a rule back on with the options it had:
+**Which setting wins**
+
+- warp lays the rulesets from the root down to the file's module, the archetype's before the one on the module that uses
+  it. The last to set a rule decides, and its options merge into the ones inherited.
+- A rule turned off keeps the options it inherited, so a module further in turns it back on with them:
 
 ```yaml
 root:
@@ -552,11 +508,10 @@ src/legacy/old.ts           no rules
 src/legacy/billing/pay.ts   file-cohesion alone, maxLines 200
 ```
 
-- A test file takes every production ruleset from the root down to the module it tests, then every test block's
-  `ruleset` from the root down to that module, then its test module's own. So `function-cohesion` stays off for
-  `db.test.ts` above even if `adapters` turned it on: the root's test ruleset comes after every production one.
-- `warp model --rules` shows what each module changes from the module above it, and `--json` every module's
-  settings. With no ruleset anywhere, no rule runs, and `check` says so.
+- A test file takes every production ruleset from the root down to the module it tests, then every test block's from the
+  root down, then its test module's own. So `function-cohesion` stays off for `db.test.ts` above even if `adapters`
+  turned it on.
+- `warp model --rules` shows what each module changes, and `--json` every module's settings.
 
 ## Plugins
 
@@ -571,6 +526,6 @@ root:
     src: { files: '**', ruleset: { rules: { wt/no-ports-through-application: on } } }
 ```
 
-Custom rules are code, loaded from the path or package each namespace names. A plugin's rules run only where a
-ruleset turns them on, and a plugin can offer rulesets of its own, such as `shared:recommended`.
+Each namespace names a file or package of custom rules, which warp runs as code ([SECURITY.md](../SECURITY.md) says what
+that means). Its rules run only where a ruleset turns them on, and it can offer rulesets, such as `shared:recommended`.
 [custom-rules.md](custom-rules.md) covers writing one.
