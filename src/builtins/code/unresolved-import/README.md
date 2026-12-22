@@ -2,19 +2,7 @@
 
 Report each relative import that resolves to no file.
 
-## Why
-
-Every other import rule judges an import by the file it reaches. An import that reaches no file is judged by none of
-them, so a typo in a path would pass warp without a word. Reporting it keeps the import graph the rules read complete.
-
-## Rule details
-
-An import is judged when its specifier starts with `.` or `/`. It passes when TypeScript resolves it, or when a file
-sits at the path it names, such as a stylesheet: `import './card.css'`. A package import is never judged here;
-[`package-outside-reach`](../../config/package-outside-reach/README.md) covers packages.
-
-The rule reports one finding per file and specifier, keyed `unresolved-import:src/ui/card.test.ts->./crad.ts`. Its
-value is 1.
+The other import rules judge an import by the file it reaches, so without this one a typo in a path would pass.
 
 ## Example
 
@@ -47,9 +35,12 @@ import { card } from './card.ts';
 
 Fix the path, or add the file it names.
 
-## Options
+## What counts
 
-None.
+- An import is judged when its specifier starts with `.` or `/`.
+  [`package-outside-reach`](../../config/package-outside-reach/README.md) covers packages.
+- It passes when TypeScript resolves it, or when a file sits at the path it names, such as a stylesheet:
+  `import './card.css'`.
 
 ## When not to use it
 

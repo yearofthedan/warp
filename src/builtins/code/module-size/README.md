@@ -2,29 +2,9 @@
 
 Report a module whose own files hold more lines than its limit.
 
-## Why
-
-[`file-cohesion`](../file-cohesion/README.md) and [`function-cohesion`](../function-cohesion/README.md) keep each file
-and function in shape, and splitting a file to satisfy them leaves the module as big as before. A module that keeps
-growing in small, tidy files is still holding more than one responsibility. This rule totals the module.
-
-## Rule details
-
-The rule adds up the lines of a module's own files, the ones no child module claims. Production files count, tests
-don't.
-
-```text
-src/domain/
-├── model/order.ts    60 ┐ src/domain/model: 110
-├── model/price.ts    50 ┘
-└── rules/rule.ts    150   src/domain/rules: 150
-```
-
-`src/domain` itself holds no files of its own, so it scores 0. A layer split into small modules has already done what
-the rule asks.
-
-The finding sits on the module's largest file. Its value is the total, and the message and `details` list each file's
-lines, largest first.
+A module that keeps growing in small, tidy files is still holding more than one responsibility. Splitting a file to
+satisfy [`file-cohesion`](../file-cohesion/README.md) leaves its module as big as before, so this rule totals the
+module.
 
 ## Example
 
@@ -68,6 +48,19 @@ refunds: { dir: src/refunds, dependencies: [orders] }
 ## How to fix
 
 Split the module along its responsibilities, into sibling modules or into children of it.
+
+## What counts
+
+A module's own files are the ones no child module claims. Tests don't count.
+
+```text
+src/domain/
+├── model/order.ts    60 ┐ src/domain/model: 110
+├── model/price.ts    50 ┘
+└── rules/rule.ts    150   src/domain/rules: 150
+```
+
+`src/domain` has no files of its own here, so it scores 0.
 
 ## Options
 

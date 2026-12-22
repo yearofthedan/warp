@@ -2,21 +2,8 @@
 
 Report each re-export, in a file on its module's surface, of another file on the same surface.
 
-## Why
-
-A module's surface is the way into it. A barrel that re-exports a file the module also exposes gives importers two
-ways to the same names, so some import the barrel and some the file, and the surface stops saying which is meant.
-Either a barrel is the surface, over private files, or the files are, with no barrel.
-
-## Rule details
-
-A file is on its module's surface when the module exposes it, itself or through a child's surface it passes on. Each
-of its re-exports, `export ... from` or an imported name exported again, is judged on the file its specifier names:
-if the module exposes that file too, it is a finding. A re-export of a private file passes, since the barrel is then
-the one way to it.
-
-The rule reports one finding per pair of files, keyed `surface-overlap:src/domain/index.ts->src/domain/order.ts`, on
-the first re-export. Its value is the number of names re-exported.
+A barrel that re-exports a file the module also exposes gives importers two ways to the same names. Some import the
+barrel and some the file, and the surface stops saying which is meant.
 
 ## Example
 
@@ -41,20 +28,20 @@ export { order } from './order.ts';
 src/domain/index.ts:1 [surface-overlap] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/domain exposes to one of them.
 ```
 
-A module without `exposes` exposes every file it owns, so a barrel in one is reported the same way.
-
-Correct config: `domain` exposes `{ files: [index.ts] }`, so the barrel is the one way in. Or it keeps exposing both
-files, and `index.ts` is deleted.
+Correct config: `domain` exposes `{ files: [index.ts] }`, so the barrel is the one way in.
 
 ## How to fix
 
 Expose only the barrel, or expose the files and delete the barrel's re-export.
 
-## Options
+## What counts
 
-None.
+- A module without `exposes` exposes every file it owns, so a barrel in one is reported too.
+- A file is on its module's surface when the module exposes it, or passes it on from a child's surface. A re-export of a
+  private file passes, since the barrel is then the one way to it.
+- A re-export is `export ... from`, or an imported name exported again.
+- There is one finding per pair of files. Its value is the number of names re-exported.
 
 ## When not to use it
 
-While moving a module from exposed files to a barrel, or back. Turn the rule off for that module until the move is
-done.
+While moving a module from exposed files to a barrel, or back. Turn the rule off for that module until the move is done.

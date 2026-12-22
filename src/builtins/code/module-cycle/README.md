@@ -2,31 +2,8 @@
 
 Report each loop among sibling modules.
 
-## Why
-
-Modules that import each other are understood, tested and moved together, as one. Two layers loop when `ui` uses
-`application` and any file in `application` reaches back into any file in `ui`, whichever files those are. Reporting
-the loop at the level of modules shows it where the design says the boundary is.
-
-## Rule details
-
-For each module, the rule builds the graph of imports between its children and reports each loop once, keyed by the
-modules on it: `module-cycle:src/domain+src/infra`. An import counts toward the two children of the deepest module
-that holds both files:
-
-```text
-src/
-├── domain/order.ts     ─┐ imports infra/db.ts: domain → infra
-└── infra/
-    ├── db.ts           ─┘ imports domain/order.ts: infra → domain
-    └── pool/pool.ts       an import from here counts as infra → domain too
-```
-
-A module's own files belong to the module itself. Production imports count, and the imports of test modules are left out.
-
-Every crossing import is a site, a place to break the loop. `check` shows the finding at the first site by path, and
-[`diff`](../../../../docs/diff.md#new-and-worse) at the import the change added. The value is the number of file pairs
-that cross, so a loop that gains an import or a module is worse.
+Modules that import each other have to be understood, tested and moved as one. The files need not form a loop
+themselves: `ui` and `application` loop when any file in each imports any file in the other.
 
 ## Example
 
@@ -72,6 +49,23 @@ import type { Orders } from '../domain/order.ts';
 
 Move what both sides need into a module they both use, or have the inner module own an interface the outer one
 implements.
+
+## What counts
+
+An import counts toward the two children of the deepest module that holds both files:
+
+```text
+src/
+├── domain/order.ts     ─┐ imports infra/db.ts: domain → infra
+└── infra/
+    ├── db.ts           ─┘ imports domain/order.ts: infra → domain
+    └── pool/pool.ts       an import from here counts as infra → domain too
+```
+
+A module's own files belong to the module itself, and test modules' imports don't count.
+
+Each loop is one finding, whose value is the number of file pairs that cross. `check` shows it at the first crossing
+import by path, and [`diff`](../../../../docs/diff.md#new-and-worse) at the one the change added.
 
 ## Options
 

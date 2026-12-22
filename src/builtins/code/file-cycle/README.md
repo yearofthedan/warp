@@ -2,18 +2,8 @@
 
 Report each loop among files.
 
-## Why
-
-Files that import each other load in an order that depends on who imports first, so a value can be undefined when
-it is read. A loop also ties the files together: each changes and moves with the others.
-
-## Rule details
-
-The rule builds the graph of imports between the project's files and reports each loop once: a set of files that all
-reach each other, keyed by them, `file-cycle:src/order.ts+src/price.ts`. An import is followed to the file its
-specifier names. The message lists each import on the loop, and each is a site, a place to break it. `check` shows
-the finding at the first, and [`diff`](../../../../docs/diff.md#new-and-worse) at the import the change added. The value
-is the number of imports on the loop.
+Files that import each other load in an order that depends on who imports first, so a value can be undefined when it is
+read. A loop also ties the files together: each changes and moves with the others.
 
 ## Example
 
@@ -45,6 +35,11 @@ export const price = (id: string) => (id === '' ? 0 : 1);
 ## How to fix
 
 Move what both files need into a file they both import, or invert one import.
+
+## What counts
+
+A set of files that all reach each other is one finding, whose value is the number of imports among them. `check` shows
+it at the first of those imports, and [`diff`](../../../../docs/diff.md#new-and-worse) at the one the change added.
 
 ## Options
 

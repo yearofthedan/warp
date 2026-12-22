@@ -1,26 +1,14 @@
 # cognitive-complexity
 
-Limit how hard a function is to follow.
+Report a function whose cognitive complexity is over its limit.
 
-## Why
-
-Every branch, loop and break in flow is something a reader has to hold in their head, and nesting multiplies it.
-Past a point, changes to the function get made without understanding all of it, which is where bugs come from.
-Cognitive complexity counts that cost, so a nested `if` costs more than a flat `switch`.
-
-## Rule details
-
-SonarSource's cognitive complexity for each outermost function, with nested functions counted into it:
-
-- `if`, ternaries, `switch`, loops and `catch` add 1 plus their nesting depth.
-- `else`, `else if`, labelled jumps, each run of mixed `&&`/`||`/`??`, and direct recursion (a call that resolves to
-  the function itself, `this.method()` included) add 1.
-
-The finding's value is the total, and its `details` list each increment with its reason and line.
+A reader has to hold every branch, loop and break in flow in their head, and nesting multiplies it. Past a point, people
+change the function without understanding all of it. Cognitive complexity counts that cost, so a nested `if` costs more
+than a flat `switch`.
 
 ## Example
 
-With `max: 4`, set in a ruleset as `rules: { cognitive-complexity: { max: 4 } }`.
+With `rules: { cognitive-complexity: { max: 4 } }` in a ruleset.
 
 Incorrect code, a total of 10:
 
@@ -43,8 +31,7 @@ export function grade(score: number, strict: boolean) {
 src/grade.ts:1 [cognitive-complexity] Function grade in src/grade.ts:1 has cognitive complexity 10 (limit 4). Find the separate ideas it holds and give each a function named for what it decides. Moving code out only to lower the score hides the problem.
 ```
 
-Correct code: the grade within the top band is an idea of its own, so it gets a name. A total of 3 for `grade` and 1
-for `topGrade`:
+Correct code: the grade within the top band is an idea of its own, so it gets a name. `grade` totals 3 and `topGrade` 1.
 
 ```ts fragment
 const topGrade = (strict: boolean) => (strict ? 'A+' : 'A');
@@ -59,9 +46,17 @@ export function grade(score: number, strict: boolean) {
 ## How to fix
 
 Find the separate ideas the function holds, such as a rule, a lookup, or one case's handling, and give each a function
-whose name says what it decides. Returning early and replacing branches with a lookup help once the ideas are apart.
-Moving a block out only to lower the score leaves the same idea split across two places, which is harder to follow,
-not easier.
+named for what it decides. Then return early, or replace branches with a lookup.
+
+Moving a block out only to lower the score splits one idea across two places, which is harder to follow.
+
+## What counts
+
+The score is SonarSource's cognitive complexity, for each outermost function with its nested functions counted in:
+
+- `if`, ternaries, `switch`, loops and `catch` add 1 plus their nesting depth.
+- `else`, `else if`, labelled jumps, each run of mixed `&&`/`||`/`??`, and direct recursion add 1. Recursion is a call
+  that resolves to the function itself, `this.method()` included.
 
 ## Options
 

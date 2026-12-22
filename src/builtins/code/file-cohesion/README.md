@@ -1,26 +1,13 @@
 # file-cohesion
 
-Flag a large file whose code falls into unrelated groups.
+Report a large file whose code falls into unrelated groups.
 
-## Why
-
-Size alone is a poor reason to split a file: cutting one cohesive file in two spreads one idea across two places.
-A large file whose members share nothing is different. It is several files in one, so a reader has to load
-all of it to change one part. This rule tells the two apart, and names the groups to split along.
-
-## Rule details
-
-The measure is LCOM4 over the file's top-level code. Functions and classes are the members. Two members are linked
-when one references the other, or both reference the same top-level state or type declared in the file. Top-level
-statements that declare nothing count together as one member. The file is checked once it is over `maxLines`, and
-passes at any size if its members form one connected group.
-
-The finding's value is the number of groups, so a file that splits further is worse. Its `details` lists each
-group's names and line range.
+A large file whose members share nothing is several files in one, and a reader has to load all of it to change one part.
+A large file about one idea is better left whole, since cutting it spreads the idea across two places.
 
 ## Example
 
-With `maxLines: 4`, set in a ruleset as `rules: { file-cohesion: { maxLines: 4 } }`.
+With `rules: { file-cohesion: { maxLines: 4 } }` in a ruleset.
 
 Incorrect code:
 
@@ -57,13 +44,21 @@ export const banner = (s: string) => `** ${shout(s)} **`;
 
 Move each group the message names into a file of its own, or connect the groups if they are one idea.
 
+## What counts
+
+The measure is LCOM4 over the file's top-level functions and classes. Two are linked when one references the other, or
+both reference the same top-level state or type declared in the file. Top-level statements that declare nothing count
+together as one member.
+
+A file whose members form one group passes at any size. The finding's value is the number of groups.
+
 ## Options
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `maxLines` | `200` | The tripwire. A file is checked once it is longer. |
+| `maxLines` | `200` | A file is checked once it is longer than this. |
 
 ## When not to use it
 
-For files that are lists by design, such as a set of independent helpers or a file of constants. Turn the rule off
-for that module.
+For files that are lists by design, such as a set of independent helpers or a file of constants. Turn the rule off for
+that module.

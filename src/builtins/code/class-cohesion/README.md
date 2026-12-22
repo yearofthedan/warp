@@ -1,38 +1,14 @@
 # class-cohesion
 
-Flag a large class whose methods fall into unrelated groups.
+Report a large class whose methods fall into unrelated groups.
 
-## Why
-
-[`file-cohesion`](../file-cohesion/README.md) sees a class as one member of its file, and
-[`function-cohesion`](../function-cohesion/README.md) sees each method alone. A class can still hold two jobs: one set
-of methods works on some fields, another set on others, and nothing joins them. Each job then has to be read and
-changed around the other. This rule finds that seam and names the groups to split along.
-
-## Rule details
-
-The measure is LCOM4 over the class's methods and fields. Two methods are linked when they use the same field, or one
-calls the other through `this` or the class name. A method counts when it reaches a field, directly or through a
-method it calls; one that uses no state stays out of every group.
-
-- Static and instance members are judged together, so a static cache beside instance work is a group of its own.
-- Fields include `#private` ones, constructor parameter properties, and fields inherited from a base class.
-- Getters and setters are not methods here: they link the fields they touch, so a class of fields and accessors
-  passes at any size.
-- A field's initializer links that field to what it reads.
-- The constructor, inherited and abstract methods, and `super` calls link nothing.
-- An arrow-function property is a method. A nested `function` is not read, since its `this` is another object.
-
-The size the tripwire compares is the lines of the methods in the groups, so fields, the constructor, accessors,
-comments between members and stateless methods don't count towards it. The class is checked once that size is over
-`maxLines`.
-
-The finding's value is the number of groups. Its `details` give the class's lines, the judged lines and each group's
-method names and line range.
+A class can hold two jobs: one set of methods works on some fields, another set on others, and nothing joins them. Each
+job then has to be read and changed around the other. [`file-cohesion`](../file-cohesion/README.md) sees such a class as
+one member of its file, and [`function-cohesion`](../function-cohesion/README.md) sees each method alone.
 
 ## Example
 
-With `maxLines: 4`, set in a ruleset as `rules: { class-cohesion: { maxLines: 4 } }`.
+With `rules: { class-cohesion: { maxLines: 4 } }` in a ruleset.
 
 Incorrect code:
 
@@ -93,11 +69,26 @@ export class Transport {
 
 Move each group the message names into a class of its own, or connect the groups if they are one idea.
 
+## What counts
+
+The measure is LCOM4. Two methods are linked when they use the same field, or one calls the other through `this` or the
+class name. A method that reaches no field, directly or through a method it calls, is in no group.
+
+- Static and instance members are judged together, so a static cache beside instance work is a group of its own.
+- Fields include `#private` ones, constructor parameter properties, and those inherited from a base class. A field's
+  initializer links it to what it reads.
+- Getters and setters link the fields they touch. They are not methods here, so a class of fields and accessors passes
+  at any size.
+- An arrow-function property is a method.
+- The constructor, inherited and abstract methods, `super` calls and nested `function`s link nothing.
+
+A class's size is the lines of the methods in its groups. The finding's value is the number of groups.
+
 ## Options
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `maxLines` | `100` | The tripwire. A class is checked once its methods that use state are longer. |
+| `maxLines` | `100` | A class is checked once its methods that use state are longer than this. |
 
 ## When not to use it
 
