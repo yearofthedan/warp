@@ -1,6 +1,6 @@
 import { type ExposesData, isTestData } from '../../../domain/config/data.ts';
 import { exposesOf } from '../../../domain/surface/exposesOf.ts';
-import { isTopLevel, type ModuleView } from '../../../domain/model/resolve.ts';
+import { isPublic, type ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding } from '../../../domain/rules/rule.ts';
 import { childrenNamed, type Context, instancesOf, type Layer, named, unused, within } from './declarations.ts';
 
@@ -80,9 +80,6 @@ const instancesBelowRoot = (context: Context, archetype: string): ModuleView[] =
 const written = (context: Context): Written[] =>
   Object.values(context.config.archetypes).flatMap((archetype) => {
     const instances = instancesBelowRoot(context, archetype.name);
-    const judged = isEntry(archetype.exposes)
-      ? instances.filter((instance) => !isTopLevel(context.model, instance))
-      : instances;
     const own: Written[] = archetype.exposes
       ? [
           {
@@ -90,7 +87,7 @@ const written = (context: Context): Written[] =>
             layer: archetype.test ? 'test' : 'production',
             exposes: archetype.exposes,
             unwritten: exposesOf({ ...archetype, exposes: undefined }),
-            holders: judged,
+            holders: instances,
           },
         ]
       : [];
@@ -122,12 +119,11 @@ const testSurfaces = (context: Context): Declared[] =>
     })),
   );
 
-const isEntry = (exposes: ExposesData | undefined): boolean => exposes?.kind === 'files' && exposes.entry === true;
-
 const closing = 'Write exposes: [] in its place';
 
 const surfaces = (context: Context, { declaredIn, layer, exposes, holders }: Written): Declared[] => {
   if (exposes.kind === 'all' || exposes.kind === 'none') return [];
+  if (holders.some((holder) => isPublic(context.model, holder, exposes))) return [];
   if (exposes.kind === 'files')
     return [
       {

@@ -93,8 +93,9 @@ root:
             modules:
               tests: { files: '*.test.ts', of: [self], dependencies: [app, domain, npm:yaml, testing] }
         cli:
+          description: The warp command, run from outside as the package's bin
           files: cli.ts
-          exposes: []
+          public: true
           dependencies: [adapters, app, domain, builtins, 'node:fs', 'node:path', 'node:util']
       test:
         modules:

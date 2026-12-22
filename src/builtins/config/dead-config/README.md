@@ -6,8 +6,8 @@ Report a dependency, a surface or a module that the code doesn't use, and an `ex
 
 A declaration nothing uses still reads as a fact about the design. A stale dependency lets a module reach something it
 never needs, so a new import there passes without anyone deciding it. A surface nobody imports is an API with no
-callers. A module that nothing imports is either dead code or a file that starts the project, and the config doesn't
-say which. A module that matches no files describes code that has moved or never existed.
+callers. A module that nothing imports is either dead code or used from outside the project, and the config doesn't say
+which. A module that matches no files describes code that has moved or never existed.
 
 ## Rule details
 
@@ -24,12 +24,15 @@ it found:
   A `dependencies` entry that only test code inside imports through is reported too, with the advice to move it to
   `test.dependencies`, where it keeps production code inside from reaching it.
 - `surface`: an `exposes`, `entry` or named surface, a test module's included, that no file outside the module
-  imports. The root module's surface, and the `entry` of a module directly below it, are what the project offers
-  its own users, so they always count as used. A module without `exposes` declares no surface to judge. Where
-  nothing a module offers is used, write `exposes: []`: removing the `exposes` or `entry` would open the module. Where
-  one name in a list is unused, remove that name.
-- `unimported`: an open module, one without `exposes` or `entry`, that no file outside it imports. A module that nothing
-  is meant to import, such as the file that starts the project, says so with `exposes: []`.
+  imports. The root module's surface, the `entry` of a module directly below it, and the surface of a `public: true`
+  module are what the project offers its own users, so they always count as used. A module without `exposes` declares
+  no surface to judge. Where nothing a module offers is used, write `exposes: []`: removing the `exposes` or `entry`
+  would open the module. Where one name in a list is unused, remove that name.
+- `unimported`: an open module, one without `exposes` or `entry`, that no file outside it imports. A module used
+  from outside the project, such as a command, says so with `public: true`. One that nothing is meant to import, such as
+  a plugin that a tool loads, says so with `exposes: []`.
+  - A public module counts as used, and so do the modules around it and those it lists in `exposes`. A module inside it
+    that it doesn't list is still judged.
   - Modules that share an archetype, or one `dir: '*'` declaration, are reported once when none of them is imported,
     and folder by folder when some are.
   - Where a module and the modules inside it all go unimported, only the outermost is reported. With `exposes: []` on
@@ -73,7 +76,7 @@ the rule reports:
 warp.yaml:4 [dead-config] root.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
 warp.yaml:4 [dead-config] root.ports exposes: { files: [store.ts] }, but nothing outside src/ports imports it. Write exposes: [] in its place, or use the module where it is needed.
 warp.yaml:3 [dead-config] root.domain exposes: all, which is what a module does without exposes. Remove it, or list what other modules may import.
-warp.yaml:5 [dead-config] root.legacy is open, but nothing outside src/legacy imports it. Remove the module, or write exposes: [] on it if nothing is meant to import it.
+warp.yaml:5 [dead-config] root.legacy is open, but nothing outside src/legacy imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.
 warp.yaml:6 [dead-config] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
 ```
 
@@ -83,9 +86,10 @@ keyed `dead-config:grant:root.ports.dependencies->npm:zod`, `dead-config:surface
 
 ## How to fix
 
-Remove the declaration from the config, write `exposes: []` for a surface with no importers, or fix the pattern of a
-module that matches nothing. For a module that nothing imports, delete its code and its declaration, import it where it
-is needed, or write `exposes: []` on it if nothing is meant to import it.
+Remove the declaration from the config, or fix the pattern of a module that matches nothing. For a surface with no
+importers, write `exposes: []` in its place, or add `public: true` if it is used from outside the project. For a module that nothing imports, delete its code and its declaration, import it where it
+is needed, write `public: true` on it if it is used from outside the project, or write `exposes: []` if nothing is
+meant to import it.
 
 ## Options
 

@@ -10,6 +10,7 @@ export const moduleKeys = [
   'archetype',
   'dependencies',
   'exposes',
+  'public',
   'modules',
   'provides',
   'archetypes',
@@ -22,6 +23,7 @@ export const archetypeKeys = [
   'requires',
   'entry',
   'exposes',
+  'public',
   'provides',
   'archetypes',
   'modules',
@@ -69,6 +71,12 @@ export const description = (state: State, where: string, value: unknown): { desc
   if (value === undefined) return {};
   if (typeof value !== 'string') state.fail(`${where}.description: expected a string`);
   return typeof value === 'string' ? { description: value } : {};
+};
+
+export const publicly = (state: State, where: string, value: unknown): { public?: true } => {
+  if (value === undefined) return {};
+  if (value !== true) state.fail(`${where}.public: expected true, or leave it out`);
+  return { public: true };
 };
 
 export const marker = (state: State, where: string, value: unknown): Pick<ArchetypeData, 'identify'> => {

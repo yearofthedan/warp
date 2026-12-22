@@ -276,6 +276,7 @@ root:
   modules:
     both: { dir: a, files: a.ts }
     none: { description: Neither }
+    said: { files: s.ts, public: no }
     flat: { files: f.ts, modules: { x: { files: x.ts } } }
     typo: { files: t.ts, dependecies: [x] }
     open: { files: o.ts, exposes: some }
@@ -296,7 +297,7 @@ archetypes:
       [
         'layers: unknown key; a config takes root, archetypes, rulesets, plugins, tsconfig',
         'archetypes.root: root is the repository; name the archetype otherwise',
-        'card: unknown key usings; an archetype takes description, marker, requires, entry, exposes, provides, archetypes, modules, test, ruleset',
+        'card: unknown key usings; an archetype takes description, marker, requires, entry, exposes, public, provides, archetypes, modules, test, ruleset',
         'card.test.requires: expected a name or a list of names',
         "card.marker: expected a file pattern, such as '{name}.dom.ts'",
         'card.exposes: expected all, a list of its modules, { files: [...] }, or [] for nothing',
@@ -304,13 +305,14 @@ archetypes:
         'root.description: expected a string',
         'root.both: a module has dir or files, not both',
         'root.none: expected dir, files or an archetype',
+        'root.said.public: expected true, or leave it out',
         'root.flat.modules: a files module has no modules; use dir for a folder of them',
-        'root.typo: unknown key dependecies; a module takes description, dir, files, entry, archetype, dependencies, exposes, modules, provides, archetypes, test, ruleset',
+        'root.typo: unknown key dependecies; a module takes description, dir, files, entry, archetype, dependencies, exposes, public, modules, provides, archetypes, test, ruleset',
         'root.open.exposes: expected all, { files: [...] }, or [] for nothing',
         'root.named: an archetype makes a folder module; give it a dir',
         'root.named.files: card defines what is inside; declare files there',
         "root.a.b: a module's name has no dots, not 'a.b'",
-        "root.test.exposes: 'x': no module or input called x here; in scope: a.b, both, flat, named, none, open, typo",
+        "root.test.exposes: 'x': no module or input called x here; in scope: a.b, both, flat, named, none, open, said, typo",
       ],
     );
   });

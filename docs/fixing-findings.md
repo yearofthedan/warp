@@ -83,7 +83,7 @@ database is a design change, so the usual fix is in the code: `slug.ts` takes th
 | [`cross-module-reexport`](../src/builtins/code/cross-module-reexport/README.md) | Have importers import the other module directly. | Move the other module inside the one that re-exports it. |
 | [`file-cohesion`](../src/builtins/code/file-cohesion/README.md), [`class-cohesion`](../src/builtins/code/class-cohesion/README.md), [`function-cohesion`](../src/builtins/code/function-cohesion/README.md) | Split along the groups the message names. | Turn the rule off on a module whose files are lists by design. |
 | [`cognitive-complexity`](../src/builtins/code/cognitive-complexity/README.md) | Find the separate ideas in the function and give each a name. | Turn the rule off on a module of generated code. |
-| [`dead-config`](../src/builtins/config/dead-config/README.md) | Delete a module nothing imports, or import it where it is needed. | Remove the declaration, or write `exposes: []` on a module nothing is meant to import. |
+| [`dead-config`](../src/builtins/config/dead-config/README.md) | Delete a module nothing imports, or import it where it is needed. | Remove the declaration, or write `public: true` on a module used from outside the project, or `exposes: []` on one nothing is meant to import. |
 
 ## Make an exception as narrow as its true reason
 

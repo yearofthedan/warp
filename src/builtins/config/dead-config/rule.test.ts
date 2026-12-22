@@ -625,7 +625,7 @@ root:
       const finding = findings.find((candidate) => candidate.key === `${rule}:unimported:root.domain`)!;
       assert.equal(
         finding.message,
-        'root.domain is open, but nothing outside domain imports it. Remove the module, or write exposes: [] on it if nothing is meant to import it.',
+        'root.domain is open, but nothing outside domain imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.',
       );
       assert.deepEqual(finding.details, {
         kind: 'unimported',
@@ -688,6 +688,52 @@ root:
       assert.deepEqual(reported([facts('main.ts', ['adapters/db/db.ts'])]), [`${rule}:unimported:root.adapters.git`]);
     });
 
+    it('passes a public module and the modules around it, and judges those inside that it does not list', () => {
+      const outer = (own: string, inner = '') => `
+root:
+  modules:
+    adapters: { dir: adapters${own}, modules: { cli: { files: 'cli.ts'${inner} }, db: { dir: db } } }
+`;
+      const all = ['adapters/cli.ts', 'adapters/db/db.ts'];
+      const reported = (structure: string) => unimported(structure, [], all).map(([key]) => key);
+      assert.deepEqual(reported(outer('')), [`${rule}:unimported:root.adapters`]);
+      assert.deepEqual(reported(outer('', ', public: true')), [`${rule}:unimported:root.adapters.db`]);
+      assert.deepEqual(reported(outer(', public: true')), [
+        `${rule}:unimported:root.adapters.cli`,
+        `${rule}:unimported:root.adapters.db`,
+      ]);
+      assert.deepEqual(reported(outer(', public: true, exposes: [cli]')), [`${rule}:unimported:root.adapters.db`]);
+    });
+
+    it('counts what a public module lists as used, whichever instance of an archetype is public', () => {
+      const structure = (mark: string) => `
+root:
+  modules:
+    domain: { dir: domain, exposes: { files: order.ts }${mark} }
+    ports: { dir: ports, archetype: port${mark} }
+    ui: { dir: ui, archetype: port }
+archetypes:
+  port: { exposes: { files: '*.ts' } }
+`;
+      const all = ['domain/order.ts', 'ports/store.ts', 'ui/view.ts'];
+      assert.deepEqual(keys(check(structure(''), [], { files: all })).sort(), [
+        `${rule}:surface:port:exposes: { files: [*.ts] }`,
+        `${rule}:surface:root.domain:exposes: { files: [order.ts] }`,
+      ]);
+      assert.deepEqual(check(structure(', public: true'), [], { files: all }), []);
+    });
+
+    it('takes public on an archetype for each of its instances', () => {
+      const structure = `
+root:
+  modules: { features: { dir: '*', archetype: feature } }
+archetypes:
+  feature: { public: true }
+`;
+      const all = ['orders/a.ts', 'refunds/b.ts'];
+      assert.deepEqual(check(structure, [], { files: all }), []);
+    });
+
     const folder = (kind = '', ruleset = '') => `
 root:
   modules:
@@ -715,7 +761,7 @@ archetypes:
 
     it('is reported once for a declaration or an archetype when nothing imports any of its folders', () => {
       const message = (site: string) =>
-        `${site} is open, but nothing outside orders, refunds imports it. Remove the module, or write exposes: [] on it if nothing is meant to import it.`;
+        `${site} is open, but nothing outside orders, refunds imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.`;
       assert.deepEqual(unimported(folder(), [], features), [
         [`${rule}:unimported:root.features`, message('root.features')],
       ]);

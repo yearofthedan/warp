@@ -30,8 +30,8 @@ src/ui/page.ts                     imports refund    from outside, counts
 - A namespace import, `import * as billing from '../../billing/index.ts'`, counts as a use of every name the file exports.
 - Type-only imports count. Tests don't, since a name only tests import is not part of the API.
 - A module without `exposes` isn't judged: every file is its surface, so its own files export to each other.
-- The root's surface, and the `entry` of a module directly below the root, are what the project offers its own users,
-  so they aren't judged, as in [`dead-config`](../../config/dead-config/README.md).
+- The root's surface, the `entry` of a module directly below the root, and the surface of a `public: true` module are
+  what the project offers its own users, so they aren't judged, as in [`dead-config`](../../config/dead-config/README.md).
 - Names that a surface file passes on with `export * from` aren't judged.
 
 The finding sits at the line that exports the name. Its `details` give the module, the name, and the file and name of

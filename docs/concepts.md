@@ -25,7 +25,7 @@ root:
     utils: { dir: src/utils }
     db: { dir: src/db }
     api: { dir: src/api, dependencies: [db, lib, utils, 'npm:*'] }
-    main: { files: src/index.ts, dependencies: [api], exposes: [] }
+    main: { files: src/index.ts, dependencies: [api], public: true }
   test:
     modules:
       tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }
@@ -104,10 +104,15 @@ module's files alone, so an import of `src/lib/format.ts` there is a
 ### Exposes and surface
 
 What a module offers the modules that use it is its **surface**: its own files and what the modules inside
-it expose, until its `exposes` or `entry` narrows that. In the example, `main` starts the project and no
-module is meant to import it, so it sets `exposes: []` and offers nothing. The others set no `exposes`, so each is open to the modules whose `dependencies` name it. With
+it expose, until its `exposes` or `entry` narrows that. No module in the example sets `exposes`, so each is open to the modules whose `dependencies` name it. With
 `exposes: { files: [client.ts] }`, `db` would offer `client.ts` alone, and an import of any other `db` file from `api`
 would be a finding. A file's TypeScript `export`s leave the surface as the config sets it.
+
+### Public module
+
+A module used from outside the project, marked `public: true`, such as a command, a library's API or the file that
+starts an app. In the example nothing imports `main`, and the mark says that is intended, so `dead-config` leaves it
+alone. Which modules may import it is still up to their `dependencies` and its `exposes`.
 
 ### Entry
 
