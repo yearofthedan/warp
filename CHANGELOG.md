@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.12.0](https://github.com/yearofthedan/warp/compare/warp-v0.11.1...warp-v0.12.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** a module without exposes is open to the module that holds it, to tests that open that module with of, and through an open parent to whatever names the parent. Write exposes: [] on each module that has to stay closed, and delete each exposes: all. dead-config now reports each exposes: all. It reports a surface that nothing imports only where the module writes an entry or an exposes that narrows it.
+
+### Features
+
+* **config:** mark a module used from outside the project with public ([6e77ce6](https://github.com/yearofthedan/warp/commit/6e77ce6e434d222016e9486d6aa51cf5fe94f71e))
+* **config:** open a module's surface unless exposes narrows it ([ea4c1ac](https://github.com/yearofthedan/warp/commit/ea4c1ac1e9814db63de4b678e470360444a9359d))
+* **dead-config:** report a module that nothing imports ([0723c54](https://github.com/yearofthedan/warp/commit/0723c54f6709557e8b3defbb7a6b26ae57a82bbe))
+
+
+### Bug Fixes
+
+* **import-outside-reach:** advise a test's own use of an archetype before the archetype ([5237805](https://github.com/yearofthedan/warp/commit/5237805e7a831d4fe9343613ee74d8e29a154ca9)), closes [#129](https://github.com/yearofthedan/warp/issues/129)
+
 ## [0.11.1](https://github.com/yearofthedan/warp/compare/warp-v0.11.0...warp-v0.11.1) (2026-12-11)
 
 
