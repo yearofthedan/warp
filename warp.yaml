@@ -24,26 +24,23 @@ root:
               description: "What is known about a project's source, for rules to judge"
               dir: facts
               dependencies: []
-              exposes: all
             language:
               description: Compiling a warp.yaml into config data, and reporting what is wrong in it
               dir: language
               entry: compile.ts
               dependencies: [domain]
               modules:
-                stage: { dir: '*', dependencies: [domain, shared, names], exposes: all }
-                names: { dir: names, dependencies: [domain, shared], exposes: all }
-                shared: { dir: shared, dependencies: [], exposes: all }
+                stage: { dir: '*', dependencies: [domain, shared, names] }
+                names: { dir: names, dependencies: [domain, shared] }
+                shared: { dir: shared, dependencies: [] }
         app:
           description: Loading a config, running the rules on a model, and diffing two commits
           files: 'app/*.ts'
           dependencies: [domain, ports, 'node:crypto']
-          exposes: all
         ports:
           description: 'What app needs from outside, as interfaces'
           files: app/ports.ts
           dependencies: [domain]
-          exposes: all
         adapters:
           description: 'Connecting warp to what is outside it: source files, git, and whoever reads its output'
           dir: adapters
@@ -62,10 +59,9 @@ root:
               exposes: [main]
               ruleset: { rules: { module-dependencies: { ignore: [domain] } } }
               modules:
-                main:
-                  { files: '*.ts', dependencies: [domain, ports, part, source, 'node:*', npm:typescript], exposes: all }
-                part: { dir: '*', dependencies: [domain, source, 'node:*', npm:typescript], exposes: all }
-                source: { dir: source, dependencies: [npm:typescript], exposes: all }
+                main: { files: '*.ts', dependencies: [domain, ports, part, source, 'node:*', npm:typescript] }
+                part: { dir: '*', dependencies: [domain, source, 'node:*', npm:typescript] }
+                source: { dir: source, dependencies: [npm:typescript] }
               test:
                 modules:
                   tests: { files: '*.test.ts', of: [self], dependencies: [domain, ports, testing] }
@@ -81,8 +77,8 @@ root:
           exposes: [list]
           ruleset: { rules: { export-spread: { ignore: [domain] } } }
           modules:
-            list: { files: index.ts, dependencies: [rule, configRule, domain], exposes: all, ruleset: [warp:wiring] }
-            helpers: { files: '*.ts', dependencies: [domain], exposes: all, ruleset: [warp:toolkit] }
+            list: { files: index.ts, dependencies: [rule, configRule, domain], ruleset: [warp:wiring] }
+            helpers: { files: '*.ts', dependencies: [domain], ruleset: [warp:toolkit] }
             rule:
               dir: 'code/*'
               archetype: rule
@@ -115,11 +111,9 @@ root:
 
 archetypes:
   concept:
-    exposes: all
     test: { modules: { tests: { files: '**/*.test.ts', of: [self] } } }
   adapter:
     requires: [domain, ports]
-    exposes: all
     test: { modules: { tests: { files: '**/*.test.ts', of: [self], dependencies: [domain, ports] } } }
   rule:
     marker: README.md
