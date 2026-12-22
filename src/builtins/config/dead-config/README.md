@@ -26,13 +26,14 @@ it found:
 - `surface`: an `exposes`, `entry` or named surface, a test module's included, that no file outside the module
   imports. The root module's surface, the `entry` of a module directly below it, and the surface of a `public: true`
   module are what the project offers its own users, so they always count as used. A module without `exposes` declares
-  no surface to judge. Where nothing a module offers is used, write `exposes: []`: removing the `exposes` or `entry`
-  would open the module. Where one name in a list is unused, remove that name.
+  no surface to judge. Where nothing a module offers is used, write `exposes: []`, or add `public: true` if it is used
+  from outside the project. Removing the `exposes` or `entry` would open the module. Where one name in a list is unused,
+  remove that name.
 - `unimported`: an open module, one without `exposes` or `entry`, that no file outside it imports. A module used
-  from outside the project, such as a command, says so with `public: true`. One that nothing is meant to import, such as
-  a plugin that a tool loads, says so with `exposes: []`.
-  - A public module counts as used, and so do the modules around it and those it lists in `exposes`. A module inside it
-    that it doesn't list is still judged.
+  from outside the project, such as a command, says so with `public: true`. One that is private to the project, such
+  as a lint plugin only its own tools load, says so with `exposes: []`.
+  - A public module counts as used, and so do the modules that contain it and those it lists in `exposes`. A module
+    inside it that `exposes` doesn't list is still judged.
   - Modules that share an archetype, or one `dir: '*'` declaration, are reported once when none of them is imported,
     and folder by folder when some are.
   - Where a module and the modules inside it all go unimported, only the outermost is reported. With `exposes: []` on
@@ -87,9 +88,9 @@ keyed `dead-config:grant:root.ports.dependencies->npm:zod`, `dead-config:surface
 ## How to fix
 
 Remove the declaration from the config, or fix the pattern of a module that matches nothing. For a surface with no
-importers, write `exposes: []` in its place, or add `public: true` if it is used from outside the project. For a module that nothing imports, delete its code and its declaration, import it where it
-is needed, write `public: true` on it if it is used from outside the project, or write `exposes: []` if nothing is
-meant to import it.
+importers, write `exposes: []` in its place, or add `public: true` if it is used from outside the project. For a module
+that nothing imports, delete its code and its declaration, import it where it is needed, write `public: true` on it if
+it is used from outside the project, or write `exposes: []` if nothing is meant to import it.
 
 ## Options
 

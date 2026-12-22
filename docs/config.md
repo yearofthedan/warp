@@ -292,7 +292,7 @@ outside it as [`import-outside-reach`](../src/builtins/config/import-outside-rea
   `exposes` opens each of its instances.
 - [`dead-config`](../src/builtins/config/dead-config/README.md) reports an open module that nothing imports. Write
   `public: true` on one that is used from outside the project, such as a command or the file that starts an app, and
-  `exposes: []` on one that no module is meant to import, such as a plugin that a tool loads.
+  `exposes: []` on one that is private to the project, such as a lint plugin only its own tools load.
 - `public: true` changes no module's reach. What a public module lists in `exposes`, or gives as its `entry`, counts as
   used. The `entry` of a module directly below the root is public without the mark.
 - `exposes: all` repeats the default, and `dead-config` reports it as a line to remove.
