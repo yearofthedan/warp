@@ -3,10 +3,9 @@
 **Audience:** anyone choosing, setting or reading warp's rules.
 **Purpose:** every built-in rule, and the fields of a finding.
 
-A [ruleset](config.md#rulesets) on a module turns rules on or off and sets their options there and inside it. The
-built-in rules fall into three classes, each with a ruleset that turns on all of its rules. Each rule's page shows a
-config, code it reports with the finding it prints, code it passes, and its options. A project adds its own rules as
-plugins: see [custom-rules.md](custom-rules.md).
+The built-in rules fall into three classes, each with a [ruleset](config.md#rulesets) that turns on all of its rules.
+Each rule's page shows an example, how to fix a finding, and the rule's options. [custom-rules.md](custom-rules.md)
+covers writing your own.
 
 ## Boundaries
 
@@ -19,12 +18,12 @@ plugins: see [custom-rules.md](custom-rules.md).
 | [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) | An import outside the importer's reach. | |
 | [`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
 | [`package-glob`](../src/builtins/config/package-glob/README.md) | A `dependencies` entry of `npm:*` or `node:*`, with the packages to name instead. | |
-| [`blanket-requires`](../src/builtins/config/blanket-requires/README.md) | An archetype slot its uses fill with a group as a whole, with the modules and packages to name instead. | |
+| [`blanket-requires`](../src/builtins/config/blanket-requires/README.md) | An archetype slot that its uses fill with a whole group. | |
 | [`surface-overlap`](../src/builtins/code/surface-overlap/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
 | [`module-cycle`](../src/builtins/code/module-cycle/README.md) | A loop among sibling modules. | `types` |
 | [`file-cycle`](../src/builtins/code/file-cycle/README.md) | A loop among files. | `types` |
 | [`cross-module-reexport`](../src/builtins/code/cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
-| [`dead-config`](../src/builtins/config/dead-config/README.md) | A `dependencies` entry or a surface the code doesn't use, an open module nothing imports, a module that matches no files, or an `exposes: all` that repeats the default. | |
+| [`dead-config`](../src/builtins/config/dead-config/README.md) | A dependency, a surface or a module that the code doesn't use, or an `exposes: all`, which repeats the default. | |
 | [`unused-export`](../src/builtins/code/unused-export/README.md) | A name on a module's entry or exposed files that no other module imports. | |
 
 ## Cohesion
@@ -53,8 +52,7 @@ plugins: see [custom-rules.md](custom-rules.md).
 
 ## Findings
 
-A finding is one thing a rule reports. The `text` reporter prints its location, rule and message. The `json` reporter
-gives every field:
+The `text` reporter prints a finding's location, rule and message. The `json` reporter gives every field:
 
 ```json
 {
@@ -75,14 +73,11 @@ gives every field:
 | `rule` | The rule's id, `namespace/id` for a plugin rule. |
 | `key` | What identifies the finding across commits. [diff.md](diff.md#new-and-worse) compares by it. |
 | `file`, `line` | Where to look. |
-| `value` | How much: names imported, groups, complexity. A higher value at the head is worse. |
+| `value` | How much: names imported, groups, complexity. `diff` reports a finding whose value rises as worse. |
 | `limit` | For a rule with a threshold, the one the value passed. |
 | `message` | What is wrong and how to fix it, in one line. |
-| `details` | The same facts as data, for an agent or a tool. Each rule's page describes its own. |
+| `details` | The same facts as data, for an agent or a tool. Its fields differ by rule. |
 | `docs` | The rule's page. |
 | `module` | The module of the finding's file, a test module for a test file. |
 | `sites` | For a finding with more than one place to fix it, such as a loop: each place. |
 | `parts` | For a finding that can grow, such as a loop: what it is made of. |
-
-The `claude-hook` and `omp` reporters list each rule's page once after the findings, and `sarif` gives it as the
-rule's `helpUri`.
