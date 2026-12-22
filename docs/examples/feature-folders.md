@@ -21,17 +21,14 @@ src/
 
 `features` holds three kinds of module:
 
-- `feature` is every folder, `dir: '*'`, each one an instance of the `feature` archetype, written under `features`.
-  Its `entry`, `feature.ts`,
-  is its one way in, so the rest of the folder is the feature's own business. A feature reaches `helpers` and `api`,
-  and no other feature.
-- `helpers` is the loose files beside the folders. They are independent helpers meant for every feature, so they
-  take the `warp:toolkit` role.
-- `list` is `index.ts`, which imports every feature's entry to put them together, so it takes the `warp:wiring` role.
+- `feature` is every folder, `dir: '*'`, each an instance of the `feature` archetype. Its `entry`, `feature.ts`, is its
+  one way in. A feature reaches `helpers` and `api`, and no other feature.
+- `helpers` is the files beside the folders. They are meant for every feature, so they take the `warp:toolkit` ruleset.
+- `list` is `index.ts`, which imports every feature's entry to put them together, so it takes the `warp:wiring` ruleset.
 
 Every feature calls `get` from `api` on purpose: that is what `api` is for. `export-spread` would report `get` used by
-three of `features`' children, so `features` ignores `api` for that rule alone, and still counts every other module
-its features share.
+three of `features`' children, so `features` ignores `api` for that rule alone, and still counts every other module its
+features share.
 
 ```yaml warp.yaml
 root:

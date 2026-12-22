@@ -5,35 +5,33 @@
 another's front door.
 
 ```text
-src/ui/
-├── strings.ts                      shared copy, for every component
-├── icons/cartIcon.ts               shared icons; no icons.dom.ts, so not a component
-├── cart/
-    ├── cart.dom.ts                 cart's render: the file other code imports
-    ├── cart.ts                     cart's logic
-    ├── cart.driver.ts              drives cart in tests
-    ├── cart.test.ts                tests cart through the driver
-    └── badge/
-        ├── badge.dom.ts            badge's render, a component inside cart
-        └── badge.ts                badge's logic
+src/
+├── ui/
+│   ├── strings.ts                  shared copy, for every component
+│   ├── icons/cartIcon.ts           shared icons; no icons.dom.ts, so not a component
+│   └── cart/
+│       ├── cart.dom.ts             cart's render: the file other code imports
+│       ├── cart.ts                 cart's logic
+│       ├── cart.driver.ts          drives cart in tests
+│       ├── cart.test.ts            tests cart through the driver
+│       └── badge/
+│           ├── badge.dom.ts        badge's render, a component inside cart
+│           └── badge.ts            badge's logic
 └── main.ts                         the app, which renders the cart
 ```
 
-Every component has the same shape, so one archetype, `component`, describes it, written under `ui`, the one place
-that uses it. A folder is a component when it holds
-the marker, `{name}.dom.ts`, where `{name}` is the folder's name: `cart/` holds `cart.dom.ts`, and `icons/` holds no
-`icons.dom.ts`. Inside a component:
+Every component has the same shape, so one archetype, `component`, describes it. A folder is a component when it holds
+the marker, `{name}.dom.ts`, where `{name}` is the folder's name. Inside a component:
 
 - `logic` holds the plain functions, which reach `strings` and nothing that renders.
-- `render` is the component's front door. It reaches its logic, the shared `strings` and `icons`, and the render of
-  each component inside it.
+- `render` is the component's front door. It reaches its logic, the shared `strings` and `icons`, and the render of each
+  component inside it.
 - `subcomponent` is the archetype used again, so `cart/badge/` is a component of its own, and nesting goes as deep as
   the folders do.
-- The test modules have their own reach: `driver` holds what tests use to drive the component, and `tests` reach the
-  driver as well as the component.
+- `driver` holds what tests use to drive the component, and `tests` reach the driver as well as the component.
 
-The archetype `requires` `strings` and `icons`, and the `components` module that uses it fills both slots, so a
-component reaches nothing else outside itself. Its tests name the one package they use, `npm:vitest`, themselves.
+The archetype `requires` `strings` and `icons`, and `components` fills both, so a component reaches nothing else outside
+itself.
 
 ```yaml warp.yaml
 root:
