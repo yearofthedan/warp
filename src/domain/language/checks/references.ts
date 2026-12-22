@@ -4,10 +4,10 @@ import {
   isTestData,
   type ModuleData,
   type ModuleRefData,
-} from '../config/data.ts';
-import type { PendingRef } from './structure.ts';
-import { type Fail, list } from './shared.ts';
-import { exposesText, show } from '../config/text.ts';
+} from '../../config/data.ts';
+import type { PendingRef } from '../names/scope.ts';
+import { type Fail, list } from '../shared/shared.ts';
+import { exposesText, show } from '../../config/text.ts';
 
 export const checkReferences = (
   archetypes: Record<string, ArchetypeData>,

@@ -1,10 +1,10 @@
 import { ConfigError } from '../errors/configError.ts';
 import type { ArchetypeData, ConfigData } from '../config/data.ts';
-import { defined, type Fail, isName, isRecord } from './shared.ts';
-import { checkReferences } from './references.ts';
-import { checkInputs, markTests } from './requirements.ts';
-import { type Check, rulesets as namedRulesets, toRules } from './rulesets.ts';
-import { parseStructure } from './structure.ts';
+import { defined, type Fail, isName, isRecord } from './shared/shared.ts';
+import { checkReferences } from './checks/references.ts';
+import { checkInputs, markTests } from './checks/requirements.ts';
+import { type Check, rulesets as namedRulesets, toRules } from './rulesets/rulesets.ts';
+import { parseStructure } from './structure/structure.ts';
 
 interface CompileOptions {
   file?: string;
