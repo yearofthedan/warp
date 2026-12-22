@@ -1,10 +1,10 @@
 # Getting started
 
 **Audience:** someone adding warp to a TypeScript project for the first time, person or agent.
-**Purpose:** a walk from install to a config that states the project's design, a clean `warp check` and a first
-`warp diff`, on a small project.
+**Purpose:** a walk through a small project, from install to a config that states its design, a clean `warp check` and a
+first `warp diff`.
 
-The walk uses this project. Yours will differ in names, and the steps are the same:
+The walk uses this project:
 
 ```text
 src/
@@ -27,7 +27,7 @@ pnpm add -D @yearofthedan/warp
 
 ## 2. Say how the project should fit together
 
-Write down the parts the project is meant to have, and what each may use. Go by the design you want rather than by the
+Write down the parts the project is meant to have, and what each may use. Go by the design you want rather than the
 imports in the code: step 4 shows where the two differ. For this project:
 
 - `utils`, `lib` and `db` each do one job, and use nothing else in the project.
@@ -52,23 +52,18 @@ root:
       tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }
 ```
 
-- `root` is the project's folder, and each key under its `modules` is a [module](concepts.md#module). `dir` makes a
-  folder a module, and `files` makes one of the files it matches.
-- `dependencies` is all a module may import from outside itself: other modules, and packages as `npm:` entries. `utils`
-  names none, so it may import only its own files.
-- `public: true` says a module is [used from outside the project](concepts.md#public-module), so nothing inside has to
-  import it.
-- A module offers every file it owns to the modules that name it. To offer fewer, give it
-  [`exposes`](concepts.md#exposes-and-surface).
-- `ruleset` turns on warp's three [classes of rules](config.md#rulesets) for the whole project. No rule runs without
-  one.
-- The `test` block makes the test files a [test module](concepts.md#test-module), which production code may not import.
-  `of: [self]` lets them reach what the root reaches, and `warp:test` turns off the rules that misfire on test code.
-- warp reads the files that `tsconfig.json` includes. If yours has another name, add `tsconfig: [tsconfig.app.json]` at
-  the [top level](config.md) of `warp.yaml`, beside `root`.
+- `root` is the project's folder, and each key under its `modules` is a [module](concepts.md#module): a folder, with
+  `dir`, or some files, with `files`.
+- `dependencies` is all a module may import from outside itself: other modules, and packages as `npm:` entries.
+- `public: true` marks a module [used from outside the project](concepts.md#public-module), here the file that starts
+  the app.
+- `ruleset` turns on warp's three [classes of rules](config.md#rulesets).
+- The `test` block claims the test files. `of: [self]` lets them import whatever the project itself may, and `warp:test`
+  turns off the rules that misfire on test code.
 
-Each folder here plays a different part, so each has a line. Where many folders play the same part, such as one per
-feature, [one declaration covers them all](good-config.md#state-the-rule-for-a-kind-and-name-only-the-exceptions).
+If your tsconfig has another name, add `tsconfig: [tsconfig.app.json]` beside `root`. Where many folders play the same
+part, such as one per feature, [one line covers them
+all](good-config.md#state-the-rule-for-a-kind-and-name-only-the-exceptions).
 
 ## 3. See how warp reads it
 
@@ -88,9 +83,8 @@ pnpm exec warp model
 7 modules, 5 files, 1 test file, 0 loose.
 ```
 
-Each line is a module and its files. A [loose](concepts.md#loose-file) file is one that no module holds. On a larger
-project the first config often leaves some. Decide which part of the design each belongs to, then have that part's
-module hold it, adding the module if there isn't one.
+Each line is a module and its files. A [loose](concepts.md#loose-file) file is one that no module holds. If you have
+some, decide which part of the design each belongs to, and have that part's module hold it.
 
 ## 4. See where the code disagrees
 
@@ -107,18 +101,15 @@ By rule and module:
 1 finding
 ```
 
-Each [finding](concepts.md#finding) is a file and line, the rule in brackets, what is wrong, and how to fix it. This
-one says `slug.ts` reads the database, which the design keeps out of `utils`.
+Each [finding](concepts.md#finding) is a file and line, the rule in brackets, what is wrong, and how to fix it. This one
+says `slug.ts` reads the database, which the design keeps out of `utils`.
 
 ## 5. Choose which one is wrong
 
-A finding means the code or the config is wrong, and you decide which:
+Either the code or the config is wrong, and you decide which. If the design is still what you want, change the code. If
+the import is how the project should work, change the config, here by adding `db` to the `dependencies` of `utils`.
 
-- If the design is still what you want, change the code.
-- If the import is how the project should work, change the config. For this finding, that would
-  mean adding `db` to the `dependencies` of `utils`.
-
-Here the code is wrong. `slug.ts` asks the database whether a slug is taken:
+In this project the code is wrong. `slug.ts` asks the database whether a slug is taken:
 
 ```ts fragment
 import { slugExists } from '../db/client.ts';
@@ -158,12 +149,8 @@ new: src/lib/format.ts:1 [import-outside-reach] src/lib/format.ts (root.lib src/
 An existing project may start with many findings. Commit the config with them still there: `warp diff` leaves them out
 unless an edit makes one worse, so you can work through them one at a time.
 
-Once none are left, `warp check --fail` in CI keeps it that way: it exits 1 on any finding. [Agents and
-CI](agents-and-ci.md) shows how to run `warp diff` after each edit and `warp check` in CI. While old findings remain,
-a project on GitHub can use the code scanning setup there, which shows a pull request only the findings it adds.
-
 ## Read next
 
+- [Agents and CI](agents-and-ci.md): run `warp diff` after each agent edit, and `warp check` on pull requests.
 - [What a good warp.yaml looks like](good-config.md): what belongs in the config as the project grows.
-- [Hexagonal layout](examples/hexagonal.md): a stricter config, for ports and adapters.
 - [Config](config.md): every option.
