@@ -2,25 +2,8 @@
 
 Report each re-export of another module's file.
 
-## Why
-
-A file that re-exports another module's names turns its module into a door to that module. Importers then reach the
-other module through it, so the dependency is hidden from anyone reading their imports.
-[`import-outside-reach`](../../config/import-outside-reach/README.md) reports a re-export the module may not import. This rule
-reports passing on what the module may use, in the one file where the leak starts.
-
-## Rule details
-
-A re-export is `export { x } from`, `export * from`, `export * as ns from`, or an imported name exported again with
-`export { x }` or `export default x`. Type-only re-exports count.
-
-A module owns its own files and the modules nested in it, so a barrel over its own files or its children's surfaces
-passes. A package's public entry is a barrel of this kind: write `entry: index.ts` on the module that holds what it
-re-exports. A re-export from any other module is a finding.
-
-There is one finding per pair of files, keyed
-`cross-module-reexport:src/application/project.ts->src/ports/projects-folder.ts`. Its value is the number of names
-re-exported, 1 for `export *`. Its `details` gives both files' modules, the names and the edges.
+A file that re-exports another module's names turns its own module into a door to that one. Importers reach the other
+module through it, and nothing in their imports shows the dependency.
 
 ## Example
 
@@ -34,11 +17,6 @@ root:
 ```
 
 Incorrect code:
-
-```ts fragment
-// src/application/project.ts
-export { type ProjectsFolder } from '../ports/projects-folder.ts';
-```
 
 ```ts fragment
 // src/application/index.ts
@@ -56,24 +34,23 @@ Correct code:
 export { openProject } from './project.ts';
 ```
 
-```ts fragment
-// src/application/project.ts: uses the port and keeps it to itself
-import type { ProjectsFolder } from '../ports/projects-folder.ts';
-
-export const openProject = (folder: ProjectsFolder, name: string) => folder.open(name);
-```
-
 ## How to fix
 
-Have importers that need the other module use it directly, wrap it in a type the re-exporting module owns, or move
-the other module inside the one that presents it.
+Have importers that need the other module use it directly, wrap it in a type the re-exporting module owns, or move the
+other module inside the one that presents it.
 
-## Options
+A package's public entry may re-export its own modules: write `entry: index.ts` on the module that holds them.
 
-None.
+## What counts
+
+- A re-export is `export { x } from`, `export * from`, `export * as ns from`, or an imported name exported again with
+  `export { x }` or `export default x`. Type-only re-exports count.
+- A module owns its own files and the modules nested in it, so a barrel over those passes.
+- There is one finding per pair of files. Its value is the number of names re-exported, 1 for `export *`.
+- [`import-outside-reach`](../../config/import-outside-reach/README.md) reports a re-export of what the module may not
+  import. This rule reports a re-export of what it may.
 
 ## When not to use it
 
-When an archetype exists to present its siblings as one API and the structure can't change yet. Turn the rule off in
-that archetype's or module's ruleset, `ruleset: { rules: { cross-module-reexport: off } }`, so it stays on
-everywhere else.
+When an archetype exists to present its siblings as one API and the structure can't change yet. Turn the rule off in the
+ruleset of that archetype or module.

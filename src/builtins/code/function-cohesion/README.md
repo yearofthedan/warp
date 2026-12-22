@@ -1,26 +1,13 @@
 # function-cohesion
 
-Flag a long function whose statements fall into unrelated groups.
+Report a long function whose statements fall into unrelated groups.
 
-## Why
-
-A long function that does one thing step by step is often fine. A long function that does two unrelated things is
-two functions, and each change to one makes the reader wade through the other. Statements that share no data are the
-seam, so this rule reports where it is.
-
-## Rule details
-
-The same LCOM4 measure as [`file-cohesion`](../file-cohesion/README.md), inside a function. It groups the body's
-statements, linking two when they share a parameter, a local or a `this.<member>`. A guard clause, an `if` with no
-`else` that returns or throws, such as `if (!config.enabled) return;`, is also linked to the statement after it, the
-code it guards. Statements that touch none of these are left out. A function is
-checked once it is over `maxLines`.
-
-The finding's value is the number of groups. Its `details` lists their line ranges.
+A long function that does one thing step by step is often fine. One that does two unrelated things is two functions, and
+a reader changing one has to wade through the other. Statements that share no data show where to split it.
 
 ## Example
 
-With `maxLines: 4`, set in a ruleset as `rules: { function-cohesion: { maxLines: 4 } }`.
+With `rules: { function-cohesion: { maxLines: 4 } }` in a ruleset.
 
 Incorrect code:
 
@@ -60,13 +47,22 @@ export function timed(run: () => void) {
 
 Move each group the message names into a function of its own.
 
+## What counts
+
+The measure is LCOM4, as in [`file-cohesion`](../file-cohesion/README.md), over the statements of the function's body.
+Two are linked when they share a parameter, a local or a `this.<member>`, and a statement that touches none of these is
+left out. A guard clause, an `if` with no `else` that returns or throws, such as `if (!config.enabled) return;`, is also
+linked to the statement after it.
+
+The finding's value is the number of groups.
+
 ## Options
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `maxLines` | `40` | The tripwire. A function is checked once it is longer. |
+| `maxLines` | `40` | A function is checked once it is longer than this. |
 
 ## When not to use it
 
-For code where a long sequence of independent steps is the point, such as test setup or a migration script. Turn it
-off for that module.
+For code where a long sequence of independent steps is the point, such as test setup or a migration script. Turn the
+rule off for that module.

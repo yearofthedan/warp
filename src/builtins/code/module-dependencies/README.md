@@ -2,42 +2,8 @@
 
 Report a module whose imports cross more boundaries than its limit.
 
-## Why
-
-Each area a module imports from is one more thing it knows about and one more reason for it to change. A module that
-reaches into many areas is usually doing several jobs, or orchestrating what one module in front of those areas
-should. Counting boundaries rather than files keeps the count steady when a dependency splits into more files or
-modules.
-
-## Rule details
-
-For each module, the rule counts the boundaries its files' imports cross, as the module sees them. Each imported file
-collapses to the module just below the nearest module it shares with the importer:
-
-```text
-src/
-├── domain/order.ts, domain/rules/rule.ts   one boundary: src/domain
-├── icons/icons.ts                          src/icons
-└── ui/
-    ├── card/card.ts                        imports domain/order.ts, domain/rules/rule.ts, icons/icons.ts
-    └── page.ts                             imports card/card.ts, inside ui
-```
-
-`src/ui` and `src/ui/card` each cross 2 boundaries: `src/domain` and `src/icons`.
-
-- Every module is judged at its own boundary, parents included, against the limit in its own ruleset.
-- Type-only imports count: knowing an area's types is knowing the area.
-- `import { a, b, c }` from one file counts once. How many names cross is
-  [`export-surface`](../export-surface/README.md)'s measure.
-- Production files count. Tests don't, and neither do packages.
-- `ignore` names modules whose imports don't count, as [`dependencies`](../../../../docs/config.md#rulesets) do, from
-  where the ruleset is written. Set it high in the tree or on an archetype for utilities every module uses, such as
-  icons or strings.
-
-The finding sits at the first crossing import, by path, in a file the module owns, so a parent's finding is on
-its own code rather than a child's. A module that owns no such file has it in the
-shallowest submodule that has one. Its value is the number of boundaries, its `parts` name them, and its
-`details` give the files behind each.
+Each area a module imports from is one more reason for it to change. A module that reaches into many is usually doing
+several jobs, or orchestrating what one module in front of those areas should.
 
 ## Example
 
@@ -81,15 +47,36 @@ ui:
 
 ## How to fix
 
-Split the module along what each part depends on, or put one module in front of several areas it reaches. For
-utilities every module uses, name them in `ignore` high in the tree.
+Split the module along what each part depends on, or put one module in front of several areas it reaches. For utilities
+every module uses, such as icons or strings, name them in `ignore` high in the tree.
+
+## What counts
+
+Each imported file counts as the module just below the nearest module it shares with the importer:
+
+```text
+src/
+├── domain/order.ts, domain/rules/rule.ts   one boundary: src/domain
+├── icons/icons.ts                          src/icons
+└── ui/
+    ├── card/card.ts                        imports domain/order.ts, domain/rules/rule.ts, icons/icons.ts
+    └── page.ts                             imports card/card.ts, inside ui
+```
+
+`src/ui` and `src/ui/card` each cross 2 boundaries: `src/domain` and `src/icons`.
+
+- Every module is judged at its own boundary, parents included, against the limit in its own ruleset.
+- Type-only imports count: knowing an area's types is knowing the area.
+- Tests and packages don't count.
+- The finding sits in a file the module owns, or in its shallowest submodule with a crossing import if it owns none.
+- `import { a, b, c }` from one file counts once. [`export-surface`](../export-surface/README.md) counts the names.
 
 ## Options
 
 | Option | Default | Effect |
 | --- | --- | --- |
 | `max` | `4` | The most boundaries a module's imports may cross. |
-| `ignore` | `[]` | Modules, by name, whose imports don't count. |
+| `ignore` | `[]` | Modules whose imports don't count, named as [`dependencies`](../../../../docs/config.md#rulesets) are, from where the ruleset is written. |
 
 ## When not to use it
 

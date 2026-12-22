@@ -2,43 +2,9 @@
 
 Report an exported value used across more boundaries than its module allows.
 
-## Why
-
-A function, class or constant that every layer calls is behaviour every layer depends on: changing it reaches them
-all, and each caller holds a piece of the orchestration. For a utility such as a strings table that is the point. For
-a domain function it usually means callers skip the one way in that should front it. The limit sits on the exporter,
-so each kind of module says how widely its exports may be used.
-
-## Rule details
-
-The rule counts, for each exported value, the boundaries its consumers sit behind, as the exporter sees them. Each
-consumer collapses to the module just below the nearest module it shares with the exporter:
-
-```text
-src/
-├── domain/order.ts       exports cancelOrder
-├── ui/
-│   ├── cart/cart.ts      uses cancelOrder ─┐ one boundary: src/ui
-│   └── orders/orders.ts  uses cancelOrder ─┘
-├── jobs/expire.ts        uses cancelOrder    src/jobs
-└── app/main.ts           uses cancelOrder    src/app
-```
-
-`cancelOrder` has 3 consumers. Splitting `ui` into more modules doesn't change the count; how many of `ui`'s modules
-use it is [`export-spread`](../export-spread/README.md)'s question.
-
-- Values count: functions, classes, constants, and members reached through a value. Naming a type doesn't, since
-  domain types are meant to be used widely.
-- Production files count. Tests and re-exports don't.
-- A use through a member counts against that member, by the first hop onto a member another file declares:
-  `order.cancel()` counts against `Order#cancel`, and `strings.header.title` against `strings#header`, so each part
-  of a widely used class or table is judged on its own. A namespace import's `orders.total()` counts against
-  `total`.
-- A use is counted by the name its declaring file exports, through any barrel.
-- Settings are read at the exporter's module.
-
-The finding sits on the export's declaration. Its value is the number of boundaries, its `parts` name them, and its
-`details` give the exporter's module, the name, and the files behind each boundary.
+When every layer calls a function, a change to it reaches them all, and each caller holds a piece of the orchestration.
+For a utility such as a strings table that is the point. For a domain function it usually means callers skip the one way
+in that should front it.
 
 ## Example
 
@@ -78,8 +44,33 @@ export const cancel = (id: string) => cancelOrder(load(id));
 
 ## How to fix
 
-Give the consumers one way in, such as an application use case, and narrow who reaches the exporter. If the module
-is meant to be used everywhere, turn the rule off on it.
+Give the consumers one way in, such as an application use case, and narrow who reaches the exporter. If the module is
+meant to be used everywhere, turn the rule off on it.
+
+## What counts
+
+Each consumer counts as the module just below the nearest module it shares with the exporter:
+
+```text
+src/
+├── domain/order.ts       exports cancelOrder
+├── ui/
+│   ├── cart/cart.ts      uses cancelOrder ─┐ one boundary: src/ui
+│   └── orders/orders.ts  uses cancelOrder ─┘
+├── jobs/expire.ts        uses cancelOrder    src/jobs
+└── app/main.ts           uses cancelOrder    src/app
+```
+
+`cancelOrder` is used across 3 boundaries, however many modules `ui` is split into.
+[`export-spread`](../export-spread/README.md) counts how many of `ui`'s modules use it.
+
+- Functions, classes, constants, and members reached through a value count. Types don't, since domain types are meant to
+  be used widely.
+- Tests and re-exports don't count. A use through a barrel counts for the name its declaring file exports.
+- A use through a member counts against that member, so each part of a widely used class or table is judged on its own:
+  `order.cancel()` counts against `Order#cancel`, `strings.header.title` against `strings#header`, and a namespace
+  import's `orders.total()` against `total`.
+- The limit is read at the exporter's module.
 
 ## Options
 
@@ -89,5 +80,5 @@ is meant to be used everywhere, turn the rule off on it.
 
 ## When not to use it
 
-For a module whose exports are meant to be used everywhere, such as a strings table or the project's error types.
-Turn the rule off on that module.
+For a module whose exports are meant to be used everywhere, such as a strings table or the project's error types. Turn
+the rule off on that module.
