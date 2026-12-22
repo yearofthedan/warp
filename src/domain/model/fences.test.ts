@@ -55,18 +55,17 @@ root:
     domain:
       dir: src/domain
       exposes: [rules, model]
-      modules: { rules: { dir: rules, exposes: all }, model: { dir: model, exposes: all } }
-    log: { dir: src/log, exposes: all }
+      modules: { rules: { dir: rules }, model: { dir: model } }
+    log: { dir: src/log }
     app:
       dir: src/app
       entry: app.ts
       dependencies: ${fence}${more}
       modules:
-        tools: { dir: tools, exposes: all }
+        tools: { dir: tools }
         core:
           dir: core
           dependencies: [tools, rules, log]
-          exposes: all
           test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
   test:
     provides: { testing: [npm:vitest] }
@@ -161,8 +160,8 @@ describe('a fence', () => {
 
   it('keeps an entry inside a nested fence to what the fence around it lets out', () => {
     const nested = fenced.replace(
-      '          exposes: all\n          test: {',
-      '          exposes: all\n          modules: { deep: { dir: deep, dependencies: [log] } }\n          test: { dependencies: [testing],',
+      '          test: {',
+      '          modules: { deep: { dir: deep, dependencies: [log] } }\n          test: { dependencies: [testing],',
     );
     const verdict = judge(nested);
     assert.equal(
@@ -207,9 +206,7 @@ describe('a fence', () => {
   it('refuses a module inside named like an entry, which would shadow it', () => {
     assert.deepEqual(
       failures(
-        fenced
-          .replace('tools: { dir: tools, exposes: all }', 'log: { dir: tools, exposes: all }')
-          .replace('[tools, rules, log]', '[rules]'),
+        fenced.replace('tools: { dir: tools }', 'log: { dir: tools }').replace('[tools, rules, log]', '[rules]'),
       ),
       ['root.app.log shadows the input log; rename one'],
     );
@@ -218,10 +215,7 @@ describe('a fence', () => {
   it('refuses a module named like an entry deeper inside, below a module with no fence of its own', () => {
     assert.deepEqual(
       failures(
-        fenced.replace(
-          '          dependencies: [tools, rules, log]\n',
-          '          modules: { log: { dir: deep, exposes: all } }\n',
-        ),
+        fenced.replace('          dependencies: [tools, rules, log]\n', '          modules: { log: { dir: deep } }\n'),
       ),
       ['root.app.core.log shadows the input log; rename one'],
     );
@@ -283,8 +277,8 @@ describe('a fence', () => {
     const helpers = (fence: string, inner: string) => `
 root:
   modules:
-    domain: { dir: src/domain, exposes: all, modules: { rules: { dir: rules, exposes: all } } }
-    log: { dir: src/log, exposes: all }
+    domain: { dir: src/domain, modules: { rules: { dir: rules } } }
+    log: { dir: src/log }
   test:
     provides: { testing: [npm:vitest] }
     modules:

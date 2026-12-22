@@ -15,8 +15,8 @@ const rulesOffUnder = (preset: string, place: 'module' | 'test') => {
 root:
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    strings: { dir: strings, exposes: all${place === 'module' ? `, ${ruleset}` : ''} }
-    domain: { dir: domain, exposes: all }
+    strings: { dir: strings${place === 'module' ? `, ${ruleset}` : ''} }
+    domain: { dir: domain }
   test:
     ${place === 'test' ? ruleset : ''}
     modules: { tests: { files: 'strings/*.test.ts' }, domainTests: { files: 'domain/*.test.ts' } }

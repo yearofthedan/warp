@@ -25,10 +25,9 @@ const side = (rules: string, ui = '') => {
 root:
   ruleset: { rules: { ${rules} } }
   modules:
-    domain: { dir: domain, exposes: all }
+    domain: { dir: domain }
     ui:
       dir: ui
-      exposes: all
       dependencies: [domain]${ui}
       modules: { card: { dir: card } }
 `),

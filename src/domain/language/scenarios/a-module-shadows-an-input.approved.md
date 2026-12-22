@@ -5,14 +5,14 @@ root:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    log: { dir: src/log, exposes: all }
+    log: { dir: src/log }
     cards: { dir: 'src/cards/*', archetype: card, dependencies: [log] }
 
 archetypes:
   card:
     requires: [log]
     modules:
-      log: { files: log.ts, exposes: all }
+      log: { files: log.ts }
       logic: { files: '*.ts', dependencies: [log] }
 ```
 

@@ -46,8 +46,8 @@ root:
   ruleset: { rules: { blanket-requires: on } }
   provides: { base: [domain, project, npm:zod] }
   modules:
-    domain: { dir: domain, exposes: all }
-    project: { dir: project, exposes: all }
+    domain: { dir: domain }
+    project: { dir: project }
     caps:
       dir: caps
       modules:
@@ -56,7 +56,7 @@ root:
   test:
     provides: { testing: [shared, npm:vitest] }
     modules:
-      shared: { dir: shared, exposes: all }
+      shared: { dir: shared }
 archetypes:
   capability:
     requires: ${requires}
@@ -126,8 +126,8 @@ root:
   ruleset: { rules: { blanket-requires: on } }
   provides: { base: [domain, project] }
   modules:
-    domain: { dir: domain, exposes: all }
-    project: { dir: project, exposes: all }
+    domain: { dir: domain }
+    project: { dir: project }
     app: { dir: app, dependencies: [base] }
     caps: { dir: caps, dependencies: [base], modules: { one: { dir: one, dependencies: [base] } } }
 `;

@@ -1,4 +1,4 @@
-Rule: a dependency, a surface or a module that nothing uses is reported against the config.
+Rule: a dependency, a surface or a module that nothing uses, and an exposes that repeats the default, are reported against the config.
 
 ```yaml warp.yaml
 root:
@@ -6,8 +6,8 @@ root:
     extends: [warp:boundaries]
   modules:
     domain: { dir: src/domain, exposes: all }
-    ports: { dir: src/ports, exposes: all, dependencies: [domain, npm:zod] }
-    styles: { files: 'src/*.css', exposes: all }
+    ports: { dir: src/ports, exposes: { files: [store.ts] }, dependencies: [domain, npm:zod] }
+    styles: { files: 'src/*.css' }
 ```
 
 ```ts src/domain/order.ts
@@ -25,11 +25,14 @@ warp check
 
 ```text stdout
 warp.yaml:6 [dead-config] root.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
-warp.yaml:6 [dead-config] root.ports exposes: all, but nothing outside src/ports imports it. Remove it, or use the module where it is needed.
+warp.yaml:6 [dead-config] root.ports exposes: { files: [store.ts] }, but nothing outside src/ports imports it. Write exposes: [] in its place, or use the module where it is needed.
+warp.yaml:5 [dead-config] root.domain exposes: all, which is what a module does without exposes. Remove it, or list what other modules may import.
 warp.yaml:7 [dead-config] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
+src/ports/store.ts:2 [unused-export] src/ports/store.ts exports Store on src/ports's surface, but nothing outside src/ports imports it. Stop exporting it from src/ports/store.ts, or keep the file off the surface.
 
 By rule and module:
-  dead-config  warp.yaml  3
+  dead-config    warp.yaml  4
+  unused-export  src/ports  1
 
-3 findings
+5 findings
 ```

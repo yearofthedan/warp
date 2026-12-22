@@ -1,5 +1,13 @@
-import type { ConfigData, ExposesData, OfData, RefData } from '../config/data.ts';
+import {
+  type ConfigData,
+  type ExposesData,
+  type FilesModuleData,
+  type OfData,
+  type RefData,
+  type TestModuleData,
+} from '../config/data.ts';
 import { show } from '../config/text.ts';
+import { exposesOf } from '../surface/exposesOf.ts';
 import {
   archetypeOf,
   areSiblings,
@@ -38,7 +46,7 @@ export type Verdict = { allowed: true; grant: Grant } | ({ allowed: false } & Re
 export interface Verdicts {
   reach(file: string): readonly Grant[] | undefined;
   grants(module: ModuleView, view?: View): readonly Grant[];
-  exposes(module: ModuleView): ExposesData | undefined;
+  exposes(module: ModuleView): ExposesData;
   surface(module: ModuleView, name?: string, view?: View): ReadonlySet<string>;
   verdict(from: string, to: string): Verdict | undefined;
   files(module: ModuleView, ref: RefData, view?: View): ReadonlySet<string>;
@@ -73,14 +81,10 @@ export const verdicts = (config: ConfigData, model: Model): Verdicts => {
   };
 };
 
-const exposes = ({ config }: State, module: ModuleView): ExposesData | undefined => {
-  if (module.kind === 'dir') {
-    const { exposes, testExposes } = archetypeOf(config, module)!;
-    return exposes ?? (module.test && !testExposes ? { kind: 'all' } : undefined);
-  }
-  const declared = declarationOf(config, module);
-  if (declared?.kind === 'test') return declared.exposes ?? { kind: 'all' };
-  return declared?.kind === 'files' ? declared.exposes : undefined;
+const exposes = ({ config }: State, module: ModuleView): ExposesData => {
+  if (!module.parent) return { kind: 'none' };
+  if (module.kind === 'dir') return exposesOf(archetypeOf(config, module)!);
+  return exposesOf(declarationOf(config, module) as FilesModuleData | TestModuleData);
 };
 
 const testExposes = ({ config }: State, module: ModuleView): Record<string, RefData[]> =>
@@ -108,16 +112,16 @@ const testSurface = (state: State, module: ModuleView, name: string | undefined)
 
 const isSurface = (state: State, module: ModuleView, name: string): boolean => {
   const declared = exposes(state, module);
-  return declared?.kind === 'surfaces' && name in declared.surfaces;
+  return declared.kind === 'surfaces' && name in declared.surfaces;
 };
 
 const exposed = (state: State, module: ModuleView, name: string | undefined): ReadonlySet<string> => {
   const declared = exposes(state, module);
-  if (declared === undefined) return none;
   if (declared.kind === 'surfaces') {
     const refs = name === undefined ? Object.values(declared.surfaces).flat() : (declared.surfaces[name] ?? []);
     return union(refs.map((ref) => resolve(state, module, ref, 'production')));
   }
+  if (declared.kind === 'none') return none;
   const all = union([
     new Set(module.files),
     ...module.children

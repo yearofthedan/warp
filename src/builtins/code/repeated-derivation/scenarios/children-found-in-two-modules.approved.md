@@ -4,7 +4,7 @@ Rule: a join on one module's data that two other modules each make is reported o
 root:
   ruleset: { rules: { repeated-derivation: on } }
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     outline: { dir: src/outline, dependencies: [domain] }
     tree: { dir: src/tree, dependencies: [domain] }
     search: { dir: src/search, dependencies: [domain] }

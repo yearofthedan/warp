@@ -63,10 +63,9 @@ root:
   modules:
     domain:
       dir: domain
-      exposes: all
       modules:
-        model: { dir: model, exposes: all${model} }
-        rules: { dir: rules, exposes: all, dependencies: [model] }
+        model: { dir: model${model} }
+        rules: { dir: rules, dependencies: [model] }
     app: { dir: app, dependencies: [domain] }
   test: { modules: { tests: { files: '**/*.test.ts' } } }
 `;
@@ -116,7 +115,7 @@ describe('export-surface', () => {
         limit: 2,
         message:
           'domain offers 3 names that other modules use (2 values, 1 type). Its limit here is 2. ' +
-          'Split it, or give it a smaller front.',
+          'Other modules may import every file it owns: split it, or give it an exposes that lists fewer.',
         details: {
           module: 'domain',
           values: 2,
@@ -134,7 +133,7 @@ describe('export-surface', () => {
         limit: 2,
         message:
           'domain/model offers 5 names that other modules use (2 values, 3 types). Its limit here is 2. ' +
-          'Split it, or give it a smaller front.',
+          'Other modules may import every file it owns: split it, or give it an exposes that lists fewer.',
         details: {
           module: 'domain/model',
           values: 2,
@@ -198,5 +197,10 @@ describe('export-surface', () => {
         },
       ],
     );
+  });
+
+  it('asks a module that names its surface for a smaller one, without calling it open', () => {
+    const [, model] = run(', exposes: { files: [order.ts, price.ts] }');
+    assert.match(model!.message, /Its limit here is 2\. Split it, or give it a smaller front\.$/);
   });
 });

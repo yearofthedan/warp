@@ -55,7 +55,6 @@ root:
   modules:
     domain:
       dir: src/domain
-      exposes: all
       test: { modules: { tests: { files: '*.test.ts' } } }
     cards: { dir: 'src/*', archetype: card, dependencies: [domain] }
     main: { files: src/main.ts, dependencies: [cards.render] }
@@ -71,8 +70,8 @@ archetypes:
     exposes: [render]
     modules:
       sub: { dir: '*', archetype: card, dependencies: [domain] }
-      logic: { files: '*.ts', exposes: all, dependencies: [domain] }
-      render: { files: '{name}.dom.ts', exposes: all }
+      logic: { files: '*.ts', dependencies: [domain] }
+      render: { files: '{name}.dom.ts' }
     test:
       exposes: [dsl]
       modules:
@@ -142,7 +141,7 @@ describe('test modules with modules inside', () => {
       `
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     main: { files: src/main.ts, dependencies: [domain] }
   test:
     provides: { testing: [helpers.drivers, npm:vitest] }

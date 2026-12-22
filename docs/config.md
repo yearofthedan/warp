@@ -8,7 +8,8 @@ owns, what each may import and what each offers, and the rulesets on its modules
 how strictly. [concepts.md](concepts.md) defines its terms, and [`warp.yaml`](../warp.yaml) is the config warp checks
 itself with.
 
-Every permission is written down: a module may import only what its config names, and offers only what it exposes.
+Every permission to import is written down: a module may import only what its `dependencies` name. It offers
+its own files and what the modules inside it expose, unless its `exposes` or `entry` narrows that.
 When describing a project takes exceptions, long allow lists or path tricks, the structure being described is usually
 tangled too, and the fix is usually in the code rather than the config.
 
@@ -18,8 +19,8 @@ root:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules: { cognitive-complexity: { max: 15 } }
   modules:
-    domain: { dir: src/domain, exposes: all }
-    application: { dir: src/app, dependencies: [domain], exposes: all }
+    domain: { dir: src/domain }
+    application: { dir: src/app, dependencies: [domain] }
     adapters:
       dir: src/adapters
       dependencies: [domain, application, 'npm:*']
@@ -50,7 +51,7 @@ Every boundary the config declares is a module, a key under some `modules:`. A m
 | `dir` or `files` | the folder it owns, or the files: a pattern or a list of them |
 | `archetype` | the [archetype](#archetypes) that defines what is inside it |
 | `dependencies` | what its files may import, see [Names](#names); on a module with `modules`, also a [fence](#fences) |
-| `exposes` | what other modules may import from it: `all`, a list of its own modules, or `{ files: [...] }` |
+| `exposes` | what the modules that name it may import from it: a list of its own modules, `{ files: [...] }`, or `[]` for nothing. Left out, it is the module's own files and what the modules inside it expose, see [Reach](#reach) |
 | `entry` | its one way in, in place of `exposes`: a file pattern |
 | `modules` | the modules inside it, on a `dir` module only: a folder holds modules, a list of files doesn't |
 | `provides` | named lists of modules and packages that its modules take together, see [Groups](#groups) |
@@ -111,11 +112,11 @@ dependencies: [domain, ports.store, top.adapters, npm:zod, 'npm:@aws-sdk/*', 'no
 ```yaml
 root:
   modules:
-    core: { dir: src/core, exposes: all }
+    core: { dir: src/core }
     feat:
       dir: src/feat
       modules:
-        core: { dir: core, exposes: all }
+        core: { dir: core }
         api: { dir: api, dependencies: [core] }
         jobs: { dir: jobs, dependencies: [top.core] }
 ```
@@ -137,9 +138,9 @@ root:
       dir: src/domain
       exposes: [rules, model]
       modules:
-        rules: { dir: rules, exposes: all }
-        model: { dir: model, exposes: all }
-    log: { dir: src/log, exposes: all }
+        rules: { dir: rules }
+        model: { dir: model }
+    log: { dir: src/log }
     adapters:
       dir: src/adapters
       dependencies: [domain.rules, log, npm:pg]
@@ -179,20 +180,19 @@ gives nothing.
 ```yaml
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
-    project: { dir: src/project, exposes: all }
+    domain: { dir: src/domain }
+    project: { dir: src/project }
     engine:
       dir: src/engine
       provides: { base: [domain, project] }
       modules:
         main: { files: engine.ts, dependencies: [base, rename] }
-        helpers: { dir: helpers, exposes: all }
+        helpers: { dir: helpers }
         rename: { dir: rename, archetype: capability, dependencies: [base, helpers] }
 
 archetypes:
   capability:
     requires: [base, helpers]
-    exposes: all
 ```
 
 ```text
@@ -218,7 +218,7 @@ its folder layout. A part of the tree that is no kind is written in place, with 
 ```yaml
 root:
   modules:
-    strings: { dir: src/strings, exposes: all }
+    strings: { dir: src/strings }
     ui:
       dir: src/ui
       dependencies: [strings]
@@ -230,8 +230,8 @@ root:
           exposes: [render]
           modules:
             subcomponent: { dir: '*', archetype: component, dependencies: [strings] }
-            logic: { files: '*.ts', dependencies: [strings], exposes: all }
-            render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render], exposes: all }
+            logic: { files: '*.ts', dependencies: [strings] }
+            render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render] }
       modules:
         components: { dir: '*', archetype: component, dependencies: [strings] }
 ```
@@ -280,10 +280,17 @@ An archetype takes a module's keys except `dir`, `files`, `archetype` and `depen
 outside it as [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md):
 
 - A file reaches the rest of its own module, and what its module's `dependencies` name.
-- A module's surface is what it exposes, and is empty until it says. `exposes: all` opens its own files and what its
-  modules expose, `exposes: { files: ['ports/*.ts'] }` some of those, and `exposes: [render]` named surfaces, one
-  per module listed. Naming the module reaches all its surfaces, and `ui.render` one of them. Naming a module that
-  exposes nothing fails to load.
+- A module's surface is what it exposes. With no `exposes` it is open: its surface is every file it owns and what the
+  modules inside it expose. The module that holds it reaches that surface, and so does any module whose
+  `dependencies` name it. To every other module it stays out of reach, open or not.
+- `exposes` narrows the surface: `exposes: { files: ['ports/*.ts'] }` to some of those files, `exposes: [render]` to
+  named surfaces, one per module listed, and `exposes: []` to nothing. Naming the module reaches all its surfaces, and
+  `ui.render` one of them. Naming a module that exposes nothing fails to load.
+- Each module is judged by its own `exposes`. A module inside an open one is open too, to whatever reaches the outer
+  module, so keep one private with its own `exposes: []`, or list the others on the outer module. An archetype with no
+  `exposes` opens each of its instances.
+- `exposes: all` repeats the default, and [`dead-config`](../src/builtins/config/dead-config/README.md) reports it as
+  a line to remove.
 - The surface is set by the config, separately from TypeScript's `export`. With `exposes: { files: [index.ts] }`,
   `order.ts` can export anything, and another module's import of it is still a finding.
 - `entry: index.ts` gives a folder module one way in, in place of `exposes`. The entry belongs to the folder module
@@ -302,7 +309,7 @@ archetypes:
   lib:
     entry: index.ts
     modules:
-      core: { dir: core, exposes: all }
+      core: { dir: core }
       cli: { files: cli.ts, dependencies: [core] }
 ```
 
@@ -335,7 +342,7 @@ module has none: its tests are declared beside it.
 ```yaml
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     pages: { dir: 'src/*', archetype: page, dependencies: [domain], test: { dependencies: [testing] } }
   test:
     provides: { testing: [fixtures.seeds, npm:vitest] }
@@ -358,8 +365,8 @@ archetypes:
     requires: [domain]
     exposes: [render]
     modules:
-      logic: { files: '*.ts', dependencies: [domain], exposes: all }
-      render: { files: '{name}.dom.ts', dependencies: [logic], exposes: all }
+      logic: { files: '*.ts', dependencies: [domain] }
+      render: { files: '{name}.dom.ts', dependencies: [logic] }
     test:
       requires: [fixtures.seeds]
       exposes: [driver]
@@ -384,7 +391,7 @@ e2e/checkout.test.ts               e2e                         reaches the journ
 - `of` on a test module names the modules it opens: `self`, the module that declares it, or any module, named as in
   `dependencies` or by its dotted path. Opening a module gives every file directly in it and what it reaches, as code
   inside it sees them: its own files, its children's surfaces and its `dependencies`. `cart.test.ts` reaches `logic`
-  and `render` because its `of` names `self` and both expose all. Had `logic` exposed nothing, `of: [self, logic]`
+  and `render` because its `of` names `self` and both are open. Had `logic` set `exposes: []`, `of: [self, logic]`
   would open it. A folder of integration tests at the root opens one deep module with `of: [pages.checkout]`. No
   module may be called `self`, and no test module may share a name with a module beside it.
 - A test group is taken as a production one is: `e2e` and `journeys` name `testing`, and at `pages` its
@@ -393,7 +400,8 @@ e2e/checkout.test.ts               e2e                         reaches the journ
 - On a use of an archetype, a `test.dependencies` entry that fills no `test.requires` reaches the test modules of that
   instance alone: `pages: { ..., test: { dependencies: [fixtures.seeds] } }` gives every page's tests the seeds.
 - A test module with `dir` is a folder of test code, and may hold test modules of its own; it may use an archetype,
-  which then holds test code only. A test module exposes all its files unless it says otherwise.
+  which then holds test code only. With a `test.exposes` and no `exposes`, that archetype offers what its
+  `test.exposes` lists and nothing else; `exposes: all` opens the rest.
 - Tests that share a helpers folder are two test modules side by side, the tests naming the helpers:
 
   ```yaml fragment
@@ -406,7 +414,7 @@ e2e/checkout.test.ts               e2e                         reaches the journ
   Naming a test module in production `dependencies` or `exposes` fails to load, and a production file that imports
   one is a [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) finding.
 - A test surface passes up one module at a time. Had `pages` sat inside a `ui` module, `ui` would pass the drivers on
-  with `test: { exposes: [pages.driver] }`, since `exposes: all` carries production files alone.
+  with `test: { exposes: [pages.driver] }`, since a module's production surface carries production files alone.
 - A test module's `files` claim ahead of any production module. Where several match, the deepest module's wins, then
   the more specific pattern, as for files modules. A `dir` test module's folder is its own, so `journeys` sits inside
   `e2e` rather than beside it.
@@ -463,9 +471,8 @@ root:
 archetypes:
   layer:
     ruleset: { rules: { file-cohesion: { maxLines: 200 } } }
-    exposes: all
     modules:
-      src: { files: '**', exposes: all }
+      src: { files: '**' }
     test:
       modules:
         tests:

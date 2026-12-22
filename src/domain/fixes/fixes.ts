@@ -8,6 +8,7 @@ import {
   type RefData,
 } from '../config/data.ts';
 import { show } from '../config/text.ts';
+import { exposesOf } from '../surface/exposesOf.ts';
 import { verdicts } from '../model/reach.ts';
 import {
   ancestors,
@@ -331,24 +332,27 @@ const requireAt = (
 const relative = (module: ModuleView, file: string): string =>
   module.dir === '' ? file : file.slice(module.dir.length + 1);
 
+const patternsOf = (exposes: ExposesData): string[] => (exposes.kind === 'files' ? exposes.patterns : []);
+
 const exposeChange = (search: Search, config: ConfigData, hiddenBy: ModuleView): Change | undefined => {
   if (hiddenBy.kind !== 'dir') return exposeFilesModule(search, config, hiddenBy);
   if (search.model.isTest(search.to) && !hiddenBy.test) return testExposeChange(search, config, hiddenBy);
   const archetype = hiddenBy.archetype!;
-  const exposes = config.archetypes[archetype]!.exposes;
+  const exposes = exposesOf(config.archetypes[archetype]!);
   const child = targetLineage(search).find((module) => module.parent === hiddenBy);
-  if (exposes?.kind === 'surfaces') {
+  if (exposes.kind === 'surfaces' || (exposes.kind === 'none' && child)) {
     if (!child) return undefined;
     const ref: RefData = { kind: 'module', module: child.name! };
-    const surfaces = { ...exposes.surfaces, [child.name!]: [...(exposes.surfaces[child.name!] ?? []), ref] };
+    const named = exposes.kind === 'surfaces' ? exposes.surfaces : {};
+    const surfaces = { ...named, [child.name!]: [...(named[child.name!] ?? []), ref] };
     return {
       fix: { kind: 'expose', archetype, ref },
       config: withArchetype(config, archetype, (data) => ({ ...data, exposes: { kind: 'surfaces', surfaces } })),
     };
   }
-  if (exposes?.kind === 'all' || exposes?.entry) return undefined;
+  if (exposes.kind === 'all' || (exposes.kind === 'files' && exposes.entry)) return undefined;
   const pattern = relative(hiddenBy, search.to);
-  const opened: ExposesData = { kind: 'files', patterns: [...(exposes?.patterns ?? []), pattern] };
+  const opened: ExposesData = { kind: 'files', patterns: [...patternsOf(exposes), pattern] };
   return {
     fix: { kind: 'expose-file', archetype, pattern },
     config: withArchetype(config, archetype, (data) => ({ ...data, exposes: opened })),
@@ -372,14 +376,14 @@ const exposeFilesModule = (search: Search, config: ConfigData, hiddenBy: ModuleV
   const archetype = hiddenBy.parent!.archetype!;
   const declared = declarationOf(config, hiddenBy);
   if (declared?.kind === 'dir') return undefined;
-  const exposes = declared!.exposes;
-  if (exposes?.kind === 'all') return undefined;
+  const exposes = exposesOf(declared!);
+  if (exposes.kind === 'all') return undefined;
   const pattern = relative(hiddenBy, search.to);
   return {
     fix: { kind: 'expose-file', archetype: `${archetype}.${hiddenBy.name}`, pattern },
     config: withModule(config, archetype, hiddenBy.name!, (data) => ({
       ...data,
-      exposes: { kind: 'files', patterns: [...(exposes?.patterns ?? []), pattern] },
+      exposes: { kind: 'files', patterns: [...patternsOf(exposes), pattern] },
     })),
   };
 };

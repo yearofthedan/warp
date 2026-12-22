@@ -66,7 +66,6 @@ root:
   modules:
     domain:
       dir: src/domain
-      exposes: all
       test: { modules: { tests: { files: '*.test.ts', dependencies: [testing], of: [self] } } }
     cards: { dir: 'src/*', archetype: card, dependencies: [domain], test: { dependencies: [testing] } }
     main: { files: src/main.ts, dependencies: [cards.render] }
@@ -82,8 +81,8 @@ archetypes:
     exposes: [render]
     modules:
       sub: { dir: '*', archetype: card, dependencies: [domain], test: { dependencies: [testing] } }
-      logic: { files: '*.ts', exposes: all, dependencies: [domain] }
-      render: { files: '{name}.dom.ts', exposes: all }
+      logic: { files: '*.ts', dependencies: [domain] }
+      render: { files: '{name}.dom.ts' }
     test:
       exposes: [dsl]
       requires: [testing]
@@ -161,7 +160,7 @@ describe('test modules', () => {
   });
 
   it('see a part of their module as its siblings do, and open every file of it only when of names it', () => {
-    const hidden = shopYaml.replace("logic: { files: '*.ts', exposes: all,", "logic: { files: '*.ts',");
+    const hidden = shopYaml.replace("logic: { files: '*.ts',", "logic: { files: '*.ts', exposes: [],");
     assert.equal(shop(hidden).verdict('src/a/a.test.ts', 'src/a/a.ts'), 'private to src/a:logic');
     const opened = shop(hidden.replace('of: [self], dependencies', 'of: [self, logic], dependencies'));
     assert.equal(opened.verdict('src/a/a.test.ts', 'src/a/a.ts'), 'allowed: src/a:tests uses src/a:logic');
@@ -189,13 +188,12 @@ archetypes:
   component:
     exposes: [code]
     modules:
-      code: { files: '*.ts', exposes: all }
+      code: { files: '*.ts' }
     test:
       exposes: [dsl]
       modules:
         dsl: { files: '*.dsl.ts' }
   ui:
-    exposes: all
     modules:
       components: { dir: '*', archetype: component }
 ${ui}`);
@@ -325,7 +323,7 @@ archetypes:
   part:
     exposes: [code, kit]
     modules:
-      code: { files: '*.ts', exposes: all }
+      code: { files: '*.ts' }
     test:
       exposes: [dsl]
       modules:
@@ -360,7 +358,7 @@ describe('test modules with modules inside', () => {
       edit(`
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     main: { files: src/main.ts, dependencies: [domain] }
   test:
     provides: { testing: [helpers.drivers, npm:vitest] }

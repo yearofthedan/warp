@@ -5,11 +5,11 @@ root:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    core: { dir: src/core, exposes: all }
+    core: { dir: src/core }
     feat:
       dir: src/feat
       modules:
-        core: { dir: core, exposes: all }
+        core: { dir: core }
         leaf: { files: leaf.ts, dependencies: [core] }
 ```
 

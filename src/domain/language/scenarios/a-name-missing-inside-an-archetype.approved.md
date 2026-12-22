@@ -5,7 +5,7 @@ root:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     cards: { dir: 'src/cards/*', archetype: card }
 
 archetypes:

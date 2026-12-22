@@ -23,9 +23,12 @@ export const exposes = (
   if (value === 'all') return { kind: 'all' };
   if (isRecord(value) && Object.keys(value).length === 1 && value.files !== undefined)
     return { kind: 'files', patterns: patterns(state, `${where}.files`, value.files) };
+  if (Array.isArray(value) && value.length === 0) return { kind: 'none' };
   if (Array.isArray(value) && surfacesAllowed)
     return { kind: 'surfaces', surfaces: surfaces(state, scope, where, value, tests) };
-  state.fail(`${where}: expected all, ${surfacesAllowed ? 'a list of its modules, ' : ''}or { files: [...] }`);
+  state.fail(
+    `${where}: expected all, ${surfacesAllowed ? 'a list of its modules, ' : ''}{ files: [...] }, or [] for nothing`,
+  );
   return undefined;
 };
 

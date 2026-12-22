@@ -54,11 +54,11 @@ const yaml = (orders = '') => `
 root:
   ruleset: { rules: { repeated-derivation: on } }
   modules:
-    domain: { dir: domain, exposes: all }
+    domain: { dir: domain }
     cart: { dir: cart, dependencies: [domain] }
     orders: { dir: orders, dependencies: [domain]${orders} }
-    billing: { dir: billing, dependencies: [domain], exposes: all }
-    shipping: { dir: shipping, exposes: all }
+    billing: { dir: billing, dependencies: [domain] }
+    shipping: { dir: shipping }
   test: { modules: { tests: { dir: tests, dependencies: [domain] } } }
 `;
 

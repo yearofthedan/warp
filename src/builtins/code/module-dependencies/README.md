@@ -45,10 +45,10 @@ shallowest submodule that has one. Its value is the number of boundaries, its `p
 root:
   ruleset: { extends: [warp:coupling], rules: { module-dependencies: { max: 2 } } }
   modules:
-    domain: { dir: src/domain, exposes: all }
-    icons: { dir: src/icons, exposes: all }
-    strings: { dir: src/strings, exposes: all }
-    ui: { dir: src/ui, dependencies: [domain, icons, strings], exposes: all }
+    domain: { dir: src/domain }
+    icons: { dir: src/icons }
+    strings: { dir: src/strings }
+    ui: { dir: src/ui, dependencies: [domain, icons, strings] }
     app:
       dir: src/app
       dependencies: [domain, icons, strings, ui]

@@ -15,8 +15,8 @@ archetypes:
     exposes: [dom]
     modules:
       subcomponent: { dir: '*', archetype: component }
-      logic: { files: '*.ts', exposes: all }
-      dom: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.dom], exposes: all }
+      logic: { files: '*.ts' }
+      dom: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.dom] }
     test:
       exposes: [dsl]
       modules:

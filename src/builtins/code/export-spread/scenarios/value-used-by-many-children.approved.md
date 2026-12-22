@@ -4,8 +4,8 @@ Rule: a module is reported once more of its children use one outside value than 
 root:
   ruleset: [warp:coupling]
   modules:
-    domain: { dir: src/domain, exposes: all }
-    strings: { dir: src/strings, exposes: all, ruleset: [warp:toolkit] }
+    domain: { dir: src/domain }
+    strings: { dir: src/strings, ruleset: [warp:toolkit] }
     ui:
       dir: src/ui
       ruleset: { rules: { export-spread: { ignore: [strings] } } }

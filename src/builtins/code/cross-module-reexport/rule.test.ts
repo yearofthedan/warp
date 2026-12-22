@@ -67,28 +67,27 @@ const paths = [
 const structure = (child: string) => `
 root:
   modules:
-    domain: { dir: domain, exposes: all }
-    ports: { dir: ports, exposes: all, dependencies: [domain] }
+    domain: { dir: domain }
+    ports: { dir: ports, dependencies: [domain] }
     ui: { dir: ui, archetype: ${child}, dependencies: [ports] }
     main: { files: main.ts, dependencies: [ui, ports] }
 archetypes:
   card:
-    exposes: all
     modules:
-      src: { files: '*.ts', exposes: all }
+      src: { files: '*.ts' }
   ui:
     requires: [ports]
     exposes: [api]
     modules:
       cards: { dir: '*', archetype: card }
-      api: { files: index.ts, exposes: all, dependencies: [cards, ports] }
+      api: { files: index.ts, dependencies: [cards, ports] }
       src: { files: '*.ts', dependencies: [ports] }
   entered:
     requires: [ports]
     entry: index.ts
     modules:
       cards: { dir: '*', archetype: card }
-      src: { files: view.ts, exposes: all, dependencies: [ports] }
+      src: { files: view.ts, dependencies: [ports] }
 `;
 
 const check = (analyzed: FileFacts[], { child = 'ui', edit = (yaml: string) => yaml } = {}) => {

@@ -32,7 +32,7 @@ lines, largest first.
 root:
   ruleset: { extends: [warp:cohesion], rules: { module-size: { max: 6 } } }
   modules:
-    pricing: { dir: src/pricing, exposes: all }
+    pricing: { dir: src/pricing }
     orders: { dir: src/orders, dependencies: [pricing] }
 ```
 
@@ -61,7 +61,7 @@ src/orders/order.ts:1 [module-size] src/orders holds 8 lines in its own files (l
 Correct code: `refund` becomes a module of its own, depending on `orders`.
 
 ```yaml
-orders: { dir: src/orders, dependencies: [pricing], exposes: all }
+orders: { dir: src/orders, dependencies: [pricing] }
 refunds: { dir: src/refunds, dependencies: [orders] }
 ```
 

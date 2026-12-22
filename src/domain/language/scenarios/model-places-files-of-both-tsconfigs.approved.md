@@ -17,8 +17,8 @@ archetypes:
   layer:
     exposes: [api]
     modules:
-      src: { files: '**', exposes: all }
-      api: { files: index.ts, dependencies: [src], exposes: all }
+      src: { files: '**' }
+      api: { files: index.ts, dependencies: [src] }
     test:
       requires: [testing]
       modules:
@@ -30,13 +30,12 @@ archetypes:
     exposes: [render]
     modules:
       subcomponent: { dir: '*', archetype: component, dependencies: [strings] }
-      logic: { files: '*.ts', exposes: all }
-      render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render, strings], exposes: all }
+      logic: { files: '*.ts' }
+      render: { files: '{name}.dom.ts', dependencies: [logic, subcomponent.render, strings] }
 
   ui:
-    exposes: all
     modules:
-      strings: { dir: strings, exposes: all }
+      strings: { dir: strings }
       components: { dir: '*', archetype: component, dependencies: [strings] }
 ```
 

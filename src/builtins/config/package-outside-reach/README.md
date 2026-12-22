@@ -21,7 +21,7 @@ import of it. Its value is the number of names imported.
 ```yaml
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     adapters: { dir: src/adapters, dependencies: [domain, npm:pg] }
   ruleset: [warp:boundaries]
 ```

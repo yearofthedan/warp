@@ -38,8 +38,10 @@ export { order } from './order.ts';
 ```
 
 ```text
-src/domain/index.ts:1 [surface-overlap] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.
+src/domain/index.ts:1 [surface-overlap] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/domain exposes to one of them.
 ```
+
+A module without `exposes` exposes every file it owns, so a barrel in one is reported the same way.
 
 Correct config: `domain` exposes `{ files: [index.ts] }`, so the barrel is the one way in. Or it keeps exposing both
 files, and `index.ts` is deleted.

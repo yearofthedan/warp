@@ -56,7 +56,6 @@ root:
     main: { files: src/main.ts, dependencies: [ui] }
     log:
       dir: src/log
-      exposes: all
       test: { modules: { tests: { files: '*.test.ts', of: [self] } } }
   test:
     modules:
@@ -68,17 +67,16 @@ archetypes:
     exposes: [render]
     modules:
       sub: { dir: '*', archetype: card, dependencies: [log] }
-      logic: { files: '*.ts', dependencies: [log], exposes: all }
-      render: { files: '{name}.dom.ts', dependencies: [logic, sub.render], exposes: all }
+      logic: { files: '*.ts', dependencies: [log] }
+      render: { files: '{name}.dom.ts', dependencies: [logic, sub.render] }
     test:
       modules:
         pages: { files: '*.page.ts' }
   ui:
     requires: [log]
-    exposes: all
     modules:
       cards: { dir: '*', archetype: card, dependencies: [log] }
-      shared: { files: shared.ts, exposes: all }
+      shared: { files: shared.ts }
 `;
 
 const setup = (files = paths, text = yaml) => {
@@ -105,6 +103,30 @@ describe('fixes for an import outside reach', () => {
     assert.equal(
       advice('src/main.ts', 'src/help/b.ts'),
       "add 'src/help/b.ts' to the files of root.helpers.exposes and add helpers to root.main.dependencies",
+    );
+  });
+
+  it('opens what an empty list closes: a file of the module, or the module inside that holds it', () => {
+    const files = ['src/main.ts', 'src/domain/order.ts', 'src/ui/shared.ts', 'src/help/a.ts'];
+    const closed = `
+root:
+  modules:
+    domain: { dir: src/domain, exposes: [] }
+    ui: { dir: src/ui, exposes: [], modules: { shared: { files: shared.ts } } }
+    help: { files: 'src/help/*.ts', exposes: [] }
+    main: { files: src/main.ts }
+`;
+    assert.equal(
+      advice('src/main.ts', 'src/domain/order.ts', files, closed),
+      "add 'order.ts' to the files of root.domain.exposes and add domain to root.main.dependencies",
+    );
+    assert.equal(
+      advice('src/main.ts', 'src/ui/shared.ts', files, closed),
+      'add shared to root.ui.exposes and add ui.shared to root.main.dependencies',
+    );
+    assert.equal(
+      advice('src/main.ts', 'src/help/a.ts', files, closed),
+      "add 'src/help/a.ts' to the files of root.help.exposes and add help to root.main.dependencies",
     );
   });
 
@@ -139,14 +161,14 @@ describe('fixes for an import outside reach', () => {
     const fenced = `
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
-    log: { dir: src/log, exposes: all }
+    domain: { dir: src/domain }
+    log: { dir: src/log }
     help:
       dir: src/help
       dependencies: [log]
       modules:
         a: { files: a.ts, dependencies: [log] }
-        b: { files: b.ts, exposes: all }
+        b: { files: b.ts }
       test: { modules: { tests: { files: '*.test.ts', of: [b] } } }
 `;
     const files = ['src/domain/order.ts', 'src/log/log.ts', 'src/help/a.ts', 'src/help/b.ts', 'src/help/b.test.ts'];
@@ -191,7 +213,7 @@ root:
 
   it('opens a part of the module a test sits in with of, where the part keeps the file to itself', () => {
     const hidden = yaml.replace(
-      "logic: { files: '*.ts', dependencies: [log], exposes: all }",
+      "logic: { files: '*.ts', dependencies: [log] }",
       "logic: { files: '*.ts', dependencies: [log], exposes: { files: 'c/*.ts' } }",
     );
     assert.equal(advice('src/ui/a/a.page.ts', 'src/ui/a/a.ts', paths, hidden), 'add logic to card.pages.of');
@@ -225,7 +247,7 @@ root:
       parse(`
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     adapters:
       dir: src/adapters
       modules:
@@ -253,8 +275,8 @@ root:
 root:
   provides: { known: [domain], base: [domain, project] }
   modules:
-    domain: { dir: src/domain, exposes: all }
-    project: { dir: src/project, exposes: all }
+    domain: { dir: src/domain }
+    project: { dir: src/project }
     engine:
       dir: src/engine
       modules:
@@ -286,12 +308,12 @@ root:
 root:
   provides: { base: [domain, project], tools: [project] }
   modules:
-    domain: { dir: src/domain, exposes: all }
-    project: { dir: src/project, exposes: all }
+    domain: { dir: src/domain }
+    project: { dir: src/project }
     engine:
       dir: src/engine
       modules:
-        domain: { dir: domain, exposes: all }
+        domain: { dir: domain }
         imports: { dir: imports, dependencies: [domain] }
 `),
     );
@@ -306,7 +328,7 @@ root:
     const nested = `
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     area:
       dir: src/area
       modules:
@@ -333,8 +355,8 @@ archetypes:
     const tools = (move: string, tests = '') => `
 root:
   modules:
-    ports: { dir: src/ports, exposes: all }
-    clock: { dir: src/clock, exposes: all }
+    ports: { dir: src/ports }
+    clock: { dir: src/clock }
     move: { dir: src/tools/move, archetype: tool${move} }
     rename: { dir: src/tools/rename, archetype: tool, test: { dependencies: [ports] } }
   test:
@@ -372,7 +394,7 @@ archetypes:
       const nested = `
 root:
   modules:
-    ports: { dir: src/ports, exposes: all }
+    ports: { dir: src/ports }
     tools: { dir: src/tools, archetype: tools }
 archetypes:
   tools:
@@ -393,15 +415,15 @@ archetypes:
     const shadowed = `
 root:
   modules:
-    core: { dir: src/core, exposes: all }
+    core: { dir: src/core }
     feat:
       dir: src/feat
       modules:
-        core: { dir: core, exposes: all }
+        core: { dir: core }
         sub:
           dir: sub
           modules:
-            core: { dir: core, exposes: all }
+            core: { dir: core }
             leaf: { files: leaf.ts }
 `;
     const files = ['src/core/a.ts', 'src/feat/core/b.ts', 'src/feat/sub/core/c.ts', 'src/feat/sub/leaf.ts'];
@@ -424,7 +446,7 @@ archetypes:
   ui:
     exposes: [render]
     modules:
-      render: { files: '*.tsx', exposes: all }
+      render: { files: '*.tsx' }
 `),
     );
     const model = resolveModel(config, folders(files), files);

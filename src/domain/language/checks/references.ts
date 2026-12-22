@@ -7,7 +7,9 @@ import {
 } from '../../config/data.ts';
 import type { PendingRef } from '../names/scope.ts';
 import { type Fail, list } from '../shared/shared.ts';
-import { exposesText, show } from '../../config/text.ts';
+import { show } from '../../config/text.ts';
+import { exposesOf } from '../../surface/exposesOf.ts';
+import { exposesText } from '../../surface/exposesText.ts';
 
 export const checkReferences = (
   archetypes: Record<string, ArchetypeData>,
@@ -40,19 +42,21 @@ const namingProblem = (
       ? `${ref.module} is a test module, and exposes is production code: name it in test.exposes`
       : `${ref.module} is a test module, which only test code may name`;
   if (module.kind === 'test')
-    return exposedProblem(
-      ref.module,
-      { exposes: module.exposes ?? { kind: 'all' }, testExposes: [] },
-      ref.surface,
-      true,
-    );
+    return exposedProblem(ref.module, { exposes: exposesOf(module), testExposes: [] }, ref.surface, true);
   if (module.kind === 'files')
-    return exposedProblem(ref.module, { exposes: module.exposes, testExposes: [] }, ref.surface, tests);
+    return exposedProblem(ref.module, { exposes: exposesOf(module), testExposes: [] }, ref.surface, tests);
   const inside = archetypes[module.archetype];
   if (!inside) return undefined;
-  const exposes = module.test && !inside.testExposes ? (inside.exposes ?? { kind: 'all' }) : inside.exposes;
   const subject = inside.inline ? ref.module : `${ref.module} (${module.archetype})`;
-  return exposedProblem(subject, { exposes, testExposes: Object.keys(inside.testExposes ?? {}) }, ref.surface, tests);
+  return exposedProblem(
+    subject,
+    {
+      exposes: exposesOf({ ...inside, ...(module.test ? { test: true } : {}) }),
+      testExposes: Object.keys(inside.testExposes ?? {}),
+    },
+    ref.surface,
+    tests,
+  );
 };
 
 const pathProblem = (
@@ -71,7 +75,7 @@ const pathProblem = (
 };
 
 interface Surfaces {
-  exposes: ExposesData | undefined;
+  exposes: ExposesData;
   testExposes: readonly string[];
 }
 
@@ -83,12 +87,12 @@ export const exposedProblem = (
 ): string | undefined => {
   if (surface !== undefined && testExposes.includes(surface))
     return tests ? undefined : `${surface} is a test surface of ${subject}, which only test code may name`;
-  if (exposes === undefined && (!tests || testExposes.length === 0))
-    return `${subject} exposes nothing: give it exposes, or drop the reference`;
+  if (exposes.kind === 'none' && (!tests || testExposes.length === 0))
+    return `${subject} exposes nothing: list what it offers in its exposes, or drop the reference`;
   if (surface === undefined) return undefined;
-  const surfaces = exposes?.kind === 'surfaces' ? Object.keys(exposes.surfaces) : [];
+  const surfaces = exposes.kind === 'surfaces' ? Object.keys(exposes.surfaces) : [];
   if (surfaces.includes(surface)) return undefined;
   const named = [...surfaces, ...(tests ? testExposes : [])];
-  if (exposes?.kind === 'surfaces' || named.length > 0) return `${subject} exposes ${list(named, 'nothing')}`;
+  if (exposes.kind === 'surfaces' || named.length > 0) return `${subject} exposes ${list(named, 'nothing')}`;
   return `${subject} exposes ${exposesText(exposes)}, not named surfaces`;
 };

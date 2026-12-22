@@ -67,10 +67,10 @@ root:
         helpers:
           dir: helpers
           exposes: { files: [api.ts, inner/deep.ts] }
-          modules: { inner: { dir: inner, exposes: all } }
-        wide: { dir: wide, exposes: all }
+          modules: { inner: { dir: inner } }
+        wide: { dir: wide }
         shared: { files: shared.ts, exposes: { files: [shared.ts] } }
-        loose: { files: loose.ts, exposes: all }
+        loose: { files: loose.ts }
         ui: { dir: ui, dependencies: [billing, helpers, wide] }
       test: { modules: { tests: { dir: tests, dependencies: [billing] } } }
     top: { dir: top, entry: index.ts }

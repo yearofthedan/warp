@@ -53,8 +53,8 @@ const yaml = (ui: string) => `
 root:
   ruleset: { rules: { export-spread: on } }
   modules:
-    domain: { dir: domain, exposes: all }
-    strings: { dir: strings, exposes: all }
+    domain: { dir: domain }
+    strings: { dir: strings }
     ui:
       dir: ui${ui}
       modules:

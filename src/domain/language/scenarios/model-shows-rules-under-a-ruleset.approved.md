@@ -9,13 +9,12 @@ root:
       function-cohesion: { maxLines: 6 }
       cognitive-complexity: { max: 4 }
   modules:
-    domain: { dir: src/domain, exposes: all }
+    domain: { dir: src/domain }
     app:
       dir: src/app
       dependencies: [domain]
-      exposes: all
       ruleset: { extends: [strict], rules: { function-cohesion: off } }
-    adapters: { dir: src/adapters, dependencies: [domain, app], exposes: all }
+    adapters: { dir: src/adapters, dependencies: [domain, app] }
 
 rulesets:
   strict:

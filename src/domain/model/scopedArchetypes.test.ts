@@ -42,11 +42,10 @@ const paths = ['src/strings/en.ts', 'src/ui/cart/cart.dom.ts', 'src/ui/cart/badg
 const uiYaml = (other = '') => `
 root:
   modules:
-    strings: { dir: src/strings, exposes: all }
+    strings: { dir: src/strings }
     ui:
       dir: src/ui
       dependencies: [strings]
-      exposes: all
       provides: { look: [strings] }
       archetypes:
         component:
@@ -56,7 +55,7 @@ root:
           provides: { look: [strings] }
           modules:
             sub: { dir: '*', archetype: component, dependencies: [look] }
-            render: { files: '{name}.dom.ts', dependencies: [strings, sub.render], exposes: all }
+            render: { files: '{name}.dom.ts', dependencies: [strings, sub.render] }
       modules:
         cards: { dir: '*', archetype: component, dependencies: [look] }
     main: { files: src/main.ts, dependencies: [ui] }${other}
@@ -96,11 +95,11 @@ root:
   modules:
     ui:
       dir: src/ui
-      archetypes: { shell: { exposes: all }, 'a.b': { exposes: all } }
+      archetypes: { shell: {}, 'a.b': {} }
       modules:
-        one: { dir: one, archetype: shell, archetypes: { more: { exposes: all } } }
+        one: { dir: one, archetype: shell, archetypes: { more: {} } }
 archetypes:
-  shell: { exposes: all }
+  shell: {}
 `),
       [
         'root.ui.archetypes.shell: shell is called shell already, and is in scope here; give one another name',
@@ -118,8 +117,8 @@ root:
     one: { dir: one, archetype: nope }
     two: { dir: two, archetype: zeta, test: { modules: { t: { files: '*.test.ts' } }, ruleset: { rules: {} } } }
 archetypes:
-  zeta: { exposes: all, test: { dependencies: [one] } }
-  alpha: { exposes: all }
+  zeta: { test: { dependencies: [one] } }
+  alpha: {}
 `),
       [
         "zeta.test.dependencies: fills an archetype's test.requires, where a module uses one",
@@ -137,8 +136,7 @@ root:
     ui: { dir: src/ui, archetype: shell }
 archetypes:
   shell:
-    exposes: all
-    archetypes: { panel: { exposes: all } }
+    archetypes: { panel: {} }
     modules:
       cart: { dir: cart, archetype: panel }
 `),

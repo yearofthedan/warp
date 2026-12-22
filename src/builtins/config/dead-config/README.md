@@ -1,6 +1,6 @@
 # dead-config
 
-Report a dependency, a surface or a module that the code doesn't use.
+Report a dependency, a surface or a module that the code doesn't use, and an `exposes` that repeats the default.
 
 ## Why
 
@@ -12,7 +12,7 @@ fix, and the config stays a true picture of the code.
 ## Rule details
 
 The rule judges the model as a whole and reports one finding per declaration, at the config line that declares
-it. Its `details.kind` says which of three things it found:
+it. Its `details.kind` says which of four things it found:
 
 - `grant`: a `dependencies` or `requires` entry, a test module's included, that no file it covers imports through.
   A group's entry is judged across every module that takes the group, and an unused one is reported once, at the
@@ -24,7 +24,11 @@ it. Its `details.kind` says which of three things it found:
   `test.dependencies`, where it keeps production code inside from reaching it.
 - `surface`: an `exposes`, `entry` or named surface, a test module's included, that no file outside the module
   imports. The root module's surface, and the `entry` of a module directly below it, are what the project offers
-  its own users, so they always count as used.
+  its own users, so they always count as used. A module without `exposes` declares no surface to judge. Where
+  nothing a module offers is used, write `exposes: []`: removing the `exposes` or `entry` would open the module. Where
+  one name in a list is unused, remove that name.
+- `default`: an `exposes: all`, which says what a module without `exposes` does already. It is left alone on a test archetype with
+  `test.exposes`, where it opens the rest of the module.
 - `empty`: a module whose `dir` or `files` matches no files. Its own `dependencies` and surface are covered by this
   one finding.
 
@@ -39,8 +43,8 @@ With this config:
 root:
   modules:
     domain: { dir: src/domain, exposes: all }
-    ports: { dir: src/ports, exposes: all, dependencies: [domain, npm:zod] }
-    styles: { files: 'src/*.css', exposes: all }
+    ports: { dir: src/ports, exposes: { files: [store.ts] }, dependencies: [domain, npm:zod] }
+    styles: { files: 'src/*.css' }
   ruleset: [warp:boundaries]
 ```
 
@@ -55,16 +59,18 @@ the rule reports:
 
 ```text
 warp.yaml:4 [dead-config] root.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
-warp.yaml:4 [dead-config] root.ports exposes: all, but nothing outside src/ports imports it. Remove it, or use the module where it is needed.
+warp.yaml:4 [dead-config] root.ports exposes: { files: [store.ts] }, but nothing outside src/ports imports it. Write exposes: [] in its place, or use the module where it is needed.
+warp.yaml:3 [dead-config] root.domain exposes: all, which is what a module does without exposes. Remove it, or list what other modules may import.
 warp.yaml:5 [dead-config] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
 ```
 
-keyed `dead-config:grant:root.ports.dependencies->npm:zod`, `dead-config:surface:root.ports:exposes: all`
-and `dead-config:empty:root.styles`. Each has value 1.
+keyed `dead-config:grant:root.ports.dependencies->npm:zod`, `dead-config:surface:root.ports:exposes: { files: [store.ts] }`,
+`dead-config:default:root.domain:exposes: all` and `dead-config:empty:root.styles`. Each has value 1.
 
 ## How to fix
 
-Remove the declaration from the config, or fix the pattern of a module that matches nothing.
+Remove the declaration from the config, write `exposes: []` for a surface with no importers, or fix the pattern of a
+module that matches nothing.
 
 ## Options
 

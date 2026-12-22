@@ -4,8 +4,8 @@ Rule: a join of fields from two modules is reported when two other modules make 
 root:
   ruleset: { rules: { repeated-derivation: on } }
   modules:
-    config: { dir: src/config, exposes: all }
-    model: { dir: src/model, dependencies: [config], exposes: all }
+    config: { dir: src/config }
+    model: { dir: src/model, dependencies: [config] }
     fixes: { dir: src/fixes, dependencies: [config, model] }
     rules: { dir: src/rules, dependencies: [config, model] }
 ```

@@ -60,7 +60,7 @@ const ui = `
     exposes: [cards, view]
     modules:
       cards: { dir: '*', archetype: card }
-      view: { files: view.ts, exposes: all }
+      view: { files: view.ts }
     test:
       exposes: [driver]
       modules:
@@ -70,8 +70,8 @@ const ui = `
 const app = ({ extra = '', archetype = ui } = {}) => `
 root:
   modules:
-    domain: { dir: domain, exposes: all }
-    ports: { dir: ports, exposes: all, dependencies: [domain] }
+    domain: { dir: domain }
+    ports: { dir: ports, dependencies: [domain] }
     ui: { dir: ui, archetype: ui }
     main: { files: main.ts, dependencies: [ui, ports, npm:react] }${extra}
   test:
@@ -80,9 +80,8 @@ root:
       mainTests: { files: main.test.ts, dependencies: [npm:jsdom, testing] }
 archetypes:
   card:
-    exposes: all
     modules:
-      src: { files: '*.ts', exposes: all, dependencies: [npm:lit] }${archetype}
+      src: { files: '*.ts', dependencies: [npm:lit] }${archetype}
 `;
 
 const used: FileFacts[] = [
@@ -146,7 +145,7 @@ describe(rule, () => {
     const structure = `
 root:
   modules:
-    domain: { dir: domain, exposes: all }
+    domain: { dir: domain }
     adapters:
       dir: adapters
       dependencies: [domain, 'node:*', npm:yaml]
@@ -173,8 +172,8 @@ root:
     const structure = `
 root:
   modules:
-    domain: { dir: domain, exposes: all }
-    ports: { dir: ports, exposes: all }
+    domain: { dir: domain }
+    ports: { dir: ports }
     adapters:
       dir: adapters
       dependencies: [npm:yaml, ports]
@@ -209,7 +208,7 @@ root:
     const structure = `
 root:
   modules:
-    domain: { dir: domain, exposes: all }
+    domain: { dir: domain }
   test:
     modules:
       helpers:
@@ -294,10 +293,10 @@ archetypes:
   });
 
   it('counts a require filled by a group named like it as used once an instance imports through the group', () => {
-    const shaped = app({ archetype: `${ui}\n  shape:\n    requires: [base]\n    exposes: all` })
+    const shaped = app({ archetype: `${ui}\n  shape:\n    requires: [base]` })
       .replace('  modules:\n    domain:', '  provides: { base: [domain] }\n  modules:\n    domain:')
       .replace(
-        'ports: { dir: ports, exposes: all, dependencies: [domain] }',
+        'ports: { dir: ports, dependencies: [domain] }',
         'ports: { dir: ports, archetype: shape, dependencies: [base] }',
       );
     assert.deepEqual(check(shaped, used), []);
@@ -307,8 +306,8 @@ archetypes:
     const nested = app()
       .replace('  modules:\n    domain:', '  provides: { base: [domain] }\n  modules:\n    domain:')
       .replace(
-        'ports: { dir: ports, exposes: all, dependencies: [domain] }',
-        'ports: { dir: ports, exposes: all, modules: { store: { files: store.ts, exposes: all, dependencies: [base] } } }',
+        'ports: { dir: ports, dependencies: [domain] }',
+        'ports: { dir: ports, modules: { store: { files: store.ts, dependencies: [base] } } }',
       );
     assert.deepEqual(check(nested, used), []);
   });
@@ -348,7 +347,8 @@ archetypes:
   });
 
   it('flags a surface nothing outside the module imports, its own files and tests aside', () => {
-    const findings = check(app(), [
+    const narrowed = app().replace('domain: { dir: domain }', 'domain: { dir: domain, exposes: { files: order.ts } }');
+    const findings = check(narrowed, [
       ...without('ports/store.ts'),
       facts('ports/store.ts'),
       facts('domain/money.ts', ['domain/order.ts']),
@@ -361,26 +361,99 @@ archetypes:
           'root.ports.dependencies names domain, but nothing in ports imports through it. Remove it.',
         ],
         [
-          `${rule}:surface:root.domain:exposes: all`,
-          'root.domain exposes: all, but nothing outside domain imports it. Remove it, or use the module where it is needed.',
+          `${rule}:surface:root.domain:exposes: { files: [order.ts] }`,
+          'root.domain exposes: { files: [order.ts] }, but nothing outside domain imports it. Write exposes: [] in its place, or use the module where it is needed.',
         ],
       ],
     );
   });
 
+  it('passes a module without exposes, or with an empty list, that nothing imports', () => {
+    const idle = (exposes: string) => `
+root:
+  modules:
+    domain: { dir: domain${exposes} }
+    main: { files: main.ts${exposes} }
+`;
+    const files = ['domain/order.ts', 'main.ts'];
+    assert.deepEqual(check(idle(''), [], { files }), []);
+    assert.deepEqual(check(idle(', exposes: []'), [], { files }), []);
+  });
+
+  it('flags exposes: all as the default, whether or not anything imports the module', () => {
+    const structure = `
+root:
+  modules:
+    domain: { dir: domain, exposes: all }
+    main: { files: main.ts, dependencies: [domain], exposes: all }
+  test: { modules: { tests: { files: '*.test.ts', exposes: all } } }
+`;
+    const files = ['domain/order.ts', 'main.ts', 'main.test.ts'];
+    const findings = check(structure, [facts('main.ts', ['domain/order.ts'])], { files });
+    assert.deepEqual(
+      findings.map((finding) => finding.key),
+      [
+        `${rule}:default:root.domain:exposes: all`,
+        `${rule}:default:root.main:exposes: all`,
+        `${rule}:default:root.tests:exposes: all`,
+      ].toSorted((one, other) => keys(findings).indexOf(one) - keys(findings).indexOf(other)),
+    );
+    const main = findings.find((finding) => finding.key.includes('root.main'))!;
+    assert.equal(
+      main.message,
+      'root.main exposes: all, which is what a module does without exposes. Remove it, or list what other modules may import.',
+    );
+    assert.deepEqual(main.details, {
+      kind: 'default',
+      declaredIn: 'root.main',
+      layer: 'production',
+      exposes: 'exposes: all',
+      modules: ['(root):main'],
+    });
+    const off = structure.replace(
+      'exposes: all }\n    main',
+      `exposes: all, ruleset: { rules: { ${rule}: off } } }\n    main`,
+    );
+    assert.ok(
+      !keys(check(off, [facts('main.ts', ['domain/order.ts'])], { files })).some((key) => key.includes('root.domain')),
+    );
+  });
+
+  it('leaves exposes: all on test code whose test surfaces would otherwise be all it offers', () => {
+    const structure = `
+root:
+  test: { modules: { helpers: { dir: helpers, archetype: kit } } }
+archetypes:
+  kit:
+    exposes: all
+    test: { exposes: [drivers], modules: { drivers: { files: '*.driver.ts' } } }
+`;
+    const findings = check(structure, [], { files: ['helpers/setup.ts', 'helpers/order.driver.ts'] });
+    assert.deepEqual(keys(findings), [`${rule}:surface:kit:test.exposes drivers`]);
+  });
+
   it('judges each named surface on its own, and never the root', () => {
     const main = facts('main.ts', ['ui/card/card.ts', 'ports/store.ts'], ['react']);
     assert.deepEqual(
-      check(app(), [...without('main.ts'), main]).map((finding) => finding.details),
+      check(app(), [...without('main.ts'), main]).map((finding) => [finding.message, finding.details]),
       [
-        { kind: 'surface', declaredIn: 'ui', layer: 'production', exposes: 'exposes view', modules: ['ui'] },
-        {
-          kind: 'surface',
-          declaredIn: 'ui.view',
-          layer: 'production',
-          exposes: 'exposes: all',
-          modules: ['ui:view'],
-        },
+        [
+          'ui exposes view, but nothing outside ui imports it. Remove it from the list, or use the module where it is needed.',
+          { kind: 'surface', declaredIn: 'ui', layer: 'production', exposes: 'exposes view', modules: ['ui'] },
+        ],
+      ],
+    );
+  });
+
+  it('closes a module whose only named surface nothing imports', () => {
+    const single = app().replace('exposes: [cards, view]', 'exposes: [view]');
+    const main = facts('main.ts', ['ports/store.ts'], ['react']);
+    assert.deepEqual(
+      check(single, [...without('main.ts'), main])
+        .filter((finding) => finding.key.includes(':surface:'))
+        .map((finding) => finding.message),
+      [
+        'ui exposes view, but nothing outside ui imports it. Write exposes: [] in its place, or use the module where it is needed.',
       ],
     );
   });
@@ -394,8 +467,8 @@ archetypes:
 
   it('flags a module whose selector matches no files, without reporting its own using or surface', () => {
     const extra = `
-    legacy: { dir: legacy, exposes: all, dependencies: [domain] }
-    styles: { files: '*.css', exposes: all }`;
+    legacy: { dir: legacy, dependencies: [domain] }
+    styles: { files: '*.css' }`;
     const findings = check(app({ extra }), used, { files: paths.filter((path) => path !== 'ui/view.driver.ts') });
     assert.deepEqual(
       findings.map((finding) => [finding.key, finding.message]),
@@ -433,20 +506,18 @@ archetypes:
     store.imports = [{ ...facts('x', ['domain/order.ts']).imports[0]!, from: 'ports/store.ts', via: 'ui/view.ts' }];
     assert.deepEqual(keys(check(app(), [...without('ports/store.ts'), store])), [
       `${rule}:grant:root.ports.dependencies->domain`,
-      `${rule}:surface:root.domain:exposes: all`,
     ]);
   });
 
   it('names every module a declaration covers', () => {
     const main = facts('main.ts', ['ui/view.ts', 'ports/store.ts'], ['react']);
     const rest = used.filter((file) => !['main.ts', 'ui/card/card.ts'].includes(file.path));
-    const findings = check(app(), [...rest, main]);
+    const findings = check(app().replace('  card:\n', "  card:\n    exposes: { files: '*.ts' }\n"), [...rest, main]);
     assert.deepEqual(
       findings.filter((finding) => finding.key.includes(':card')).map((finding) => finding.message),
       [
         'card.src.dependencies names npm:lit, but nothing in ui/card:src, ui/list:src imports through it. Remove it.',
-        'card exposes: all, but nothing outside ui/card, ui/list imports it. Remove it, or use the module where it is needed.',
-        'card.src exposes: all, but nothing outside ui/card:src, ui/list:src imports it. Remove it, or use the module where it is needed.',
+        'card exposes: { files: [*.ts] }, but nothing outside ui/card, ui/list imports it. Write exposes: [] in its place, or use the module where it is needed.',
       ],
     );
   });
@@ -517,7 +588,7 @@ archetypes:
 
   it('reports nothing where a ruleset turns it off everywhere', () => {
     const extra = `
-    styles: { files: ['*.css', '*.scss'], exposes: all }`;
+    styles: { files: ['*.css', '*.scss'] }`;
     const findings = check(app({ extra }), used);
     assert.deepEqual(keys(findings), [`${rule}:empty:root.styles`]);
     assert.equal(
@@ -542,7 +613,7 @@ archetypes:
     const nested = `
 root:
   modules:
-    log: { dir: log, exposes: all }
+    log: { dir: log }
     ui: { dir: ui, archetype: ui, dependencies: [log] }
 archetypes:
   ui:
@@ -552,9 +623,8 @@ archetypes:
       cards: { dir: '*', archetype: card, dependencies: [log] }
   card:
     requires: [log]
-    exposes: all
     modules:
-      src: { files: '*.ts', exposes: all, dependencies: [log] }
+      src: { files: '*.ts', dependencies: [log] }
       sub: { dir: '*', archetype: card, dependencies: [log] }
 `;
     const files = ['log/log.ts', 'ui/ui.ts', 'ui/a/a.ts', 'ui/a/b/b.ts'];
@@ -586,10 +656,7 @@ archetypes:
           '    ui: { dir: ui, archetype: ui, dependencies: [log] }',
           '    ui: { dir: ui, archetype: ui, dependencies: [log, other] }',
         )
-        .replace(
-          '    log: { dir: log, exposes: all }',
-          '    log: { dir: log, exposes: all }\n    other: { dir: other, exposes: all }',
-        );
+        .replace('    log: { dir: log }', '    log: { dir: log }\n    other: { dir: other }');
       const findings = check(extra, [facts('ui/a/a.ts', ['log/log.ts'])], { files: [...files, 'other/o.ts'] });
       assert.deepEqual(keys(findings.filter((finding) => finding.key.includes(':grant:'))), [
         `${rule}:grant:root.ui.dependencies->other`,

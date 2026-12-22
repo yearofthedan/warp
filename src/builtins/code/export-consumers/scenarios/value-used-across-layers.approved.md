@@ -6,8 +6,8 @@ root:
     extends: [warp:coupling]
     rules: { export-consumers: { max: 2 } }
   modules:
-    domain: { dir: src/domain, exposes: all }
-    strings: { dir: src/strings, exposes: all, ruleset: [warp:toolkit] }
+    domain: { dir: src/domain }
+    strings: { dir: src/strings, ruleset: [warp:toolkit] }
     ui: { dir: src/ui, dependencies: [domain, strings] }
     jobs: { dir: src/jobs, dependencies: [domain, strings] }
     app: { dir: src/app, dependencies: [domain, strings] }

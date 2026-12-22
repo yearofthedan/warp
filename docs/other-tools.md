@@ -43,9 +43,9 @@ The same layers in warp name what each may reach, and the tests get their own mo
 ```yaml fragment
 root:
   modules:
-    domain: { dir: src/domain, exposes: all }
-    application: { dir: src/application, dependencies: [domain], exposes: all }
-    adapters: { dir: src/adapters, dependencies: [domain], exposes: all }
+    domain: { dir: src/domain }
+    application: { dir: src/application, dependencies: [domain] }
+    adapters: { dir: src/adapters, dependencies: [domain] }
     ui: { dir: src/ui, dependencies: [application], test: { dependencies: [adapters] } }
 ```
 

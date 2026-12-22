@@ -68,34 +68,33 @@ const load = (yaml: string): ConfigData => {
 const structure = `
 root:
   modules:
-    strings: { dir: src/strings, exposes: all }
+    strings: { dir: src/strings }
     runner: { dir: src/runner, archetype: runner }
-    domain: { dir: src/domain, exposes: all, dependencies: ['node:*', npm:lodash.get] }
+    domain: { dir: src/domain, dependencies: ['node:*', npm:lodash.get] }
     ui: { dir: src/ui, archetype: ui, dependencies: [runner, domain] }
     main: { files: src/main.ts, dependencies: [ui] }
 archetypes:
   runner:
     exposes: [contract, rest]
     modules:
-      contract: { files: contract.ts, exposes: all }
-      rest: { files: '**', exposes: all, dependencies: [contract] }
+      contract: { files: contract.ts }
+      rest: { files: '**', dependencies: [contract] }
   card:
     marker: '{name}.dom.ts'
     requires: [runner, strings]
     exposes: [render, page]
     modules:
       sub: { dir: '*', archetype: card, dependencies: [runner, strings] }
-      logic: { files: '*.ts', exposes: all, dependencies: [strings] }
-      render: { files: '{name}.dom.ts', exposes: all, dependencies: [logic, sub.render] }
-      page: { files: '*.page.ts', exposes: all, dependencies: [render, sub.page] }
+      logic: { files: '*.ts', dependencies: [strings] }
+      render: { files: '{name}.dom.ts', dependencies: [logic, sub.render] }
+      page: { files: '*.page.ts', dependencies: [render, sub.page] }
       spec: { files: '*.test.ts', dependencies: [logic, page, runner.contract, npm:vitest] }
   ui:
     requires: [runner, domain]
-    exposes: all
     modules:
-      strings: { dir: strings, exposes: all }
+      strings: { dir: strings }
       cards: { dir: '*', archetype: card, dependencies: [runner, strings] }
-      shared: { files: shared.ts, exposes: all, dependencies: [strings, domain] }
+      shared: { files: shared.ts, dependencies: [strings, domain] }
 `;
 
 const setup = (): { config: ConfigData; model: Model } => {
@@ -204,7 +203,7 @@ describe('checkModel', () => {
     ]);
     assert.equal(
       domain?.message,
-      'src/domain/order.ts (root.domain src/domain) imports src/main.ts (main of root (root)), which (root):main keeps private (it exposes nothing). No declared path allows this: either the import or the structure is wrong.',
+      "src/domain/order.ts (root.domain src/domain) imports src/main.ts (main of root (root)), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.",
     );
     assert.equal(
       card?.message,
@@ -465,7 +464,7 @@ describe('surface-overlap', () => {
         module: 'src/ui/a:page',
         value: 1,
         message:
-          'src/ui/a/a.page.ts (page of card src/ui/a) re-exports src/ui/a/a.dom.ts (render of card src/ui/a), and src/ui/a exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or stop exposing it.',
+          'src/ui/a/a.page.ts (page of card src/ui/a) re-exports src/ui/a/a.dom.ts (render of card src/ui/a), and src/ui/a exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/ui/a exposes to one of them.',
         details: { module: 'src/ui/a', to: 'src/ui/a:render', edges },
       },
     ]);
