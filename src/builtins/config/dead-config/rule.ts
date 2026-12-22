@@ -3,6 +3,7 @@ import { holding, id } from './declarations.ts';
 import { emptyModules } from './empty.ts';
 import { unusedGrants } from './grants.ts';
 import { redundantSurfaces, unusedSurfaces } from './surfaces.ts';
+import { unimportedModules } from './unimported.ts';
 
 export const deadConfig: ProjectRule = {
   id,
@@ -14,6 +15,7 @@ export const deadConfig: ProjectRule = {
       ...unusedGrants(context),
       ...unusedSurfaces(context),
       ...redundantSurfaces(context),
+      ...unimportedModules(context),
       ...emptyModules(context),
     ];
   },

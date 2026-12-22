@@ -7,7 +7,7 @@ root:
   modules:
     domain: { dir: src/domain }
     db: { dir: src/db }
-    api: { dir: src/api, dependencies: [domain] }
+    api: { dir: src/api, dependencies: [domain], exposes: [] }
 ```
 
 ```ts src/domain/order.ts

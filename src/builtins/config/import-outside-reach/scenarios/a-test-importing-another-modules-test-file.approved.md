@@ -6,7 +6,11 @@ root:
     extends: [warp:boundaries]
   modules:
     log: { dir: src/log, test: { modules: { tests: { files: '*.test.ts', of: [self] } } } }
-    ui: { dir: src/ui, test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [log] } } } }
+    ui:
+      dir: src/ui
+      exposes: []
+      dependencies: [log]
+      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [log] } } }
 ```
 
 ```ts src/log/log.ts
@@ -20,7 +24,9 @@ export const seed = log;
 ```
 
 ```ts src/ui/ui.ts
-export const ui = 1;
+import { log } from '../log/log.ts';
+
+export const ui = log;
 ```
 
 ```ts src/ui/ui.test.ts
@@ -35,7 +41,7 @@ warp check
 
 ```text stdout
 src/ui/ui.test.ts:1 [import-outside-reach] src/ui/ui.test.ts (test module tests of root.ui src/ui) imports src/log/log.test.ts (test module tests of root.log src/log), which src/log keeps for its own tests. Add tests to root.log.test.exposes (warp.yaml:5), or move the code.
-warp.yaml:6 [dead-config] root.ui.tests.dependencies names log, but nothing in src/ui:tests imports through it. Remove it.
+warp.yaml:10 [dead-config] root.ui.tests.dependencies names log, but nothing in src/ui:tests imports through it. Remove it.
 
 By rule and module:
   dead-config           warp.yaml     1

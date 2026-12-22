@@ -6,7 +6,7 @@ root:
     extends: [warp:boundaries]
   modules:
     domain: { dir: src/domain }
-    adapters: { dir: src/adapters, dependencies: [domain, npm:pg] }
+    adapters: { dir: src/adapters, dependencies: [domain, npm:pg], exposes: [] }
 ```
 
 ```ts src/domain/order.ts

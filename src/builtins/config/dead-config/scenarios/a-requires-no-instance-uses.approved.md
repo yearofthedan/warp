@@ -6,7 +6,7 @@ root:
     extends: [warp:boundaries]
   modules:
     log: { dir: src/log }
-    main: { files: src/main.ts, dependencies: [cards, log] }
+    main: { files: src/main.ts, dependencies: [cards, log], exposes: [] }
     cards: { dir: 'src/cards/*', archetype: card, dependencies: [log] }
 
 archetypes:
@@ -14,7 +14,7 @@ archetypes:
     requires: [log]
     exposes: [logic]
     modules:
-      logic: { files: '*.ts', dependencies: [log] }
+      logic: { files: '*.ts', dependencies: [log, sub.logic] }
       sub: { dir: '*', archetype: card, dependencies: [log] }
 ```
 
@@ -30,7 +30,9 @@ export const main = a + log;
 ```
 
 ```ts src/cards/a/a.ts
-export const a = 1;
+import { b } from './b/b.ts';
+
+export const a = b;
 ```
 
 ```ts src/cards/a/b/b.ts

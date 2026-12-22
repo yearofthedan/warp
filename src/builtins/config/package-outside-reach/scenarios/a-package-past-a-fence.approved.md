@@ -7,10 +7,11 @@ root:
   modules:
     adapters:
       dir: src/adapters
+      exposes: []
       dependencies: [npm:pg]
       modules:
-        db: { dir: db, dependencies: [npm:pg] }
-        queue: { dir: queue }
+        db: { dir: db, dependencies: [npm:pg], exposes: [] }
+        queue: { dir: queue, exposes: [] }
 ```
 
 ```ts src/adapters/db/db.ts
@@ -28,7 +29,7 @@ warp check
 ```
 
 ```text stdout
-src/adapters/queue/queue.ts:1 [package-outside-reach] src/adapters/queue/queue.ts (root.adapters.queue src/adapters/queue) imports bullmq, a package outside queue's reach. Add npm:bullmq to root.adapters.dependencies (warp.yaml:7) and root.adapters.queue.dependencies (warp.yaml:10), or move the code.
+src/adapters/queue/queue.ts:1 [package-outside-reach] src/adapters/queue/queue.ts (root.adapters.queue src/adapters/queue) imports bullmq, a package outside queue's reach. Add npm:bullmq to root.adapters.dependencies (warp.yaml:8) and root.adapters.queue.dependencies (warp.yaml:11), or move the code.
 
 By rule and module:
   package-outside-reach  src/adapters/queue  1

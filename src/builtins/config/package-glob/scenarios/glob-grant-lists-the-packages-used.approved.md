@@ -4,8 +4,8 @@ Rule: a bare npm:* or node:* in production dependencies is reported with the pac
 root:
   ruleset: [warp:boundaries]
   modules:
-    store: { dir: src/store, dependencies: ['node:*'] }
-    aws: { dir: src/aws, dependencies: ['npm:@aws-sdk/*'] }
+    store: { dir: src/store, dependencies: ['node:*'], exposes: [] }
+    aws: { dir: src/aws, dependencies: ['npm:@aws-sdk/*'], exposes: [] }
   test:
     provides: { testing: ['npm:*'] }
     modules:

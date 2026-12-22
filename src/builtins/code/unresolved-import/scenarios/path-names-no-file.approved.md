@@ -5,7 +5,7 @@ root:
   ruleset:
     extends: [warp:boundaries]
   modules:
-    ui: { dir: src/ui }
+    ui: { dir: src/ui, exposes: [] }
 ```
 
 ```ts src/ui/card.ts

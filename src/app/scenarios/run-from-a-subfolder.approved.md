@@ -5,7 +5,7 @@ root:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    ui: { dir: src/ui }
+    ui: { dir: src/ui, exposes: [] }
     domain: { dir: src/domain }
 ```
 
