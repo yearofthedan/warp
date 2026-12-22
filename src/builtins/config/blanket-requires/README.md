@@ -1,25 +1,10 @@
 # blanket-requires
 
-Report an archetype slot that its uses fill with a group as a whole, with the modules and packages the group holds.
+Report an archetype slot that its uses fill with a whole group.
 
-## Why
-
-An archetype's `requires` is its interface: what each instance needs from where it is used. A slot named after a
-group says nothing about what it takes. `requires: [testing]` takes whatever the `testing` group in scope at each use
-holds, so the archetype's interface is written somewhere else, and can differ from one use to the next. Requiring the
-modules by name keeps the interface on the archetype, where a reader looks for it.
-
-A module that names a group in its own `dependencies` passes: the group resolves there, to one thing, and nothing is
-left for a use to fill.
-
-## Rule details
-
-A group named on a use fills the slot of its own name as a whole. The rule reports each such slot once per archetype
-and group, on the `requires` or `test.requires` that declares it. A group whose entries fill slots of their own names,
-`base` filling `requires: [domain, project]`, passes, and so does a group that fills no slot.
-
-The finding sits on the config line that declares the slot. Its value is the number of entries in the group, and its
-`details` give where the slot is declared, the slot, the group, and the group's modules and packages.
+An archetype's `requires` says what each instance needs from where it is used. `requires: [testing]` says only that it
+takes whatever the `testing` group holds, which is written elsewhere and can differ from one use to the next. Requiring
+the modules by name keeps the interface on the archetype, where a reader looks for it.
 
 ## Example
 
@@ -62,16 +47,17 @@ Correct config, with the use unchanged: `testing` now fills the `shared` slot by
 
 ## How to fix
 
-Replace the slot with the modules the finding lists, and name its packages in the `dependencies` of the archetype's
-modules that import them. A package is never a slot. The uses stay as they are: the group now fills each slot by its
-entries' names. Once each package is named where it is used, [`dead-config`](../dead-config/README.md) reports any
-the archetype never imports.
+Replace the slot with the modules the finding lists, or drop it when the group holds only packages. Name each package in
+the `dependencies` of the archetype's modules that import it, since a slot can't be a package. The uses stay as they
+are.
 
-## Options
+## What counts
 
-None.
+A group fills a slot as a whole when the slot has the group's name. Each such slot is reported once per archetype and
+group, at the line that declares it. A group whose entries fill slots of their own names passes: `base` filling
+`requires: [domain, project]`. So does a module that names a group in its own `dependencies`.
 
 ## When not to use it
 
-When an archetype's slot is meant to take a kit that its uses assemble, and differs on purpose from one use to the
-next. Turn it off on those uses, `ruleset: { rules: { blanket-requires: off } }`.
+When a slot is meant to take a kit that differs on purpose from one use to the next. Turn the rule off on those uses:
+`ruleset: { rules: { blanket-requires: off } }`.
