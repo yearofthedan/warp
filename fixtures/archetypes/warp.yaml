@@ -6,7 +6,7 @@ root:
   modules:
     domain: { dir: src/domain, archetype: layer, test: { dependencies: [testing] } }
     ui: { dir: src/ui, archetype: ui, dependencies: [domain] }
-    main: { files: src/main.ts, dependencies: [domain, ui], exposes: [] }
+    main: { files: src/main.ts, dependencies: [domain, ui], public: true }
   test:
     provides: { testing: ['node:*'] }
 

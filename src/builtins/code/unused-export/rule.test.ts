@@ -75,6 +75,7 @@ root:
       test: { modules: { tests: { dir: tests, dependencies: [billing] } } }
     top: { dir: top, entry: index.ts }
     lib: { dir: lib, exposes: { files: [api.ts] } }
+    sdk: { dir: sdk, public: true, exposes: { files: [api.ts] } }
 `;
 
 const refund = 'app/billing/refund.ts';
@@ -97,6 +98,7 @@ const project = (ui: ImportEdge[]) => [
   facts('app/shared.ts', [], [exported('shared', 'app/shared.ts')]),
   facts('app/loose.ts', [], [exported('loose', 'app/loose.ts')]),
   facts('lib/api.ts', [], [exported('lib', 'lib/api.ts')]),
+  facts('sdk/api.ts', [], [exported('unused', 'sdk/api.ts')]),
 ];
 
 const uiImports = [
@@ -157,7 +159,7 @@ describe('unused-export', () => {
     ]);
   });
 
-  it('judges files modules and top-level modules by their chosen files, but not a top-level entry', () => {
+  it('judges files modules and top-level modules by their chosen files, but not a top-level entry or a public module', () => {
     assert.deepEqual(
       runAll().map(({ key }) => key),
       [

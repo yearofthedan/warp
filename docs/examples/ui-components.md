@@ -64,7 +64,7 @@ root:
           dir: '*'
           archetype: component
           dependencies: [strings, icons]
-    main: { files: src/main.ts, dependencies: [ui], exposes: [] }
+    main: { files: src/main.ts, dependencies: [ui], public: true }
   test:
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]

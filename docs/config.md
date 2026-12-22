@@ -53,6 +53,7 @@ Every boundary the config declares is a module, a key under some `modules:`. A m
 | `dependencies` | what its files may import, see [Names](#names); on a module with `modules`, also a [fence](#fences) |
 | `exposes` | what the modules that name it may import from it: a list of its own modules, `{ files: [...] }`, or `[]` for nothing. Left out, it is the module's own files and what the modules inside it expose, see [Reach](#reach) |
 | `entry` | its one way in, in place of `exposes`: a file pattern |
+| `public` | `true` when it is used from outside the project, see [Reach](#reach) |
 | `modules` | the modules inside it, on a `dir` module only: a folder holds modules, a list of files doesn't |
 | `provides` | named lists of modules and packages that its modules take together, see [Groups](#groups) |
 | `archetypes` | archetypes for it and everything inside it, see [Archetypes](#archetypes) |
@@ -72,7 +73,7 @@ root:
       exposes: { files: [index.ts] }
       modules:
         db: { dir: db, dependencies: [domain] }
-    main: { files: src/main.ts, dependencies: [adapters], exposes: [] }
+    main: { files: src/main.ts, dependencies: [adapters], public: true }
 ```
 
 - `dir` owns a folder and everything below it that no deeper module claims. `files` owns the files its patterns
@@ -290,7 +291,10 @@ outside it as [`import-outside-reach`](../src/builtins/config/import-outside-rea
   module, so keep one private with its own `exposes: []`, or list the others on the outer module. An archetype with no
   `exposes` opens each of its instances.
 - [`dead-config`](../src/builtins/config/dead-config/README.md) reports an open module that nothing imports. Write
-  `exposes: []` on one that nothing is meant to import, such as the file that starts the project.
+  `public: true` on one that is used from outside the project, such as a command or the file that starts an app, and
+  `exposes: []` on one that no module is meant to import, such as a plugin that a tool loads.
+- `public: true` changes no module's reach. What a public module lists in `exposes`, or gives as its `entry`, counts as
+  used. The `entry` of a module directly below the root is public without the mark.
 - `exposes: all` repeats the default, and `dead-config` reports it as a line to remove.
 - The surface is set by the config, separately from TypeScript's `export`. With `exposes: { files: [index.ts] }`,
   `order.ts` can export anything, and another module's import of it is still a finding.

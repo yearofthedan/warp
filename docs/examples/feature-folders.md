@@ -50,7 +50,7 @@ root:
         list: { files: index.ts, dependencies: [feature], ruleset: [warp:wiring] }
         helpers: { files: '*.ts', ruleset: [warp:toolkit] }
         feature: { dir: '*', archetype: feature, dependencies: [helpers, api] }
-    main: { files: src/main.ts, dependencies: [features], exposes: [] }
+    main: { files: src/main.ts, dependencies: [features], public: true }
   test:
     ruleset: [warp:test]
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]

@@ -3,10 +3,12 @@ import {
   type ArchetypeData,
   type ConfigData,
   type DirModuleData,
+  type ExposesData,
   type OfData,
   type ModuleData,
   type RefData,
   type TestModuleData,
+  isTestData,
 } from '../config/data.ts';
 
 export interface Folders {
@@ -19,6 +21,7 @@ export interface ModuleView {
   name?: string;
   kind: 'dir' | 'files' | 'test';
   test?: true;
+  public?: true;
   dir: string;
   archetype?: string;
   description?: string;
@@ -49,7 +52,8 @@ export const declarationOf = (config: ConfigData, module: ModuleView): ModuleDat
 export const openedOf = (config: ConfigData, tests: ModuleView): readonly OfData[] =>
   (declarationOf(config, tests) as { of?: OfData[] }).of ?? [];
 
-export const isTopLevel = (model: Model, module: ModuleView): boolean => module.parent === model.root;
+export const isPublic = (model: Model, module: ModuleView, exposes: ExposesData): boolean =>
+  module.public === true || (module.parent === model.root && exposes.kind === 'files' && exposes.entry === true);
 
 export const areSiblings = (a: ModuleView, b: ModuleView): boolean => a.parent === b.parent;
 
@@ -156,7 +160,7 @@ export const resolveModel = (config: ConfigData, folders: Folders, files: readon
     dir: '',
     archetype: rootArchetype,
     captures: {},
-    description: rootArchetype.description,
+    marks: rootArchetype.description === undefined ? {} : { description: rootArchetype.description },
   });
   const moduleOf = new Map<string, ModuleView>();
   for (const file of [...files].sort()) moduleOf.set(file, assign(resolution, file));
@@ -217,6 +221,18 @@ const isEntry = (archetype: ArchetypeData, folder: ModuleView, file: string): bo
   });
 };
 
+type Marks = Pick<ModuleView, 'test' | 'public' | 'description'>;
+
+const marksOf = (declared: ModuleData, archetype?: ArchetypeData): Marks => {
+  const test = isTestData(declared);
+  const offered = !test && ((declared.kind !== 'test' && declared.public) || archetype?.public);
+  return {
+    ...(test ? { test } : {}),
+    ...(offered ? { public: true } : {}),
+    ...(declared.description === undefined ? {} : { description: declared.description }),
+  };
+};
+
 const childModule = (
   folder: ModuleView,
   archetype: ArchetypeData,
@@ -226,14 +242,13 @@ const childModule = (
   const id = `${folder.id}:${name}`;
   let module = folder.children.find((child) => child.id === id);
   if (!module) {
-    const { description } = archetype.modules.find((declared) => declared.name === name)!;
+    const declared = archetype.modules.find((module) => module.name === name)!;
     module = {
       id,
       name,
       kind,
-      ...(kind === 'test' ? { test: true as const } : {}),
+      ...marksOf(declared),
       dir: folder.dir,
-      ...(description === undefined ? {} : { description }),
       captures: folder.captures,
       parent: folder,
       children: [],
@@ -287,25 +302,20 @@ interface Found {
   captures: Record<string, string>;
   parent?: ModuleView;
   name?: string;
-  test?: boolean;
-  description?: string;
+  marks: Marks;
 }
 
 const pathOf = (module: ModuleView): string =>
   module.parent?.name === undefined ? module.name! : `${pathOf(module.parent)}.${module.name}`;
 
-const build = (
-  resolution: Resolution,
-  { dir, archetype, captures, parent, name, test, description }: Found,
-): ModuleView => {
+const build = (resolution: Resolution, { dir, archetype, captures, parent, name, marks }: Found): ModuleView => {
   const module: ModuleView = {
     id: dir === '' ? rootId : dir,
     ...(name === undefined ? {} : { name }),
     kind: 'dir',
-    ...(test ? { test: true as const } : {}),
+    ...marks,
     dir,
     archetype: archetype.name,
-    ...(description === undefined ? {} : { description }),
     captures,
     ...(parent === undefined ? {} : { parent }),
     children: [],
@@ -335,8 +345,7 @@ const build = (
         captures: winner.captures,
         parent: module,
         name: winner.module.name,
-        test: winner.module.test === true,
-        description: winner.module.description,
+        marks: marksOf(winner.module, winner.archetype),
       }),
     );
   }

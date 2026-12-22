@@ -93,7 +93,7 @@ files.
 ## 5. Give every file a module
 
 `lib` is a folder of its own, so give it a module, and let `api` depend on it. `src/index.ts` starts the project, so
-give it a files module that depends on `api`, with `exposes: []` since no module is meant to import it. The changed
+give it a files module that depends on `api`, with `public: true` since it is used from outside the project. The changed
 lines:
 
 ```diff
@@ -104,7 +104,7 @@ lines:
      db: { dir: src/db }
 -    api: { dir: src/api, dependencies: [db, utils, 'npm:*'] }
 +    api: { dir: src/api, dependencies: [db, lib, utils, 'npm:*'] }
-+    main: { files: src/index.ts, dependencies: [api], exposes: [] }
++    main: { files: src/index.ts, dependencies: [api], public: true }
 ```
 
 ```sh
@@ -176,7 +176,7 @@ root:
     utils: { dir: src/utils }
     db: { dir: src/db }
     api: { dir: src/api, dependencies: [db, lib, utils, npm:zod] }
-    main: { files: src/index.ts, dependencies: [api], exposes: [] }
+    main: { files: src/index.ts, dependencies: [api], public: true }
   test:
     modules:
       tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }

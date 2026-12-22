@@ -44,6 +44,7 @@ export interface FilesModuleData {
   patterns: string[];
   using: RefData[];
   exposes?: Exclude<ExposesData, { kind: 'surfaces' }>;
+  public?: true;
   ruleset?: RulesetData;
   description?: string;
 }
@@ -64,6 +65,7 @@ export interface DirModuleData {
   testGroupInputs?: Record<string, RefData[]>;
   ruleset?: RulesetData;
   testRuleset?: RulesetData;
+  public?: true;
   description?: string;
 }
 
@@ -105,6 +107,7 @@ export interface ArchetypeData {
   testRequires?: string[];
   modules: ModuleData[];
   exposes?: ExposesData;
+  public?: true;
   testExposes?: Record<string, RefData[]>;
   groups?: GroupData[];
   ruleset?: RulesetData;

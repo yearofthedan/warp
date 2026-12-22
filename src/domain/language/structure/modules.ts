@@ -2,7 +2,7 @@ import type { Resolved, Scope } from '../names/scope.ts';
 import { moduleOrPackage, packageOf } from '../names/resolve.ts';
 import { bindings, references } from '../names/references.ts';
 import type { State } from './state.ts';
-import { description, dirPaths, patterns, strings } from './fields.ts';
+import { description, dirPaths, patterns, publicly, strings } from './fields.ts';
 import { exposes } from './exposes.ts';
 import type {
   ArchetypeData,
@@ -97,6 +97,7 @@ export const instance = (
     ...inputsOf(own.bound, 'inputs', 'groupInputs'),
     ...inputsOf(tests.bound, 'testInputs', 'testGroupInputs'),
     ...rulesetsAt(state, scope, where, def.ruleset, testBlock.ruleset),
+    ...publicly(state, where, def.public),
     ...description(state, where, def.description),
   };
 };
@@ -134,6 +135,7 @@ export const filesModule = (state: State, scope: Scope, name: string, def: Recor
     using: references(state, scope, `${where}.dependencies`, def.dependencies, false),
     ...(exposed && exposed.kind !== 'surfaces' ? { exposes: exposed } : {}),
     ...rulesetsAt(state, scope, where, def.ruleset, undefined),
+    ...publicly(state, where, def.public),
     ...description(state, where, def.description),
   };
   return [module];

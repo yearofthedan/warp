@@ -22,7 +22,7 @@ pnpm add -D @yearofthedan/warp
 
 A simple example: one module per folder under `src/`, with a `test:` block claiming the test files. Each module's
 `exposes` names the files other modules may import; without it, they may import every file the module owns.
-`exposes: []` on `main` says no module is meant to import it. Put this in a `warp.yaml` next to the project's
+`public: true` on `main` says it is used from outside the project, so nothing inside has to import it. Put this in a `warp.yaml` next to the project's
 `tsconfig.json`:
 
 ```yaml
@@ -33,7 +33,7 @@ root:
     db: { dir: src/db, exposes: { files: [client.ts] } }
     lib: { dir: src/lib, exposes: { files: [format.ts] } }
     api: { dir: src/api, dependencies: [db, lib, utils, npm:zod], exposes: { files: [orders.ts] } }
-    main: { files: src/index.ts, dependencies: [api], exposes: [] }
+    main: { files: src/index.ts, dependencies: [api], public: true }
   test:
     modules:
       tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest], ruleset: [warp:test] }

@@ -44,15 +44,17 @@ const described = (description: string, indent: string): string[] =>
 
 const count = (n: number, noun = 'file'): string => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
-const heading = (module: ModuleView): string => {
+const heading = (module: ModuleView): string => `${contents(module)}${module.public ? ', public' : ''}`;
+
+const contents = (module: ModuleView): string => {
   const owned = module.files.length - module.looseFiles.length;
   if (module.kind === 'files') return count(owned);
   if (module.kind === 'test') return count(owned, 'test file');
   const captures = Object.entries(module.captures)
     .map(([key, value]) => ` {${key}=${value}}`)
     .join('');
-  const contents = owned > 0 ? `, ${count(owned, module.test ? 'test file' : 'file')}` : '';
-  return `${module.name ?? 'root'}: ${module.archetype}${captures}${contents}`;
+  const files = owned > 0 ? `, ${count(owned, module.test ? 'test file' : 'file')}` : '';
+  return `${module.name ?? 'root'}: ${module.archetype}${captures}${files}`;
 };
 
 export const modelJson = (model: Model, rules?: RulesOf): string =>
@@ -63,6 +65,7 @@ export const modelJson = (model: Model, rules?: RulesOf): string =>
         name: module.name,
         kind: module.kind,
         ...(module.test ? { test: true } : {}),
+        ...(module.public ? { public: true } : {}),
         archetype: module.archetype,
         description: module.description,
         captures: module.captures,

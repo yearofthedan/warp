@@ -9,6 +9,7 @@ import {
   marker,
   moduleKeys,
   nameProblem,
+  publicly,
   record,
   rootKeys,
   strings,
@@ -175,6 +176,7 @@ const namedData = (
   return {
     name,
     ...description(state, name, def.description),
+    ...publicly(state, name, def.public),
     requires: strings(state, `${name}.requires`, def.requires),
     ...(testRequires.length > 0 ? { testRequires } : {}),
     ...marker(state, name, def.marker),
@@ -273,6 +275,7 @@ const inlineDir = (
     using: fence ? fence.own.using : references(state, scope, `${where}.dependencies`, def.dependencies, test),
     ...(fence ? inputsOf(fence.own.bound, 'inputs', 'groupInputs') : {}),
     ...(fence ? inputsOf(fence.tests.bound, 'testInputs', 'testGroupInputs') : {}),
+    ...publicly(state, where, def.public),
     ...description(state, where, def.description),
   };
 };

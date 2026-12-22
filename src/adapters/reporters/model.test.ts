@@ -75,7 +75,7 @@ root:
   modules:
     domain: { dir: src/domain, description: The model of an order }
     components: { dir: 'src/*', archetype: component }
-    main: { files: src/main.ts, description: "Starts the app.\\nWires the adapters.\\n" }
+    main: { files: src/main.ts, public: true, description: "Starts the app.\\nWires the adapters.\\n" }
 archetypes:
   plain:
     modules: {}
@@ -109,7 +109,7 @@ describe('modelText with descriptions', () => {
         '  src/card  components: component {name=card}',
         '    src/card:dom  1 file',
         '      Draws it',
-        '  (root):main  1 file',
+        '  (root):main  1 file, public',
         '    Starts the app.',
         '    Wires the adapters.',
         '',
