@@ -1,17 +1,11 @@
 import { SyntaxKind } from 'typescript/ast';
 import type { Expression, Identifier, Node, PropertyAccessExpression } from 'typescript/ast';
-import {
-  isCallExpression,
-  isHeritageClause,
-  isIdentifier,
-  isNonNullExpression,
-  isParenthesizedExpression,
-  isPropertyAccessExpression,
-} from 'typescript/ast/is';
+import { isCallExpression, isHeritageClause, isIdentifier, isPropertyAccessExpression } from 'typescript/ast/is';
 import { SignatureKind, type Symbol, SymbolFlags } from 'typescript/sync';
 import type { Chain, Declared, Hop } from '../../../../domain/facts/facts.ts';
 import { enclosingFunction } from './enclosing.ts';
 import { type Resolver, type Source, walk } from '../source/source.ts';
+import { unwrap } from './unwrap.ts';
 
 export const fileChains = (source: Source, resolver: Resolver): Chain[] => {
   const declared = declaredIn(source, resolver);
@@ -43,9 +37,6 @@ const skipped = (node: Node): boolean =>
   node.kind === SyntaxKind.InterfaceDeclaration ||
   node.kind === SyntaxKind.TypeAliasDeclaration ||
   (isHeritageClause(node) && node.token === SyntaxKind.ImplementsKeyword);
-
-const unwrap = (expression: Expression): Expression =>
-  isParenthesizedExpression(expression) || isNonNullExpression(expression) ? unwrap(expression.expression) : expression;
 
 const isCalled = (node: Node): boolean => isCallExpression(node.parent) && node.parent.expression === node;
 
