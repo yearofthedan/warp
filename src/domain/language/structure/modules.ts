@@ -1,32 +1,13 @@
 import { type Resolved, projectName, type Scope } from '../names/scope.ts';
 import { moduleOrPackage, packageOf } from '../names/resolve.ts';
 import { bindings, references } from '../names/references.ts';
-import type { State } from './state.ts';
-import { description, dirPaths, patterns, publicly, strings } from './fields.ts';
+import type { Fence, State } from './state.ts';
+import { checkKeys, description, dirPaths, flag, nameProblem, patterns, publicly, record, strings } from './fields.ts';
 import { exposes } from './exposes.ts';
-import type {
-  ArchetypeData,
-  DirModuleData,
-  FilesModuleData,
-  ModuleData,
-  OfData,
-  RefData,
-  TestModuleData,
-} from '../../config/data.ts';
+import { passes } from './passed.ts';
+import { rulesetsAt } from './rulesets.ts';
+import type { DirModuleData, FilesModuleData, ModuleData, OfData, RefData, TestModuleData } from '../../config/data.ts';
 import { isName, isRecord, list } from '../shared/shared.ts';
-
-export const rulesetsAt = (
-  state: State,
-  scope: Scope,
-  where: string,
-  ruleset: unknown,
-  testRuleset: unknown,
-): Pick<ArchetypeData, 'ruleset' | 'testRuleset'> => {
-  const names = (entry: string, at: string) => moduleOrPackage(state, scope, entry, false, at);
-  const own = state.ruleset(ruleset, `${where}.ruleset`, names);
-  const tests = state.ruleset(testRuleset, `${where}.test.ruleset`, names);
-  return { ...(own ? { ruleset: own } : {}), ...(tests ? { testRuleset: tests } : {}) };
-};
 
 const self = (state: State, scope: Scope, where: string): OfData[] => {
   if (scope.archetype === projectName && !scope.passes)
@@ -36,7 +17,7 @@ const self = (state: State, scope: Scope, where: string): OfData[] => {
   return [{ kind: 'self' }];
 };
 
-export const tests = (state: State, scope: Scope, where: string, value: unknown): OfData[] | undefined => {
+const tests = (state: State, scope: Scope, where: string, value: unknown): OfData[] | undefined => {
   if (value === undefined) return undefined;
   return strings(state, `${where}.of`, value).flatMap((entry): OfData[] => {
     if (entry === 'self') return self(state, scope, where);
@@ -54,7 +35,7 @@ export const tests = (state: State, scope: Scope, where: string, value: unknown)
   });
 };
 
-export const testFiles = (state: State, scope: Scope, name: string, def: Record<string, unknown>): TestModuleData => {
+const testFiles = (state: State, scope: Scope, name: string, def: Record<string, unknown>): TestModuleData => {
   const where = `${scope.archetype}.${name}`;
   if (def.modules !== undefined) state.fail(`${where}: a files module has no modules; use dir for a folder of them`);
   const exposed = exposes(state, scope, `${where}.exposes`, def.exposes, undefined, false, true);
@@ -79,7 +60,7 @@ const claimed = (
     ? { patterns: [], adds: true }
     : { patterns: patterns(state, `${where}.files`, def.files) };
 
-export const instance = (
+const instance = (
   state: State,
   scope: Scope,
   name: string,
@@ -122,7 +103,7 @@ export const instance = (
 
 const requiresOf = (value: unknown): string[] => [value ?? []].flat().filter(isName);
 
-export const inputsOf = <Single extends string, Many extends string>(
+const inputsOf = <Single extends string, Many extends string>(
   bound: Record<string, Resolved>,
   single: Single,
   many: Many,
@@ -137,7 +118,7 @@ export const inputsOf = <Single extends string, Many extends string>(
   } as Partial<Record<Single, Record<string, RefData>> & Record<Many, Record<string, RefData[]>>>;
 };
 
-export const filesModule = (state: State, scope: Scope, name: string, def: Record<string, unknown>): ModuleData[] => {
+const filesModule = (state: State, scope: Scope, name: string, def: Record<string, unknown>): ModuleData[] => {
   const where = `${scope.archetype}.${name}`;
   for (const key of ['modules', 'entry'].filter((key) => def[key] !== undefined))
     state.fail(`${where}.${key}: a files module has no modules; use dir for a folder of them`);
@@ -157,4 +138,90 @@ export const filesModule = (state: State, scope: Scope, name: string, def: Recor
     ...description(state, where, def.description),
   };
   return [module];
+};
+
+const inherited = (state: State, where: string, def: Record<string, unknown>): { inherited?: true } => {
+  if (!flag(state, `${where}.inherited`, def.inherited)) return {};
+  if (def.dir !== undefined || def.archetype !== undefined)
+    state.fail(
+      `${where}.inherited: each module below looks for files in its own folder; give this module files, not dir or archetype`,
+    );
+  return { inherited: true };
+};
+
+export const productionModule = (state: State, scope: Scope, name: string, raw: unknown): ModuleData[] => {
+  const where = `${scope.archetype}.${name}`;
+  const def = record(state, where, raw);
+  if (nameProblem(name)) state.fail(`${where}: a module's name has no dots, not '${name}'`);
+  if (name === 'self')
+    state.fail(`${where}: self names the module that declares tests in of; give this module another name`);
+  checkKeys(state, where, def, 'module');
+  const inner: Scope = { ...scope, own: name };
+  if (def.archetype !== undefined) return [instance(state, inner, name, def, false)];
+  if (def.dir !== undefined && def.files !== undefined) state.fail(`${where}: a module has dir or files, not both`);
+  if (def.dir !== undefined) return [inlineDir(state, inner, name, def, false)];
+  if (def.files === undefined) {
+    state.fail(`${where}: expected dir, files or an archetype`);
+    return [];
+  }
+  return filesModule(state, inner, name, def);
+};
+
+export const testModule = (state: State, scope: Scope, name: string, raw: unknown): ModuleData[] => {
+  const where = `${scope.archetype}.${name}`;
+  const def = record(state, where, raw);
+  if (nameProblem(name)) state.fail(`${where}: a module's name has no dots, not '${name}'`);
+  if (name === 'self')
+    state.fail(`${where}: self names the module that declares tests in of; give this module another name`);
+  checkKeys(state, where, def, 'testModule');
+  const passing = inherited(state, where, def);
+  const inner: Scope = { ...scope, own: name, ...(passes(def) ? { passes: true as const } : {}) };
+  const { own: _, ...opening } = inner;
+  const of = tests(state, opening, where, def.of);
+  const opened = of === undefined ? {} : { of };
+  if (def.archetype !== undefined) return [{ ...instance(state, inner, name, def, true), ...opened }];
+  if (def.dir !== undefined && def.files !== undefined) state.fail(`${where}: a module has dir or files, not both`);
+  if (def.dir !== undefined) return [{ ...inlineDir(state, inner, name, def, true), ...opened }];
+  return [{ ...testFiles(state, inner, name, def), ...passing, ...opened }];
+};
+
+const inlineDir = (
+  state: State,
+  scope: Scope,
+  name: string,
+  def: Record<string, unknown>,
+  test: boolean,
+): DirModuleData => {
+  const where = `${scope.archetype}.${name}`;
+  const fenced = def.modules !== undefined && def.dependencies !== undefined;
+  const testDependencies = isRecord(def.test) ? def.test.dependencies : undefined;
+  if (testDependencies !== undefined && !fenced)
+    state.fail(
+      `${where}.test.dependencies: adds to the fence that dependencies draws around a module's modules; ${where} has no fence`,
+    );
+  const fence: Fence | undefined = fenced
+    ? {
+        own: bindings(state, scope, `${where}.dependencies`, def.dependencies, test),
+        tests: bindings(state, scope, `${where}.test.dependencies`, testDependencies, true),
+      }
+    : undefined;
+  state.archetype(where, def, {
+    block: 'module',
+    parent: scope,
+    test,
+    kinds: scope.kinds,
+    ...(fence ? { fence } : {}),
+  });
+  return {
+    kind: 'dir',
+    name,
+    paths: dirPaths(state, `${where}.dir`, def.dir),
+    archetype: where,
+    ...(test ? { test: true as const } : {}),
+    using: fence ? fence.own.using : references(state, scope, `${where}.dependencies`, def.dependencies, test),
+    ...(fence ? inputsOf(fence.own.bound, 'inputs', 'groupInputs') : {}),
+    ...(fence ? inputsOf(fence.tests.bound, 'testInputs', 'testGroupInputs') : {}),
+    ...publicly(state, where, def.public),
+    ...description(state, where, def.description),
+  };
 };
