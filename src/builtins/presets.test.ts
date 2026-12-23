@@ -36,6 +36,7 @@ describe('warp:toolkit', () => {
       ['file-cohesion', ['strings/a.ts']],
       ['export-consumers', ['strings/a.ts']],
       ['export-surface', ['strings/a.ts']],
+      ['over-familiar-file', ['strings/a.ts']],
     ]);
   });
 });

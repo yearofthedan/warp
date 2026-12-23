@@ -8,6 +8,7 @@ import { exportSurface } from './code/export-surface/rule.ts';
 import { importOutsideReach } from './config/import-outside-reach/rule.ts';
 import { fileCohesion } from './code/file-cohesion/rule.ts';
 import { functionCohesion } from './code/function-cohesion/rule.ts';
+import { overFamiliarFile } from './code/over-familiar-file/rule.ts';
 import { moduleDependencies } from './code/module-dependencies/rule.ts';
 import { moduleSize } from './code/module-size/rule.ts';
 import { moduleCycle } from './code/module-cycle/rule.ts';
@@ -41,7 +42,7 @@ const ruleClasses = {
     unusedExport,
   ],
   cohesion: [functionCohesion, cognitiveComplexity, classCohesion, fileCohesion, moduleSize],
-  coupling: [exportConsumers, exportSpread, exportSurface, moduleDependencies, repeatedDerivation],
+  coupling: [exportConsumers, exportSpread, exportSurface, moduleDependencies, overFamiliarFile, repeatedDerivation],
   deadCode: [deadExport, deadMethod],
 };
 
@@ -69,7 +70,14 @@ export const warp: Plugin = {
     cohesion: on(ruleClasses.cohesion),
     coupling: on(ruleClasses.coupling),
     'dead-code': on(ruleClasses.deadCode),
-    toolkit: { rules: { 'export-consumers': 'off', 'export-surface': 'off', 'file-cohesion': 'off' } },
+    toolkit: {
+      rules: {
+        'export-consumers': 'off',
+        'export-surface': 'off',
+        'over-familiar-file': 'off',
+        'file-cohesion': 'off',
+      },
+    },
     wiring: { rules: { 'module-dependencies': 'off', 'export-spread': 'off' } },
     test: { rules: { 'function-cohesion': 'off', 'cognitive-complexity': 'off' } },
   },

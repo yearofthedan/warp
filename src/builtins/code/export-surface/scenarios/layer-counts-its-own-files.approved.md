@@ -3,7 +3,6 @@ Rule: a module that holds submodules counts only the names declared in its own f
 ```yaml warp.yaml
 project:
   ruleset:
-    extends: [warp:coupling]
     rules: { export-surface: { max: 2 } }
   modules:
     domain:

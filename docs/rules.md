@@ -40,7 +40,8 @@ covers writing your own.
 
 ## Coupling
 
-`warp:coupling` checks how many connections each module makes to and from others.
+`warp:coupling` checks how many connections each module makes to and from others, and how many of a
+file's names have one other file as their only user.
 
 | Rule | Reports | Options |
 | --- | --- | --- |
@@ -48,6 +49,7 @@ covers writing your own.
 | [`export-spread`](../src/builtins/code/export-spread/README.md) | A module more of whose children use one outside value than `max`. | `max`, `ignore` |
 | [`export-surface`](../src/builtins/code/export-surface/README.md) | A module from whose own files other modules import more names than `max`. | `max` |
 | [`module-dependencies`](../src/builtins/code/module-dependencies/README.md) | A module whose imports cross more boundaries than `max`. | `max`, `ignore` |
+| [`over-familiar-file`](../src/builtins/code/over-familiar-file/README.md) | A file when one other file is the only user of more of its names than `max`. | `max` |
 | [`repeated-derivation`](../src/builtins/code/repeated-derivation/README.md) | The same join on other modules' data, made by hand in two or more modules. | |
 
 ## Dead code
