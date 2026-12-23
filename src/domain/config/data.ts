@@ -11,6 +11,8 @@ export interface ModuleRefData {
   surface?: string;
   up?: number;
   top?: true;
+  each?: true;
+  written?: RefData;
 }
 
 export interface RequiredRefData {
@@ -18,6 +20,8 @@ export interface RequiredRefData {
   group?: GroupOrigin;
   name: string;
   surface?: string;
+  up?: number;
+  written?: RefData;
 }
 
 export interface PackageRefData {
@@ -71,6 +75,8 @@ export interface DirModuleData {
 
 export interface TestModuleData {
   kind: 'test';
+  inherited?: true;
+  adds?: true;
   name: string;
   patterns: string[];
   of?: OfData[];

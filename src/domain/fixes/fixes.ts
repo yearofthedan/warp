@@ -9,6 +9,7 @@ import {
 } from '../config/data.ts';
 import { show } from '../config/text.ts';
 import { exposesOf } from '../surface/exposesOf.ts';
+import { inheritedAt } from '../model/inherited.ts';
 import { verdicts } from '../model/reach.ts';
 import {
   ancestors,
@@ -71,6 +72,13 @@ const withModule = (config: ConfigData, archetype: string, name: string, change:
     modules: data.modules.map((module) => (module.name === name ? change(module) : module)),
   }));
 
+const withOwnLine = (config: ConfigData, archetype: string, name: string): ConfigData =>
+  withArchetype(config, archetype, (data) =>
+    data.modules.some((module) => module.name === name)
+      ? data
+      : { ...data, modules: [...data.modules, { kind: 'test', name, adds: true, patterns: [], using: [] }] },
+  );
+
 const declarationSite = (config: ConfigData, module: ModuleView): Site => {
   const holder = module.parent!;
   const archetype = holder.archetype!;
@@ -78,9 +86,14 @@ const declarationSite = (config: ConfigData, module: ModuleView): Site => {
     label: `${archetype}.${module.name}.dependencies`,
     holder,
     add: (from, ref) =>
-      withModule(from, archetype, module.name!, (data) => ({ ...data, using: [...data.using, ref] }) as ModuleData),
+      withModule(
+        withOwnLine(from, archetype, module.name!),
+        archetype,
+        module.name!,
+        (data) => ({ ...data, using: [...data.using, ref] }) as ModuleData,
+      ),
     self: module.name!,
-    named: declarationOf(config, module)!.using,
+    named: archetypeOf(config, holder)!.modules.find((own) => own.name === module.name)?.using ?? [],
     tests: module.test === true,
   };
 };
@@ -141,7 +154,7 @@ const levels = (config: ConfigData, holder: ModuleView): ModuleView[] => {
 };
 
 const declares = (config: ConfigData, level: ModuleView, name: string): boolean =>
-  archetypeOf(config, level)!.modules.some((module) => module.name === name);
+  archetypeOf(config, level)!.modules.some((module) => module.name === name) || inheritedAt(config, level).has(name);
 
 const inputsOf = (config: ConfigData, site: Site): RefData[] => {
   const named = config.archetypes[namedArchetype(config, site.holder.archetype!)]!;
@@ -193,7 +206,7 @@ const usingChanges = function* (search: Search, config: ConfigData): Generator<C
   }
 };
 
-const refKey = (ref: RefData): string => `${show(ref)}@${ref.kind === 'module' ? (ref.up ?? 0) : 0}`;
+const refKey = (ref: RefData): string => `${show(ref)}@${ref.kind === 'package' ? 0 : (ref.up ?? 0)}`;
 
 const groupsInScope = (config: ConfigData, site: Site): { name: string; refs: RefData[] }[] =>
   levels(config, site.holder).flatMap((level, up) =>

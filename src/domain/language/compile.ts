@@ -2,6 +2,7 @@ import { ConfigError } from '../errors/configError.ts';
 import type { ArchetypeData, ConfigData } from '../config/data.ts';
 import { defined, type Fail, isName, isRecord } from './shared/shared.ts';
 import { checkReferences } from './checks/references.ts';
+import { checkInheritance, inheritance } from './checks/inheritance.ts';
 import { checkInputs, markTests } from './checks/requirements.ts';
 import { type Check, rulesets as namedRulesets, toRules } from './rulesets/rulesets.ts';
 import { parseStructure } from './structure/structure.ts';
@@ -34,11 +35,13 @@ export const compileConfig = (
   checkPlugins(raw.plugins, plugins, fail);
   const check: Check = { fail, ruleIds, options, moduleOptions };
   const named = namedRulesets(raw.rulesets, rulesets, (value, at, names) => toRules(check, value, at, names), fail);
-  const structure = parseStructure(raw.root, raw.archetypes, fail, named.parse);
+  const structure = parseStructure(raw, fail, named.parse);
   named.checkUsed();
   failed();
-  checkReferences(structure.archetypes, structure.pending, fail);
   markTests(structure.archetypes, fail);
+  const passing = inheritance(structure.archetypes);
+  checkInheritance(structure.archetypes, passing, fail);
+  checkReferences(structure.archetypes, passing, structure.pending, fail);
   checkInputs(structure.archetypes, structure.pending, fail);
   const config: ConfigData = {
     file,

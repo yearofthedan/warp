@@ -78,12 +78,14 @@ const moduleRef = (state: Naming, scope: Scope, name: Name): RefData | null | un
     return null;
   }
   const up = levelsOf(scope).indexOf(found);
+  const each = scope.passes && scope.inherited.has(name.module) && !name.top;
   const ref: RefData = {
     kind: 'module',
     module: name.module,
     ...(name.surface === undefined ? {} : { surface: name.surface }),
-    ...(up > 0 ? { up } : {}),
+    ...(each || up === 0 ? {} : { up }),
     ...(name.top ? { top: true as const } : {}),
+    ...(each ? { each } : {}),
   };
   state.pending.push({ ref, where: name.where, archetype: found.archetype, tests: name.tests });
   return ref;

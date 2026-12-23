@@ -2,7 +2,7 @@ import { type ExposesData, isTestData } from '../../../domain/config/data.ts';
 import { exposesOf } from '../../../domain/surface/exposesOf.ts';
 import { isPublic, type ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding } from '../../../domain/rules/rule.ts';
-import { childrenNamed, type Context, instancesOf, type Layer, named, unused, within } from './declarations.ts';
+import { holdersOf, type Context, instancesOf, type Layer, named, unused, within } from './declarations.ts';
 
 interface Declared {
   declaredIn: string;
@@ -99,7 +99,7 @@ const written = (context: Context): Written[] =>
               layer: isTestData(module) ? 'test' : 'production',
               exposes: module.exposes,
               unwritten: exposesOf({}),
-              holders: childrenNamed(context, instancesOf(context, archetype.name), module.name),
+              holders: holdersOf(context, module),
             },
           ]
         : [],

@@ -53,13 +53,23 @@ export const testFiles = (state: State, scope: Scope, name: string, def: Record<
   return {
     kind: 'test',
     name,
-    patterns: patterns(state, `${where}.files`, def.files),
+    ...claimed(state, name, where, def),
     using: references(state, scope, `${where}.dependencies`, def.dependencies, true),
     ...(exposed && exposed.kind !== 'surfaces' ? { exposes: exposed } : {}),
     ...rulesetsAt(state, scope, where, def.ruleset, undefined),
     ...description(state, where, def.description),
   };
 };
+
+const claimed = (
+  state: State,
+  name: string,
+  where: string,
+  def: Record<string, unknown>,
+): Pick<TestModuleData, 'patterns' | 'adds'> =>
+  def.files === undefined && state.passed.has(name)
+    ? { patterns: [], adds: true }
+    : { patterns: patterns(state, `${where}.files`, def.files) };
 
 export const instance = (
   state: State,
@@ -83,7 +93,7 @@ export const instance = (
   const slots = { archetype: named, requires: requiresOf(raw.requires) };
   const own = bindings(state, scope, `${where}.dependencies`, def.dependencies, test, slots);
   const testBlock = isRecord(def.test) ? def.test : {};
-  for (const field of Object.keys(testBlock).filter((at) => at !== 'dependencies' && at !== 'ruleset'))
+  for (const field of Object.keys(testBlock).filter((at) => !['dependencies', 'ruleset'].includes(at)))
     state.fail(`${where}.test.${field}: ${named} defines its test code; declare ${field} there`);
   const testSlots = { archetype: named, requires: requiresOf(isRecord(raw.test) ? raw.test.requires : undefined) };
   const tests = bindings(state, scope, `${where}.test.dependencies`, testBlock.dependencies, true, testSlots);

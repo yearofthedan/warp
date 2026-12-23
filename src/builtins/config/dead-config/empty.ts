@@ -1,31 +1,35 @@
 import { isTestData, type ModuleData } from '../../../domain/config/data.ts';
+import { inheritedAt } from '../../../domain/model/inherited.ts';
 import type { ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding } from '../../../domain/rules/rule.ts';
-import { childrenNamed, type Context, instancesOf, type Layer, named, unused } from './declarations.ts';
+import { type Context, holdersOf, instancesOf, named, unused } from './declarations.ts';
 
 export const emptyModules = (context: Context): Finding[] =>
   Object.values(context.config.archetypes).flatMap((archetype) => {
     const instances = instancesOf(context, archetype.name);
-    const on = instances.some((instance) => context.atModule(instance).on);
-    const declared = archetype.modules.map((module) => ({
-      module,
-      name: module.name,
-      layer: isTestData(module) ? ('test' as const) : ('production' as const),
-    }));
-    return declared
-      .filter(({ name }) => on && childrenNamed(context, instances, name).length === 0)
-      .map(({ module, name, layer }) => empty(context, `${archetype.name}.${name}`, module, layer, instances));
+    if (!instances.some((instance) => context.atModule(instance).on)) return [];
+    return archetype.modules
+      .filter((module) => holdersOf(context, module).length === 0)
+      .map((module) => {
+        const declaredIn = `${archetype.name}.${module.name}`;
+        return unused(context.config, declaredIn, `${declaredIn} ${problem(context, module, instances)}`, {
+          kind: 'empty',
+          declaredIn,
+          layer: isTestData(module) ? 'test' : 'production',
+          selector: selectorText(module),
+        });
+      });
   });
 
-const empty = (context: Context, declaredIn: string, module: ModuleData, layer: Layer, instances: ModuleView[]) => {
-  const selector = selectorText(module);
-  const where = instances.map(named).join(', ');
-  return unused(
-    context.config,
-    declaredIn,
-    `${declaredIn} matches no files: ${selector} finds nothing in ${where}. Fix the pattern, or remove the module.`,
-    { kind: 'empty', declaredIn, layer, selector },
-  );
+const problem = ({ config }: Context, module: ModuleData, instances: ModuleView[]): string => {
+  const test = module.kind === 'test' ? module : undefined;
+  const places = instances.map(named).join(', ');
+  const where = test?.inherited ? `any module that inherits it from ${places}` : places;
+  if (!test?.adds) {
+    return `matches no files: ${selectorText(module)} finds nothing in ${where}. Fix the pattern, or remove the module.`;
+  }
+  const whole = inheritedAt(config, instances[0]!).get(module.name)!.data;
+  return `adds to the inherited ${module.name}, but ${selectorText(whole)} finds nothing in ${where}. Remove it.`;
 };
 
 const shown = (patterns: readonly string[]): string => {

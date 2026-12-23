@@ -50,4 +50,21 @@ archetypes:
       ],
     );
   });
+
+  it('says why an inherited test module leaves a test outside every module', () => {
+    const inherited = yaml.replace(
+      '  modules:\n',
+      "  test: { modules: { unit: { inherited: true, files: ['**/*.test.ts', '**/*.slow.ts'], of: [self] }, e2e: { files: 'e2e/*.ts' } } }\n  modules:\n",
+    );
+    const files = ['stray.test.ts', 'other.ts', 'loud/d.test.ts'];
+    const config = loadConfigData(parse(inherited)).config;
+    const findings = checkModel(config, resolveModel(config, folders(files), files), { files: [] }, [unclaimedFile]);
+    assert.deepEqual(
+      findings.map(({ message }) => message),
+      [
+        "other.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.",
+        'stray.test.ts is in no module of the root, so nothing says what it may import. root.unit is inherited, so it covers only tests in the folders of the modules below the root. Move this test into the folder of the module it tests, or add a test module to root.test.modules that matches it and names what it tests in of.',
+      ],
+    );
+  });
 });

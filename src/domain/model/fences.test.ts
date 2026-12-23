@@ -301,7 +301,7 @@ root:
         ),
       ),
       [
-        'root.helpers: unknown key test; a module takes description, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
+        'root.helpers: unknown key test; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
       ],
     );
   });

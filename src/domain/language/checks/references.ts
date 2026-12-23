@@ -5,7 +5,8 @@ import {
   type ModuleData,
   type ModuleRefData,
 } from '../../config/data.ts';
-import type { PendingRef } from '../names/scope.ts';
+import { type PendingRef, rootName } from '../names/scope.ts';
+import type { Inheritance } from './inheritance.ts';
 import { type Fail, list } from '../shared/shared.ts';
 import { show } from '../../config/text.ts';
 import { exposesOf } from '../../surface/exposesOf.ts';
@@ -13,19 +14,27 @@ import { exposesText } from '../../surface/exposesText.ts';
 
 export const checkReferences = (
   archetypes: Record<string, ArchetypeData>,
+  passing: Inheritance,
   pending: readonly PendingRef[],
   fail: Fail,
 ) => {
   for (const entry of pending) {
-    const problem = refProblem(archetypes, entry);
+    const problem = refProblem(archetypes, passing, entry);
     if (problem) fail(`${entry.where}: '${[show(entry.ref), ...(entry.opens ?? [])].join('.')}': ${problem}`);
   }
 };
 
-const refProblem = (archetypes: Record<string, ArchetypeData>, entry: PendingRef) => {
+const refProblem = (archetypes: Record<string, ArchetypeData>, passing: Inheritance, entry: PendingRef) => {
   const { ref, archetype, tests, surface, opens } = entry;
   if (ref.kind !== 'module') return undefined;
-  const module = archetypes[archetype]?.modules.find((candidate) => candidate.name === ref.module);
+  const uses = passing.get(archetype) ?? [];
+  const written = archetypes[archetype]?.modules.find((candidate) => candidate.name === ref.module);
+  if (written?.kind === 'test' && written.inherited && archetype === rootName && !ref.each)
+    return `${ref.module} is for the modules below the root, which has no ${ref.module} of its own`;
+  const module = written ?? uses[0]?.get(ref.module)?.module;
+  if (archetypes[archetype]?.test && !module) return `${archetype} is test code, which inherits nothing`;
+  if (!written && uses.some((above) => !above.has(ref.module)))
+    return `not every module that uses ${archetype} inherits a ${ref.module}`;
   if (!module) return undefined;
   return opens ? pathProblem(archetypes, module, opens) : namingProblem(archetypes, module, ref, tests, surface);
 };

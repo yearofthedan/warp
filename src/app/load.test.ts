@@ -524,7 +524,7 @@ archetypes:
 `),
       [
         'root.c.dependencies: two entries are named a; rename one with a map',
-        'root.fx: unknown key test; a module takes description, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
+        'root.fx: unknown key test; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
         'root.fx.test.provides: root.fx is test code; give its modules dependencies',
         'root.fx.test.exposes: root.fx is test code; what it exposes is for tests already',
       ],

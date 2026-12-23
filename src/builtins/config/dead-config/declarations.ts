@@ -1,5 +1,5 @@
-import type { ConfigData } from '../../../domain/config/data.ts';
-import type { ModuleView } from '../../../domain/model/resolve.ts';
+import type { ConfigData, ModuleData } from '../../../domain/config/data.ts';
+import { isWrittenAs, type ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding, ProjectContext } from '../../../domain/rules/rule.ts';
 
 export const id = 'dead-config';
@@ -26,8 +26,10 @@ export const holding = ({ model, project }: Omit<Context, 'held'>): ReadonlySet<
 export const instancesOf = ({ model, held }: Context, archetype: string): ModuleView[] =>
   model.modules.filter((module) => module.archetype === archetype && held.has(module));
 
-export const childrenNamed = ({ held }: Context, instances: readonly ModuleView[], name: string): ModuleView[] =>
-  instances.flatMap((instance) => instance.children.filter((child) => child.name === name && held.has(child)));
+export const holdersOf = ({ config, model, held }: Context, line: ModuleData): ModuleView[] =>
+  model.modules
+    .flatMap((module) => module.children)
+    .filter((module) => held.has(module) && isWrittenAs(config, module, line));
 
 export const named = (module: ModuleView): string => (module.parent === undefined ? 'the root' : module.id);
 
