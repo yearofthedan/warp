@@ -481,15 +481,18 @@ A ruleset turns rules on or off and sets their options. No rule runs until a rul
 project, a module or an archetype applies to everything inside, and in a `test:` block to its test code. Each place
 inside adds its own on top, as nested ESLint configs do.
 
-Four of warp's rulesets each turn on a class of built-in rules, listed in [rules.md](rules.md). Most projects start
-from the first three on the project, and add `warp:dead-code` to find exports and methods that edits leave behind:
+Five of warp's rulesets turn on built-in rules, listed in [rules.md](rules.md). Most projects start from
+`warp:boundaries`, `warp:cohesion` and `warp:coupling` on the project, and add `warp:exposure` to find what is more
+visible than it needs to be. `warp:cohesion:opinionated` holds the stricter cohesion rules, and goes beside
+`warp:cohesion`:
 
 | Ruleset | Turns on the rules that check |
 | --- | --- |
-| `warp:boundaries` | that the module graph is the declared one: reach, cycles, loose files, dead config, and surface names no other module imports. |
+| `warp:boundaries` | that the module graph is the declared one: reach, cycles, loose files and dead config. |
 | `warp:cohesion` | that each function, class, file and module holds one idea. |
+| `warp:cohesion:opinionated` | that a function's statements all belong together. |
 | `warp:coupling` | how many connections each module makes to and from others, and how many of a file's names have one other file as their only user. |
-| `warp:dead-code` | that each export is used by another file, and each public method is called from outside its class, by more than tests. |
+| `warp:exposure` | that nothing is more visible than its use needs, and that a module offers each name one way. |
 
 The other three turn off the rules that misfire on one kind of code:
 

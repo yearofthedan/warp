@@ -89,7 +89,7 @@ interface Resolution {
   errors: Set<string>;
 }
 
-export const projectId = '(project)';
+const projectId = '(project)';
 
 const placeholders = /\{(\w+)\}/g;
 

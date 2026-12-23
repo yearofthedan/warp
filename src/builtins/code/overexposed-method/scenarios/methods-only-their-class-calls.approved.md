@@ -2,7 +2,7 @@ Rule: a public method that only its class calls is reported, to make private, or
 
 ```yaml warp.yaml
 project:
-  ruleset: [warp:dead-code]
+  ruleset: [warp:exposure]
   modules:
     orders: { dir: src/orders }
     app: { files: src/main.ts, dependencies: [orders], public: true }

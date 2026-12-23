@@ -31,8 +31,6 @@ export interface Grant {
   via?: readonly RefData[];
 }
 
-export const grantText = ({ owner, ref }: Grant): string => (ref === undefined ? owner : `${owner} uses ${ref}`);
-
 export type Refusal =
   | { reason: 'private'; hiddenBy: ModuleView }
   | { reason: 'above' }

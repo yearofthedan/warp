@@ -3,7 +3,8 @@ import { beforeEach, describe, it } from 'vite-plus/test';
 import { parse } from 'yaml';
 import type { ConfigData } from '../config/data.ts';
 import { compileConfig } from '../language/compile.ts';
-import { grantText, type Verdict, verdicts } from './reach.ts';
+import { type Verdict, verdicts } from './reach.ts';
+import { grantText } from '../../testing/grantText.ts';
 
 import { type Folders, type Model, resolveModel } from './resolve.ts';
 

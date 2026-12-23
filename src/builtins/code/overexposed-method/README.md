@@ -8,7 +8,7 @@ It looks like something other code depends on, so changing it seems riskier than
 
 ```yaml
 project:
-  ruleset: [warp:dead-code]
+  ruleset: [warp:exposure]
   modules:
     orders: { dir: src/orders }
     app: { files: src/main.ts, dependencies: [orders], public: true }

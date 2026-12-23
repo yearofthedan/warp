@@ -4,7 +4,7 @@ import type { Verdicts } from '../domain/model/reach.ts';
 import { kindName, show } from '../domain/config/text.ts';
 import type { Model } from '../domain/model/resolve.ts';
 
-export const refText = (ref: RefData): string => show(ref);
+const refText = (ref: RefData): string => show(ref);
 
 export const sentence = (parts: readonly string[]): string =>
   parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;

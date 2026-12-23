@@ -15,6 +15,7 @@ const rulesetKeys = ['extends', 'rules'];
 interface Named {
   local: ReadonlyMap<string, unknown>;
   shared: Readonly<Record<string, unknown>>;
+  renamed: Readonly<Record<string, string>>;
   parseRules: ParseRules;
   fail: Fail;
   extended: Set<string>;
@@ -25,10 +26,12 @@ export const rulesets = (
   shared: Readonly<Record<string, unknown>>,
   parseRules: ParseRules,
   fail: Fail,
+  renamed: Readonly<Record<string, string>> = {},
 ): Rulesets => {
   const state: Named = {
     local: localRulesets(named, fail),
     shared,
+    renamed,
     parseRules,
     fail,
     extended: new Set(),
@@ -66,11 +69,15 @@ const flatten = (state: Named, value: unknown, at: string, seen: readonly string
   return own ? [...bases, own] : bases;
 };
 
+const unknownRuleset = ({ shared, local, renamed }: Named, name: string): string =>
+  Object.hasOwn(renamed, name)
+    ? `${name} is now called ${renamed[name]}`
+    : `'${name}' is no ruleset; extend ${list([...Object.keys(shared), ...local.keys()], 'nothing')}`;
+
 const baseOf = (state: Named, base: unknown, at: string, seen: readonly string[]): RulesetData => {
   const local = typeof base === 'string' && state.local.has(base);
   if (typeof base !== 'string' || !(local || Object.hasOwn(state.shared, base))) {
-    const known = [...Object.keys(state.shared), ...state.local.keys()];
-    state.fail(`${at}: '${String(base)}' is no ruleset; extend ${list(known, 'nothing')}`);
+    state.fail(`${at}: ${unknownRuleset(state, String(base))}`);
     return [];
   }
   if (seen.includes(base)) {

@@ -9,7 +9,7 @@ changes the file still has to account for it.
 
 ```yaml
 project:
-  ruleset: [warp:dead-code]
+  ruleset: [warp:exposure]
   modules:
     orders: { dir: src/orders }
     app: { files: src/main.ts, dependencies: [orders], public: true }

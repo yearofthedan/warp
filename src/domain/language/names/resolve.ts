@@ -158,7 +158,7 @@ export const checkFenced = (
 const matches = (pattern: string, name: string): boolean =>
   new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*')}$`).test(name);
 
-export const fail = (state: Naming, where: string, entry: string, problem: string): undefined => {
+const fail = (state: Naming, where: string, entry: string, problem: string): undefined => {
   state.fail(`${where}: '${entry}': ${problem}`);
   return undefined;
 };

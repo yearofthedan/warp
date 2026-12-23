@@ -2,7 +2,7 @@ Rule: a name a module's entry exports is reported when no other module imports i
 
 ```yaml warp.yaml
 project:
-  ruleset: [warp:boundaries]
+  ruleset: { rules: { unneeded-exposure: on } }
   modules:
     app:
       dir: src

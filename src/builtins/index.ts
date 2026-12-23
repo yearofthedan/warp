@@ -1,5 +1,5 @@
 import { registry } from '../domain/rules/registry.ts';
-import type { Builtins, RenamedRules, Rule, RulesetDefinition } from '../domain/rules/rule.ts';
+import type { Builtins, Renamed, Rule, RulesetDefinition } from '../domain/rules/rule.ts';
 import { unrelatedMethods } from './code/unrelated-methods/rule.ts';
 import { complexFunction } from './code/complex-function/rule.ts';
 import { oversharedExport } from './code/overshared-export/rule.ts';
@@ -38,16 +38,15 @@ const ruleClasses = {
     packageOutsideReach,
     wildcardPackage,
     requiresTooBroad,
-    duplicateExposure,
     crossModuleReexport,
     fileCycle,
     moduleCycle,
     deadConfig,
-    unneededExposure,
   ],
-  cohesion: [unrelatedStatements, complexFunction, unrelatedMethods, unrelatedFileParts, oversizedModule],
+  cohesion: [complexFunction, unrelatedMethods, unrelatedFileParts, oversizedModule],
   coupling: [oversharedExport, scatteredUse, wideInterface, tooManyDependencies, overFamiliarFile, duplicatedJoin],
-  deadCode: [deadExport, deadMethod, overexposedExport, overexposedMethod],
+  opinionatedCohesion: [unrelatedStatements],
+  exposure: [deadExport, deadMethod, overexposedExport, overexposedMethod, unneededExposure, duplicateExposure],
 };
 
 export const builtinRules: readonly Rule[] = Object.values(ruleClasses).flat();
@@ -74,7 +73,8 @@ const documented = (rule: Rule): Rule => ({
 
 export const builtinRegistry = registry(builtinRules.map(documented));
 
-const renamed: RenamedRules = {
+const renamed: Renamed = {
+  'warp:dead-code': 'warp:exposure',
   'class-cohesion': unrelatedMethods.id,
   'file-cohesion': unrelatedFileParts.id,
   'function-cohesion': unrelatedStatements.id,
@@ -97,8 +97,9 @@ export const warp: Builtins = {
   rulesets: {
     boundaries: on(ruleClasses.boundaries),
     cohesion: on(ruleClasses.cohesion),
+    'cohesion:opinionated': on(ruleClasses.opinionatedCohesion),
     coupling: on(ruleClasses.coupling),
-    'dead-code': on(ruleClasses.deadCode),
+    exposure: on(ruleClasses.exposure),
     toolkit: {
       rules: {
         'overshared-export': 'off',

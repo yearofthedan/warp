@@ -44,7 +44,13 @@ export const compileConfig = (
   for (const key of unknownKeys) fail(`${key}: unknown key; a config takes ${keys.join(', ')}`);
   checkPlugins(raw.plugins, plugins, fail);
   const check: Check = { fail, ruleIds, renamed, options, moduleOptions };
-  const named = namedRulesets(raw.rulesets, rulesets, (value, at, names) => toRules(check, value, at, names), fail);
+  const named = namedRulesets(
+    raw.rulesets,
+    rulesets,
+    (value, at, names) => toRules(check, value, at, names),
+    fail,
+    renamed,
+  );
   const structure = parseStructure(raw, fail, named.parse);
   named.checkUsed();
   failed();

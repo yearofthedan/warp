@@ -5,7 +5,8 @@ import type { ImportEdge, FileFacts } from '../domain/facts/facts.ts';
 import { builtinRules, warp } from '../builtins/index.ts';
 import { checkModel } from './checkModel.ts';
 import { loadConfigData } from './load.ts';
-import { grantText, verdicts } from '../domain/model/reach.ts';
+import { verdicts } from '../domain/model/reach.ts';
+import { grantText } from '../testing/grantText.ts';
 import { type Folders, resolveModel } from '../domain/model/resolve.ts';
 
 const importRules = builtinRules.filter((rule) => rule.id !== 'dead-config');

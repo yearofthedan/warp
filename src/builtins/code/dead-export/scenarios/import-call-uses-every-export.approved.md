@@ -2,7 +2,7 @@ Rule: a file loaded with import() has every export used, and a file that uses wh
 
 ```yaml warp.yaml
 project:
-  ruleset: [warp:dead-code]
+  ruleset: { rules: { dead-export: on } }
   modules:
     orders: { dir: src/orders }
     app: { files: src/main.ts, dependencies: [orders], public: true }
