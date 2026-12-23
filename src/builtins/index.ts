@@ -19,6 +19,7 @@ import { fileCycle } from './code/file-cycle/rule.ts';
 import { surfaceOverlap } from './code/surface-overlap/rule.ts';
 import { unclaimedFile } from './code/unclaimed-file/rule.ts';
 import { unresolvedImport } from './code/unresolved-import/rule.ts';
+import { deadExport } from './code/dead-export/rule.ts';
 import { deadConfig } from './config/dead-config/rule.ts';
 import { unusedExport } from './code/unused-export/rule.ts';
 import { repeatedDerivation } from './code/repeated-derivation/rule.ts';
@@ -40,6 +41,7 @@ const ruleClasses = {
   ],
   cohesion: [functionCohesion, cognitiveComplexity, classCohesion, fileCohesion, moduleSize],
   coupling: [exportConsumers, exportSpread, exportSurface, moduleDependencies, repeatedDerivation],
+  deadCode: [deadExport],
 };
 
 export const builtinRules: readonly Rule[] = Object.values(ruleClasses).flat();
@@ -65,6 +67,7 @@ export const warp: Plugin = {
     boundaries: on(ruleClasses.boundaries),
     cohesion: on(ruleClasses.cohesion),
     coupling: on(ruleClasses.coupling),
+    'dead-code': on(ruleClasses.deadCode),
     toolkit: { rules: { 'export-consumers': 'off', 'export-surface': 'off', 'file-cohesion': 'off' } },
     wiring: { rules: { 'module-dependencies': 'off', 'export-spread': 'off' } },
     test: { rules: { 'function-cohesion': 'off', 'cognitive-complexity': 'off' } },

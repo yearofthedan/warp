@@ -21,7 +21,7 @@ warp check
 ```
 
 ```text stderr
-warp config: warp.yaml:3: project.ruleset.extends: 'strict' is no ruleset; extend warp:boundaries, warp:cohesion, warp:coupling, warp:toolkit, warp:wiring, warp:test, strickt
+warp config: warp.yaml:3: project.ruleset.extends: 'strict' is no ruleset; extend warp:boundaries, warp:cohesion, warp:coupling, warp:dead-code, warp:toolkit, warp:wiring, warp:test, strickt
 warp.yaml:8: rulesets.strickt: nothing extends it; a named ruleset applies through a ruleset's extends
 ```
 

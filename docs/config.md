@@ -274,9 +274,10 @@ inside it expose. To offer less:
 - An import is judged on the file its specifier names, so a barrel on a surface lets importers through to the files
   behind it. Type-only imports count.
 - `public: true` marks a module used from outside the project, such as a command or the file that starts an app. Its
-  reach stays the same. It tells [`dead-config`](../src/builtins/config/dead-config/README.md) and
-  [`unused-export`](../src/builtins/code/unused-export/README.md) that its surface has users they can't see. The `entry`
-  of a module directly under `project` is public without the mark.
+  reach stays the same. It tells [`dead-config`](../src/builtins/config/dead-config/README.md),
+  [`unused-export`](../src/builtins/code/unused-export/README.md) and
+  [`dead-export`](../src/builtins/code/dead-export/README.md) that its surface has users they can't see. The `entry` of a
+  module directly under `project` is public without the mark.
 
 ```yaml
 project:
@@ -479,14 +480,15 @@ A ruleset turns rules on or off and sets their options. No rule runs until a rul
 project, a module or an archetype applies to everything inside, and in a `test:` block to its test code. Each place
 inside adds its own on top, as nested ESLint configs do.
 
-Three of warp's rulesets each turn on a class of built-in rules, listed in [rules.md](rules.md). Most projects start
-from all three on the project:
+Four of warp's rulesets each turn on a class of built-in rules, listed in [rules.md](rules.md). Most projects start
+from the first three on the project, and add `warp:dead-code` to find exports that edits leave behind:
 
 | Ruleset | Turns on the rules that check |
 | --- | --- |
-| `warp:boundaries` | that the module graph is the declared one: reach, cycles, loose files, dead config and exports. |
+| `warp:boundaries` | that the module graph is the declared one: reach, cycles, loose files, dead config, and surface names no other module imports. |
 | `warp:cohesion` | that each function, class, file and module holds one idea. |
 | `warp:coupling` | how many connections each module makes to and from others. |
+| `warp:dead-code` | that each export is used by another file, and not only by tests. |
 
 The other three turn off the rules that misfire on one kind of code:
 
