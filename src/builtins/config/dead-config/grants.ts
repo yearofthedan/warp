@@ -6,6 +6,7 @@ import {
   type RefData,
   usersOf,
 } from '../../../domain/config/data.ts';
+import type { Declared as Member, FileFacts } from '../../../domain/facts/facts.ts';
 import type { Grant } from '../../../domain/model/reach.ts';
 import { show } from '../../../domain/config/text.ts';
 import { archetypeOf, type ModuleView } from '../../../domain/model/resolve.ts';
@@ -188,12 +189,13 @@ const entryKey = (at: string, index: number): string => `${at}#${index}`;
 const usedGroupEntries = (used: ReadonlySet<RefData>): Set<string> =>
   new Set([...used].flatMap((ref) => (ref.group ? [entryKey(ref.group.at, ref.group.index)] : [])));
 
-const usedRefs = ({ project, verdicts }: Context, counts: (path: string) => boolean): Set<RefData> => {
+const usedRefs = (context: Context, counts: (path: string) => boolean): Set<RefData> => {
+  const { project, verdicts } = context;
   const used = new Set<RefData>();
   for (const file of project.files.filter((candidate) => counts(candidate.path))) {
     const reach = verdicts.reach(file.path) ?? [];
     for (const grant of reach) {
-      if (!grant.declared || !importsThrough(grant, file)) continue;
+      if (!grant.declared || !(importsThrough(grant, file) || chainsThrough(context, grant, file))) continue;
       used.add(grant.declared);
       for (const bound of grant.via ?? []) used.add(bound);
     }
@@ -201,7 +203,17 @@ const usedRefs = ({ project, verdicts }: Context, counts: (path: string) => bool
   return used;
 };
 
-const importsThrough = (grant: Grant, file: Context['project']['files'][number]): boolean =>
+const importsThrough = (grant: Grant, file: FileFacts): boolean =>
   grant.package === undefined
     ? file.imports.some((edge) => grant.files.has(edge.via ?? edge.to))
     : file.externals.some((external) => listsPackage(grant.package!, external));
+
+const chainsThrough = ({ model, verdicts }: Context, grant: Grant, { path, routes }: FileFacts): boolean => {
+  const reader = model.moduleOf(path);
+  const handsOver = ({ file }: Member): boolean =>
+    !grant.files.has(file) && model.moduleOf(file) !== reader && verdicts.verdict(path, file)?.allowed === true;
+  return routes.some(({ members }) => {
+    const first = members.findIndex(handsOver);
+    return first !== -1 && members.slice(first + 1).some(({ file }) => grant.files.has(file));
+  });
+};
