@@ -9,6 +9,7 @@ import {
   isConstructorDeclaration,
   isEnumDeclaration,
   isExportDeclaration,
+  isExpressionStatement,
   isFunctionDeclaration,
   isFunctionExpression,
   isFunctionLikeDeclaration,
@@ -22,6 +23,7 @@ import {
   isPropertyAssignment,
   isPropertyDeclaration,
   isStringLiteralLikeNode,
+  isStringLiteral,
   isThisExpression,
   isTypeAliasDeclaration,
   isVariableDeclaration,
@@ -112,7 +114,11 @@ const isLooseCode = (statement: Statement): boolean =>
   !isTypeAliasDeclaration(statement) &&
   !isEnumDeclaration(statement) &&
   !isModuleDeclaration(statement) &&
-  !isVariableStatement(statement);
+  !isVariableStatement(statement) &&
+  !isDirective(statement);
+
+const isDirective = (statement: Statement): boolean =>
+  isExpressionStatement(statement) && isStringLiteral(statement.expression);
 
 const declaredKeys = (name: Node, source: Source): string[] => {
   const keys: string[] = [];
@@ -129,7 +135,7 @@ const references = (node: Node, source: Source): Set<string> => {
   const keys = new Set<string>();
   walk(node, (child) => {
     if (isIdentifier(child)) {
-      const key = symbolKey(source.symbolOf(child));
+      const key = symbolKey(source.valueOf(child));
       if (key) keys.add(key);
     }
     if (isPropertyAccessExpression(child) && isThisExpression(child.expression)) {

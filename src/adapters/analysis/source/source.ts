@@ -1,5 +1,5 @@
 import type { Identifier, Node, PrivateIdentifier, SourceFile } from 'typescript/ast';
-import { isIdentifier, isPrivateIdentifier } from 'typescript/ast/is';
+import { isIdentifier, isPrivateIdentifier, isShorthandPropertyAssignment } from 'typescript/ast/is';
 import type { Checker, Program, Symbol } from 'typescript/sync';
 
 export interface Resolver {
@@ -14,6 +14,7 @@ export interface Source {
   file: string;
   sourceFile: SourceFile;
   symbolOf: (identifier: Identifier | PrivateIdentifier) => Symbol | undefined;
+  valueOf: (identifier: Identifier) => Symbol | undefined;
   line: (node: Node) => number;
   endLine: (node: Node) => number;
 }
@@ -31,6 +32,10 @@ export const readSource = (checker: Checker, sourceFile: SourceFile, file: strin
     file,
     sourceFile,
     symbolOf: (identifier) => byNode.get(identifier),
+    valueOf: (identifier) =>
+      isShorthandPropertyAssignment(identifier.parent)
+        ? checker.getShorthandAssignmentValueSymbol(identifier.parent)
+        : byNode.get(identifier),
     line: (node) => sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
     endLine: (node) => sourceFile.getLineAndCharacterOfPosition(node.getEnd()).line + 1,
   };
