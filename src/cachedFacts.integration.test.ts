@@ -3,18 +3,19 @@ import { appendFileSync, cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, it } from 'vite-plus/test';
-import { typescriptAnalyzer } from './project.ts';
-import type { CachedFacts, FactsStore } from '../../app/ports.ts';
+import { typescriptAnalyzer } from './adapters/typescript/project.ts';
+import { projectFacts } from './app/projectFacts.ts';
+import type { CachedFacts, FactsStore } from './app/ports.ts';
 
 let root: string;
 let saved: CachedFacts | undefined;
 const store: FactsStore = { read: () => saved, write: (facts) => (saved = structuredClone(facts)) };
 
-const analyze = (facts?: FactsStore) => typescriptAnalyzer.analyze(root, ['tsconfig.json'], facts);
+const analyze = (facts?: FactsStore) => projectFacts(() => typescriptAnalyzer.open(root, ['tsconfig.json']), facts);
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'warp-facts-'));
-  cpSync(join(import.meta.dirname, '../../../fixtures/hexagonal-app'), root, { recursive: true });
+  cpSync(join(import.meta.dirname, '../fixtures/hexagonal-app'), root, { recursive: true });
   saved = undefined;
 });
 
@@ -23,7 +24,7 @@ const reanalyzedAfter = (change: () => void): string[] => {
   for (const entry of Object.values(saved!.files)) if (entry.facts) entry.facts.lines = 0;
   change();
   return analyze(store)
-    .files.filter((file) => file.lines > 0)
+    .filter((file) => file.lines > 0)
     .map((file) => file.path)
     .sort();
 };

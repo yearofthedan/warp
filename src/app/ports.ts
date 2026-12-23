@@ -1,9 +1,24 @@
 import type { Folders } from '../domain/model/resolve.ts';
-import type { FileFacts, Project } from '../domain/facts/facts.ts';
+import type { FileFacts } from '../domain/facts/facts.ts';
 import type { Finding } from '../domain/rules/rule.ts';
 
 export interface Analyzer {
-  analyze(root: string, tsconfig: readonly string[], facts?: FactsStore): Project;
+  open(root: string, tsconfig: readonly string[]): OpenProject;
+}
+
+export interface OpenProject extends CurrentFiles {
+  read(files: readonly string[]): Map<string, ReadFile>;
+  dispose(): void;
+}
+
+export interface CurrentFiles {
+  digest: string;
+  hashes: ReadonlyMap<string, string>;
+}
+
+export interface ReadFile {
+  specifiers: string[];
+  facts: FileFacts;
 }
 
 export type FoldersAt = (root: string) => Folders;
@@ -41,10 +56,8 @@ export interface CachedFacts {
   files: Record<string, CachedFile>;
 }
 
-export interface CachedFile {
+export interface CachedFile extends Partial<ReadFile> {
   hash: string;
-  specifiers?: string[];
-  facts?: FileFacts;
 }
 
 export interface AskedVersion {

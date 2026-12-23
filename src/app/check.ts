@@ -5,6 +5,7 @@ import { type Model, resolveModel } from '../domain/model/resolve.ts';
 import { loosenings } from './loosening.ts';
 import { diff } from '../domain/rules/diff.ts';
 import type { Project } from '../domain/facts/facts.ts';
+import { projectFacts } from './projectFacts.ts';
 import type { Finding, Loosening, Rule } from '../domain/rules/rule.ts';
 import type { Analyzer, FactsStore, FoldersAt } from './ports.ts';
 
@@ -26,8 +27,8 @@ export const modelProject = (
   root: string,
   config: ConfigData,
 ): { model: Model; project: Project } => {
-  const analyzed = analyzer.analyze(root, config.tsconfig, facts);
-  const project = { files: analyzed.files.filter((file) => file.path !== config.file) };
+  const analyzed = projectFacts(() => analyzer.open(root, config.tsconfig), facts);
+  const project = { files: analyzed.filter((file) => file.path !== config.file) };
   const files = project.files.map((file) => file.path);
   return { model: resolveModel(config, foldersAt(root), files), project };
 };

@@ -1,9 +1,4 @@
-import type { CachedFacts, CachedFile } from '../../app/ports.ts';
-
-export interface CurrentFiles {
-  digest: string;
-  hashes: ReadonlyMap<string, string>;
-}
+import type { CachedFacts, CachedFile, CurrentFiles } from './ports.ts';
 
 export const freshFacts = (cached: CachedFacts | undefined, current: CurrentFiles): Map<string, CachedFile> => {
   if (!cached || cached.digest !== current.digest) return new Map();

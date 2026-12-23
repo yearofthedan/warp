@@ -54,7 +54,7 @@ project:
               ruleset: { rules: { too-many-dependencies: { ignore: [domain] } } }
               modules:
                 project:
-                  description: 'Opens the project, and works out which files to read again'
+                  description: 'Opening a project, hashing the files it holds, and reading the ones asked for'
                   files: '*.ts'
                   dependencies: [domain, ports, file, 'node:*', npm:typescript]
                 file:
@@ -65,7 +65,7 @@ project:
                   modules:
                     source: { dir: source, dependencies: [npm:typescript] }
                     everyOtherPart: { dir: '*', dependencies: [domain, source, 'node:*', npm:typescript] }
-              test: { modules: { testFiles: { dependencies: [domain, ports] } } }
+              test: { modules: { testFiles: { dependencies: [domain] } } }
             config:
               description: Finding and reading a warp.yaml, and loading its plugins
               dir: config

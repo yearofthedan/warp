@@ -2,42 +2,50 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { API } from 'typescript/sync';
-import { freshFacts } from './freshFacts.ts';
-import type { Analyzer, CachedFile } from '../../app/ports.ts';
+import type { Analyzer, ReadFile } from '../../app/ports.ts';
 import { fileReader } from './file/file.ts';
 
 type Snapshot = ReturnType<API['createSnapshot']>;
 type Configured = NonNullable<ReturnType<Snapshot['getConfiguredProject']>>;
 
+interface Opened {
+  project: Configured;
+  files: ReadonlyMap<string, string>;
+}
+
 export const typescriptAnalyzer: Analyzer = {
-  analyze(root, tsconfig, store) {
+  open(root, tsconfig) {
     const api = new API({ cwd: root });
     try {
-      const tsconfigs = tsconfig.map((path) => join(root, path));
-      const snapshot = api.createSnapshot({ openProjects: tsconfigs });
-      const projects = tsconfigs.map((path) => {
-        const project = snapshot.getConfiguredProject(path);
-        if (!project) throw new Error(`could not load ${path}`);
-        return { project, files: projectFiles(root, project) };
-      });
-      const hashes = new Map(
-        projects.flatMap(({ files }) => [...files.values()].map((file) => [file, hashOf(root, file)])),
-      );
-      const digest = digestOf(root, projects);
-      const fresh = freshFacts(store?.read(), { digest, hashes });
-      const cached = new Map<string, Omit<CachedFile, 'hash'>>();
-      for (const { project, files } of projects)
-        for (const [file, entry] of analyzeProgram(api, project, files, fresh, cached)) cached.set(file, entry);
-      const facts = [...cached.values()].flatMap(({ facts }) => (facts ? [facts] : []));
-      if (facts.length === 0) throw new Error(`${tsconfigs.join(', ')} include no files to check`);
-      const files = [...hashes].map(([file, hash]) => [file, { ...cached.get(file), hash }]);
-      store?.write({ digest, files: Object.fromEntries(files) });
-      return { files: facts };
-    } finally {
+      const projects = openProjects(api, root, tsconfig);
+      const files = new Set(projects.flatMap((project) => [...project.files.values()]));
+      return {
+        digest: digestOf(root, projects),
+        hashes: new Map([...files].map((file) => [file, hashOf(root, file)])),
+        read: (asked) => readFiles(api, projects, new Set(asked)),
+        dispose: () => api.close(),
+      };
+    } catch (error) {
       api.close();
+      throw error;
     }
   },
 };
+
+const openProjects = (api: API, root: string, tsconfig: readonly string[]): Opened[] => {
+  const tsconfigs = tsconfig.map((path) => join(root, path));
+  const snapshot = api.createSnapshot({ openProjects: tsconfigs });
+  const projects = tsconfigs.map((path) => {
+    const project = snapshot.getConfiguredProject(path);
+    if (!project) throw new Error(`could not load ${path}`);
+    return { project, files: projectFiles(root, project) };
+  });
+  if (projects.every(({ files }) => [...files.values()].every(isDeclarationFile)))
+    throw new Error(`${tsconfigs.join(', ')} include no files to check`);
+  return projects;
+};
+
+const isDeclarationFile = (file: string): boolean => file.endsWith('.d.ts');
 
 const projectFiles = (root: string, { program }: Configured): Map<string, string> => {
   const files = new Map<string, string>();
@@ -54,7 +62,7 @@ const hashOf = (root: string, file: string): string =>
     .digest('hex')
     .slice(0, 16);
 
-const digestOf = (root: string, projects: readonly { project: Configured; files: ReadonlyMap<string, string> }[]) => {
+const digestOf = (root: string, projects: readonly Opened[]) => {
   const digest = createHash('sha256');
   const own = (path: string) => path.split(root).join('.');
   for (const { project, files } of projects) {
@@ -68,26 +76,17 @@ const digestOf = (root: string, projects: readonly { project: Configured; files:
   return digest.digest('hex').slice(0, 16);
 };
 
-const analyzeProgram = (
-  api: API,
-  project: Configured,
-  files: ReadonlyMap<string, string>,
-  fresh: ReadonlyMap<string, Omit<CachedFile, 'hash'>>,
-  done: ReadonlyMap<string, unknown>,
-): Map<string, Omit<CachedFile, 'hash'>> => {
-  const read = fileReader(api, project, files);
-  const analyzed = new Map<string, Omit<CachedFile, 'hash'>>();
-  for (const [fileName, file] of files) {
-    if (done.has(file) || file.endsWith('.d.ts')) continue;
-    const reused = fresh.get(file);
-    if (reused) {
-      analyzed.set(file, reused);
-      continue;
+const readFiles = (api: API, projects: readonly Opened[], asked: ReadonlySet<string>): Map<string, ReadFile> => {
+  const found = new Map<string, ReadFile>();
+  for (const { project, files } of projects) {
+    const read = fileReader(api, project, files);
+    for (const [fileName, file] of files) {
+      if (!asked.has(file) || found.has(file) || isDeclarationFile(file)) continue;
+      const facts = read(fileName);
+      if (facts) found.set(file, facts);
     }
-    const found = read(fileName);
-    if (found) analyzed.set(file, found);
   }
-  return analyzed;
+  return found;
 };
 
 const toRelative = (root: string, fileName: string): string | undefined => {
