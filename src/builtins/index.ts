@@ -23,6 +23,8 @@ import { unclaimedFile } from './code/unclaimed-file/rule.ts';
 import { unresolvedImport } from './code/unresolved-import/rule.ts';
 import { deadExport } from './code/dead-export/rule.ts';
 import { deadMethod } from './code/dead-method/rule.ts';
+import { overexposedExport } from './code/overexposed-export/rule.ts';
+import { overexposedMethod } from './code/overexposed-method/rule.ts';
 import { deadConfig } from './config/dead-config/rule.ts';
 import { unneededExposure } from './code/unneeded-exposure/rule.ts';
 import { duplicatedJoin } from './code/duplicated-join/rule.ts';
@@ -45,7 +47,7 @@ const ruleClasses = {
   ],
   cohesion: [unrelatedStatements, complexFunction, unrelatedMethods, unrelatedFileParts, oversizedModule],
   coupling: [oversharedExport, scatteredUse, wideInterface, tooManyDependencies, overFamiliarFile, duplicatedJoin],
-  deadCode: [deadExport, deadMethod],
+  deadCode: [deadExport, deadMethod, overexposedExport, overexposedMethod],
 };
 
 export const builtinRules: readonly Rule[] = Object.values(ruleClasses).flat();

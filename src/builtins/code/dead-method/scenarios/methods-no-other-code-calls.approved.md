@@ -1,4 +1,4 @@
-Rule: a public method is reported when nothing calls it, when only its class does, and when only tests do.
+Rule: a public method is reported when nothing calls it or only tests do, and one that only its class calls is reported as overexposed.
 
 ```yaml warp.yaml
 project:
@@ -59,11 +59,12 @@ warp check
 
 ```text stdout
 src/orders/order.ts:7 [dead-method] MemoryStore.clear in src/orders/order.ts is public, but nothing calls it. Call it where it is meant to be used, or delete it here and from the type MemoryStore extends or implements.
-src/orders/order.ts:18 [dead-method] Order.sum in src/orders/order.ts is public, but only Order itself calls it. Make it private.
 src/orders/order.ts:21 [dead-method] Order.count in src/orders/order.ts is public, but only tests call it. Delete it with its tests.
+src/orders/order.ts:18 [overexposed-method] Order.sum in src/orders/order.ts is public, but only Order itself calls it. Make it private.
 
 By rule and module:
-  dead-method  src/orders  3
+  dead-method         src/orders  2
+  overexposed-method  src/orders  1
 
 3 findings
 ```

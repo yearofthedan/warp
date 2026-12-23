@@ -104,10 +104,8 @@ describe('dead-export', () => {
     );
   });
 
-  it('reports an export only its own file uses, to stop exporting', () => {
-    const [found] = run({ [order]: usedInside });
-    assert.equal(found?.message, 'orders/order.ts exports total, but only orders/order.ts uses it. Stop exporting it.');
-    assert.deepEqual(found?.details, { name: 'total', usedBy: 'own-file' });
+  it('leaves an export only its own file uses to overexposed-export', () => {
+    assert.deepEqual(run({ [order]: usedInside }), []);
   });
 
   it('reports a production export only tests use, to delete with its tests', () => {
@@ -149,11 +147,6 @@ describe('dead-export', () => {
     assert.deepEqual(keys({ [order]: { ...type, members: [...type.members!, member('print')], links: [[1, 0]] } }), []);
   });
 
-  it('judges a value that shares its name with a type as a value', () => {
-    const both: Code = { ...total, members: [member('total', 'state'), member('total', 'type'), member('print')] };
-    assert.deepEqual(run({ [order]: { ...both, links: [[2, 0]] } })[0]?.details, { name: 'total', usedBy: 'own-file' });
-  });
-
   it('counts neither what a declaration uses nor another declaration of its name as a use of it', () => {
     const uses: Code = {
       ...total,
@@ -171,9 +164,9 @@ describe('dead-export', () => {
     const named: Code = {
       exports: [exported('default', order, 3)],
       members: [member('Order', 'class', 3), member('print', 'function', 9)],
-      links: [[1, 0]],
     };
-    assert.deepEqual(run({ [order]: named })[0]?.details, { name: 'default', usedBy: 'own-file' });
+    assert.deepEqual(keys({ [order]: named }), [`${order}#default`]);
+    assert.deepEqual(keys({ [order]: { ...named, links: [[1, 0]] } }), []);
     assert.deepEqual(run({ [order]: { exports: [exported('default', order, 3)] } })[0]?.details, {
       name: 'default',
       usedBy: 'nothing',
