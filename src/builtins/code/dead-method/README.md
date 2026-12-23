@@ -58,6 +58,7 @@ export class Order {
 | --- | --- |
 | Nothing | Look for code that should call it, such as code that does the same job another way. If there is none, delete it. |
 | Only its own class | Make it `private`. TypeScript's `noUnusedLocals` then reports it when the class stops calling it. |
+| Only its own class, and a subclass overrides it | Make it `protected`, so the subclass can still override it. |
 | Only tests | Delete it with its tests. |
 
 When an interface or base class in the project declares the method, take it off that type too. If a library calls the
@@ -72,6 +73,7 @@ method by name without a type that declares it, add the name to `ignore`.
 - A method that both tests and its own class call isn't reported. A method of a class in a test file is reported only
   when nothing outside the class calls it.
 - A method that a library's class or interface declares isn't judged, since the library may call it.
+- A call from a subclass, such as `super.read()`, counts as a call from outside the class, so the method isn't reported.
 - A class that the project offers its own users isn't judged: one exported from the `entry` of a module directly under
   `project`, or from the surface of a `public: true` module.
 - Methods and function fields, `total = () => 0`, are judged. Getters, setters and methods named by an expression, such

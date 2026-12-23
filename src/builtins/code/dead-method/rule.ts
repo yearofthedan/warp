@@ -1,5 +1,5 @@
 import { ConfigError } from '../../../domain/errors/configError.ts';
-import type { ClassFacts, FileFacts, Method } from '../../../domain/facts/facts.ts';
+import type { ClassFacts, Declared, FileFacts, Method } from '../../../domain/facts/facts.ts';
 import type { Finding, ProjectRule } from '../../../domain/rules/rule.ts';
 import { offeredOutside, type Taken, takenBy } from '../../taken.ts';
 
@@ -22,6 +22,7 @@ export const deadMethod: ProjectRule<typeof defaults> = {
   check: ({ model, verdicts, project: { files }, atFile }) => {
     const offered = takenBy([], offeredOutside(model, verdicts), new Map(files.map((file) => [file.path, file])));
     const places = placesByName(files, model.isTest);
+    const overridden = overriddenIn(files);
     return files.flatMap((file) => {
       const { on, options } = atFile(file.path);
       if (!on) return [];
@@ -36,12 +37,22 @@ export const deadMethod: ProjectRule<typeof defaults> = {
                 { file: file.path, test: model.isTest(file.path) },
                 places.get(method.name),
               );
-              return calledBy ? [finding(file.path, cls, method, calledBy)] : [];
+              const isOverridden = overridden.has(memberKey({ file: file.path, name: cls.name, member: method.name }));
+              return calledBy ? [finding(file.path, cls, method, calledBy, isOverridden)] : [];
             }),
         );
     });
   },
 };
+
+const memberKey = ({ file, name, member }: Declared): string => `${file}#${name}#${member}`;
+
+const overriddenIn = (files: readonly FileFacts[]): Set<string> =>
+  new Set(
+    files.flatMap(({ classes }) =>
+      classes.flatMap(({ methods }) => methods.flatMap(({ overrides }) => (overrides ? memberKey(overrides) : []))),
+    ),
+  );
 
 interface Place {
   file: string;
@@ -74,14 +85,23 @@ const deadCall = (
   return own ? 'own-class' : 'nothing';
 };
 
-const advice: Record<CalledBy, (cls: string) => [why: string, fix: string]> = {
+const advice: Record<CalledBy, (cls: string, isOverridden: boolean) => [why: string, fix: string]> = {
   nothing: () => ['nothing calls it', 'Call it where it is meant to be used, or delete it'],
-  'own-class': (cls) => [`only ${cls} itself calls it`, 'Make it private'],
+  'own-class': (cls, isOverridden) =>
+    isOverridden
+      ? [`only ${cls} itself calls it, and a subclass overrides it`, 'Make it protected']
+      : [`only ${cls} itself calls it`, 'Make it private'],
   tests: () => ['only tests call it', 'Delete it with its tests'],
 };
 
-const finding = (path: string, cls: ClassFacts, { name, line, declaredBy }: Method, calledBy: CalledBy): Finding => {
-  const [why, fix] = advice[calledBy](cls.name);
+const finding = (
+  path: string,
+  cls: ClassFacts,
+  { name, line, declaredBy }: Method,
+  calledBy: CalledBy,
+  isOverridden: boolean,
+): Finding => {
+  const [why, fix] = advice[calledBy](cls.name, isOverridden);
   const type = `the type ${cls.name} extends or implements`;
   const elsewhere = declaredBy ? (calledBy === 'nothing' ? ` here and from ${type}` : `, and take it off ${type}`) : '';
   return {

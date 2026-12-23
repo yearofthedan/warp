@@ -86,6 +86,7 @@ export interface Method {
   name: string;
   line: number;
   declaredBy?: 'project' | 'library';
+  overrides?: Declared;
 }
 
 export interface Mention {

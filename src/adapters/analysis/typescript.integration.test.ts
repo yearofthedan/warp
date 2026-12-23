@@ -436,6 +436,30 @@ describe('class methods', () => {
       ],
     );
   });
+
+  it('looks up a static method on the class it extends, and an instance method on its instances', () => {
+    assert.deepEqual(
+      [...methods('Counter'), ...methods('List')].map(({ name, declaredBy }) => [name, declaredBy]),
+      [
+        ['enter', 'project'],
+        ['create', 'project'],
+        ['visit', undefined],
+        ['isArray', 'library'],
+      ],
+    );
+  });
+
+  it('names the project class whose method each one overrides', () => {
+    const file = 'src/methods.ts';
+    assert.deepEqual(
+      [...methods('Counter'), ...methods('Library'), ...methods('Bell')].flatMap(({ overrides }) => overrides ?? []),
+      [
+        { file, name: 'Visitor', member: 'enter' },
+        { file, name: 'Visitor', member: 'create' },
+        { file, name: 'Room', member: 'open' },
+      ],
+    );
+  });
 });
 
 describe('mentions', () => {
