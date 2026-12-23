@@ -8,13 +8,11 @@ import {
 } from '../config/data.ts';
 import { show } from '../config/text.ts';
 import { exposesOf } from '../surface/exposesOf.ts';
+import { type Concrete, concrete, concreteAll } from './concrete.ts';
 import {
   archetypeOf,
   areSiblings,
   ancestors,
-  type Concrete,
-  concrete,
-  concreteAll,
   declarationOf,
   fillPattern,
   globRegex,
