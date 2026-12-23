@@ -29,8 +29,21 @@ const called = (file: string, name: string, method: string, more: Partial<Chain>
   root: { file, name },
   hops: [{ file, name, member: method }],
   call: true,
+  within: 1,
   ...more,
 });
+
+const callIn = (within: number | undefined, name: string, more: Partial<Chain> = {}): Chain => ({
+  line: 3,
+  root: { file: cards, name },
+  hops: [],
+  call: true,
+  ...(within === undefined ? {} : { within }),
+  ...more,
+});
+
+const inOneFunction = (imports: readonly ImportEdge[]): Chain[] =>
+  imports.flatMap(({ to, names }) => names.map((name) => callIn(1, name, { root: { file: to, name } })));
 
 interface Code {
   imports?: ImportEdge[];
@@ -38,7 +51,7 @@ interface Code {
   chains?: Chain[];
 }
 
-const facts = (path: string, { imports = [], members = [], chains = [] }: Code): FileFacts => ({
+const facts = (path: string, { imports = [], members = [], chains = inOneFunction(imports) }: Code): FileFacts => ({
   path,
   lines: 1,
   imports: imports.map((edge) => ({ ...edge, from: path })),
@@ -190,41 +203,42 @@ describe('over-familiar-file', () => {
     });
   });
 
-  describe('names the user only passes on', () => {
-    const used = (name: string, passedOn?: true): Chain => ({
-      line: 3,
-      root: { file: cards, name },
-      hops: [],
-      call: true,
-      ...(passedOn && { passedOn }),
-    });
+  describe('names used apart', () => {
     const imports = [use(cards, [...three, 'open'])];
+    const whole = `${graph}->${cards} ${['open', ...three].map((name) => `${cards}#${name}`).join(' ')}`;
+    const apart = [...three, 'open'].map((name, index) => callIn(index, name));
 
-    it('leaves them out, and counts a name the user also works with', () => {
-      const passed = [...three, 'open'].map((name) => used(name, true));
-      assert.deepEqual(found({ [cards]: file, [graph]: { imports, chains: passed } }), []);
-      const worked = [...passed, ...three.map((name) => used(name))];
-      assert.deepEqual(found({ [cards]: file, [graph]: { imports, chains: worked } }), [all]);
+    it('passes a file whose names no function calls two of', () => {
+      assert.deepEqual(found({ [cards]: file, [graph]: { imports, chains: apart } }), []);
+      const twice = [...apart, callIn(0, 'place')];
+      assert.deepEqual(found({ [cards]: file, [graph]: { imports, chains: twice } }), []);
     });
 
-    it('counts a file that only passes a name on as one of its users', () => {
-      const chains = [used('push', true)];
-      const files = { [cards]: file, [graph]: { imports: [use(cards, three)] } };
-      assert.deepEqual(found({ ...files, [other]: { imports: [use(cards, ['push'])], chains } }), []);
+    it('reports every name once one function calls two', () => {
+      const chains = [...apart, callIn(0, 'push')];
+      assert.deepEqual(found({ [cards]: file, [graph]: { imports, chains } }), [whole]);
     });
 
-    it('leaves out functions of an object and names of a namespace', () => {
+    it('needs calls, inside a function, of names from that file', () => {
+      const read = three.map((name) => callIn(1, name, { call: false }));
+      const topLevel = three.map((name) => callIn(undefined, name));
+      const elsewhere = three.map((name) => callIn(1, name, { root: { file: other, name } }));
+      for (const chains of [read, topLevel, elsewhere])
+        assert.deepEqual(found({ [cards]: file, [other]: {}, [graph]: { imports, chains } }), []);
+    });
+
+    it('needs two names that no other file uses', () => {
+      const chains = [...apart, callIn(0, 'push')];
+      const files = { [cards]: file, [graph]: { imports, chains } };
+      assert.deepEqual(found({ ...files, [other]: { imports: [use(cards, ['push'])] } }), []);
+    });
+
+    it('goes by the function called on an object, and the name taken from a namespace', () => {
       const kit: Code = { members: [member('kit', 5, 'state')] };
-      const onKit = three.map((name) => called(cards, 'kit', name, { passedOn: true }));
+      const onKit = three.map((name, within) => called(cards, 'kit', name, { within }));
       assert.deepEqual(found({ [cards]: kit, [graph]: { imports: [use(cards, ['kit'])], chains: onKit } }), []);
-      const spaced = three.map((name) => called(cards, '*', name, { hops: [{ file: cards, name }], passedOn: true }));
+      const spaced = three.map((name, within) => called(cards, '*', name, { hops: [{ file: cards, name }], within }));
       assert.deepEqual(found({ [cards]: file, [graph]: { imports: [use(cards, ['*'])], chains: spaced } }), []);
-    });
-
-    it('goes by the uses of the name itself', () => {
-      const elsewhere = three.map((name) => ({ ...used(name, true), root: { file: other, name } }));
-      const chains = [...elsewhere, used('open', true)];
-      assert.deepEqual(found({ [cards]: file, [other]: {}, [graph]: { imports, chains } }), [all]);
     });
   });
 

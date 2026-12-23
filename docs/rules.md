@@ -49,7 +49,7 @@ file's names have one other file as their only user.
 | [`scattered-use`](../src/builtins/code/scattered-use/README.md) | A module more of whose children use one outside value than `max`. | `max`, `ignore` |
 | [`wide-interface`](../src/builtins/code/wide-interface/README.md) | A module from whose own files other modules import more names than `max`. | `max` |
 | [`too-many-dependencies`](../src/builtins/code/too-many-dependencies/README.md) | A module whose imports cross more boundaries than `max`. | `max`, `ignore` |
-| [`over-familiar-file`](../src/builtins/code/over-familiar-file/README.md) | A file when one other file is the only user of more of its names than `max`. | `max` |
+| [`over-familiar-file`](../src/builtins/code/over-familiar-file/README.md) | A file when one other file is the only user of more of its names than `max`, and calls two or more in one function. | `max` |
 | [`duplicated-join`](../src/builtins/code/duplicated-join/README.md) | The same join on other modules' data, made by hand in two or more modules. | |
 
 ## Dead code
