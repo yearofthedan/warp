@@ -7,7 +7,6 @@ import {
   isNonNullExpression,
   isParenthesizedExpression,
   isPropertyAccessExpression,
-  isShorthandPropertyAssignment,
 } from 'typescript/ast/is';
 import { type Symbol, SymbolFlags } from 'typescript/sync';
 import type { Chain, Declared } from '../../../domain/facts/facts.ts';
@@ -98,14 +97,9 @@ const otherFile = ({ source, resolver }: Lookup, symbol: Symbol): string | undef
   return file === source.file ? undefined : file;
 };
 
-const valueSymbol = ({ source, resolver }: Lookup, identifier: Identifier): Symbol | undefined =>
-  isShorthandPropertyAssignment(identifier.parent)
-    ? resolver.checker.getShorthandAssignmentValueSymbol(identifier.parent)
-    : source.symbolOf(identifier);
-
 const rootOf = (lookup: Lookup, identifier: Identifier): Declared | undefined => {
   const { checker } = lookup.resolver;
-  const symbol = valueSymbol(lookup, identifier);
+  const symbol = lookup.source.valueOf(identifier);
   if (!symbol || !(symbol.flags & SymbolFlags.Alias)) return undefined;
   const target = checker.getAliasedSymbol(symbol);
   if (checker.isUnknownSymbol(target) || !(target.flags & SymbolFlags.Value)) return undefined;

@@ -176,6 +176,21 @@ describe('function statements', () => {
   it('links statements that share a this member', () => {
     assert.deepEqual(fn('Counter.bump')?.statements.links, [[0, 2]]);
   });
+
+  it('links a statement to one that uses its variable as a shorthand property', () => {
+    const report = files.get('src/shorthand.ts')?.functions.find((f) => f.name === 'report');
+    assert.deepEqual(report?.statements.links, [[0, 1]]);
+  });
+});
+
+describe('file members', () => {
+  it("leaves out a directive such as 'use client'", () => {
+    const members = files.get('src/directive.ts')?.members.members ?? [];
+    assert.deepEqual(
+      members.map((m) => m.name),
+      ['label'],
+    );
+  });
 });
 
 describe('class members', () => {
