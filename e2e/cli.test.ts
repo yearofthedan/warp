@@ -345,3 +345,36 @@ describe('a warp.yaml with archetypes', () => {
     );
   });
 });
+
+describe('a package.json that asks for another version of warp', () => {
+  let dir: string;
+  const { version } = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8'));
+  const run = (cwd: string, ...args: string[]) =>
+    spawnSync(process.execPath, [cli, ...args], { cwd: join(dir, cwd), encoding: 'utf8' });
+  const ask = (asked: string) =>
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ devDependencies: { '@yearofthedan/warp': asked } }));
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'warp-version-'));
+    cpSync(join(import.meta.dirname, '../fixtures/hexagonal-app'), join(dir, 'app'), { recursive: true });
+    writeFileSync(join(dir, 'app/newer.yaml'), 'aKeyThisVersionLacks: 1\n');
+  });
+
+  it('stops every command before the config is read', () => {
+    ask('0.0.1');
+    for (const args of [['check'], ['diff', 'HEAD'], ['model']]) {
+      const stopped = run('app/src', ...args, '--config', '../newer.yaml');
+      assert.equal(stopped.status, 2);
+      assert.ok(
+        stopped.stderr.startsWith(`warp ${version} is running, but ../../package.json asks for 0.0.1. `),
+        stopped.stderr,
+      );
+    }
+  });
+
+  it('runs when the versions match', () => {
+    ask(version);
+    const ran = run('app', 'check');
+    assert.equal(ran.status, 0, ran.stderr);
+  });
+});
