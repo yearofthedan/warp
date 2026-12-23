@@ -9,6 +9,8 @@ export type {
   Member,
   MemberGraph,
   MemberKind,
+  Mention,
+  Method,
 } from './domain/facts/facts.ts';
 export type { Model, ModuleView } from './domain/model/resolve.ts';
 export type { Grant, Refusal, Verdict, Verdicts } from './domain/model/reach.ts';

@@ -34,6 +34,7 @@ const facts = (path: string): FileFacts => ({
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const run = (yaml: string) => {

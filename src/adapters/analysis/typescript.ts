@@ -10,6 +10,7 @@ import { countLines, readSource, type Resolver } from './source/source.ts';
 import { fileChains } from './declarations/chains.ts';
 import { classFacts } from './declarations/classes.ts';
 import { fileExports } from './declarations/exports.ts';
+import { fileMentions } from './declarations/mentions.ts';
 import { fileJoins } from './declarations/joins.ts';
 import { functionFacts, fileMembers } from './declarations/members.ts';
 
@@ -117,10 +118,11 @@ const analyzeProgram = (
       ...fileEdges(source, resolver),
       members: fileMembers(source),
       functions: functionFacts(source),
-      classes: classFacts(source),
+      classes: classFacts(source, resolver),
       chains: fileChains(source, resolver),
       joins: fileJoins(source, resolver),
       exports: fileExports(source, resolver),
+      mentions: fileMentions(source),
     };
     analyzed.set(file, { specifiers: moduleSpecifiers(sourceFile), facts });
   }

@@ -83,7 +83,8 @@ warp model --json
         "ignore": []
       },
       "repeated-derivation": {},
-      "dead-export": false
+      "dead-export": false,
+      "dead-method": false
     }
   },
   "modules": [
@@ -146,7 +147,8 @@ warp model --json
           "ignore": []
         },
         "repeated-derivation": {},
-        "dead-export": false
+        "dead-export": false,
+        "dead-method": false
       }
     },
     {
@@ -208,7 +210,8 @@ warp model --json
           "ignore": []
         },
         "repeated-derivation": {},
-        "dead-export": false
+        "dead-export": false,
+        "dead-method": false
       }
     }
   ],

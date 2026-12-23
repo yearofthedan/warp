@@ -47,6 +47,7 @@ const facts = (path: string, imports: ImportEdge[] = []): FileFacts => ({
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const yaml = (ui: string) => `

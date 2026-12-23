@@ -28,7 +28,8 @@ import {
 import { getCombinedModifierFlags } from 'typescript/ast/utils';
 import { ModifierFlags, type Symbol, SymbolFlags } from 'typescript/sync';
 import type { ClassFacts, Member, MemberGraph } from '../../../domain/facts/facts.ts';
-import { type Source, symbolKey, walk } from '../source/source.ts';
+import { publicMethods } from './methods.ts';
+import { type Resolver, type Source, symbolKey, walk } from '../source/source.ts';
 
 interface Part {
   member: Member;
@@ -42,18 +43,25 @@ interface Touch {
   line: number;
 }
 
-export const classFacts = (source: Source): ClassFacts[] => {
+export const classFacts = (source: Source, resolver: Resolver): ClassFacts[] => {
   const facts: ClassFacts[] = [];
   walk(source.sourceFile, (node) => {
-    if (isClassLikeDeclaration(node)) facts.push(classOf(node, source));
+    if (isClassLikeDeclaration(node)) facts.push(classOf(node, source, resolver));
   });
   return facts;
 };
 
-const classOf = (node: ClassLikeDeclaration, source: Source): ClassFacts => {
+const classOf = (node: ClassLikeDeclaration, source: Source, resolver: Resolver): ClassFacts => {
   const line = source.line(node);
   const endLine = source.endLine(node);
-  return { name: className(node, source), line, endLine, lines: endLine - line + 1, members: classGraph(node, source) };
+  return {
+    name: className(node, source),
+    line,
+    endLine,
+    lines: endLine - line + 1,
+    members: classGraph(node, source),
+    methods: publicMethods(node, source, resolver),
+  };
 };
 
 const className = (node: ClassLikeDeclaration, source: Source): string => {

@@ -14,6 +14,7 @@ export interface FileFacts {
   chains: Chain[];
   joins: Join[];
   exports: Export[];
+  mentions: Mention[];
 }
 
 export interface ImportEdge {
@@ -77,6 +78,18 @@ export interface ClassFacts {
   endLine: number;
   lines: number;
   members: MemberGraph;
+  methods: Method[];
+}
+
+export interface Method {
+  name: string;
+  line: number;
+  declaredBy?: 'project' | 'library';
+}
+
+export interface Mention {
+  name: string;
+  line: number;
 }
 
 export interface Chain {

@@ -142,6 +142,7 @@ const facts = (path: string, imports: ImportEdge[], externals: ExternalImport[] 
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const documented = (docs: Record<string, string>) =>

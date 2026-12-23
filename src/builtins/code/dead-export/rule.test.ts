@@ -53,6 +53,7 @@ const facts = (
   chains,
   joins: [],
   exports,
+  mentions: [],
 });
 
 const yaml = `

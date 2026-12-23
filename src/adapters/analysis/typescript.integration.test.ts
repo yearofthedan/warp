@@ -304,3 +304,47 @@ describe('exports', () => {
     ]);
   });
 });
+
+describe('class methods', () => {
+  const methods = (name: string) =>
+    files.get('src/methods.ts')?.classes.find((found) => found.name === name)?.methods ?? [];
+
+  it('records public methods and function fields with a body, at the line of their implementation', () => {
+    assert.deepEqual(
+      methods('Library').map(({ name, line }) => [name, line]),
+      [
+        ['put', 14],
+        ['find', 17],
+        ['open', 23],
+        ['build', 26],
+      ],
+    );
+    assert.deepEqual(
+      methods('Room').map(({ name }) => name),
+      ['close'],
+    );
+  });
+
+  it('says which of them a base class or interface declares too, and whether that type is in the project', () => {
+    assert.deepEqual(
+      [...methods('Library'), ...methods('Bell')].map(({ name, declaredBy }) => [name, declaredBy]),
+      [
+        ['put', 'project'],
+        ['find', undefined],
+        ['open', 'project'],
+        ['build', undefined],
+        ['clear', 'library'],
+        ['ring', undefined],
+      ],
+    );
+  });
+});
+
+describe('mentions', () => {
+  it('records once per line each name read off a value, taken out of one, or written as a string', () => {
+    assert.deepEqual(
+      files.get('src/mentions.ts')?.mentions.map(({ name, line }) => `${line} ${name}`),
+      ['4 put', '4 a', '5 put', '5 b', '5 c', '6 find', '6 count', '6 rest', '7 open', '8 close', '9 close'],
+    );
+  });
+});

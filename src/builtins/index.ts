@@ -20,6 +20,7 @@ import { surfaceOverlap } from './code/surface-overlap/rule.ts';
 import { unclaimedFile } from './code/unclaimed-file/rule.ts';
 import { unresolvedImport } from './code/unresolved-import/rule.ts';
 import { deadExport } from './code/dead-export/rule.ts';
+import { deadMethod } from './code/dead-method/rule.ts';
 import { deadConfig } from './config/dead-config/rule.ts';
 import { unusedExport } from './code/unused-export/rule.ts';
 import { repeatedDerivation } from './code/repeated-derivation/rule.ts';
@@ -41,7 +42,7 @@ const ruleClasses = {
   ],
   cohesion: [functionCohesion, cognitiveComplexity, classCohesion, fileCohesion, moduleSize],
   coupling: [exportConsumers, exportSpread, exportSurface, moduleDependencies, repeatedDerivation],
-  deadCode: [deadExport],
+  deadCode: [deadExport, deadMethod],
 };
 
 export const builtinRules: readonly Rule[] = Object.values(ruleClasses).flat();

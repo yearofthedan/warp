@@ -30,6 +30,7 @@ const facts = (...functions: FunctionFacts[]): FileFacts => ({
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const check = (...functions: FunctionFacts[]) =>

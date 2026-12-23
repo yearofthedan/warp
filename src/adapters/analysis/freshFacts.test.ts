@@ -16,6 +16,7 @@ const facts = (file: string, imports: Partial<ImportEdge>[] = []): FileFacts => 
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const cachedFile = (file: string, specifiers: string[], imports: Partial<ImportEdge>[] = []): [string, CachedFile] => [

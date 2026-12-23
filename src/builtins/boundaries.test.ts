@@ -94,6 +94,7 @@ describe('valueUses', () => {
     chains: [],
     joins: [],
     exports: [],
+    mentions: [],
   });
   const model = { isTest: (file: string) => file.endsWith('.test.ts') } as Model;
 

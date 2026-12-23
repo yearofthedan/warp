@@ -52,11 +52,13 @@ covers writing your own.
 
 ## Dead code
 
-`warp:dead-code` checks that each export is used by another file, and not only by tests.
+`warp:dead-code` checks that each export is used by another file, and each public method is called from outside its class,
+by more than tests.
 
 | Rule | Reports | Options |
 | --- | --- | --- |
 | [`dead-export`](../src/builtins/code/dead-export/README.md) | An export that no other file uses, or that only tests use. | |
+| [`dead-method`](../src/builtins/code/dead-method/README.md) | A public method that nothing outside its class calls, or that only tests call. | `ignore` |
 
 ## Findings
 

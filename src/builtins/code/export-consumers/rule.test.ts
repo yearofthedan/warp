@@ -57,6 +57,7 @@ const facts = (path: string, chains: Chain[] = []): FileFacts => ({
   chains,
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const yaml = (domain: string) => `

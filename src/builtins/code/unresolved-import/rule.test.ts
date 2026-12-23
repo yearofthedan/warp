@@ -15,6 +15,7 @@ const facts = (path: string, unresolved: UnresolvedImport[] = []): FileFacts => 
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 describe('unresolved-import', () => {
