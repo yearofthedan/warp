@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/yearofthedan/warp/compare/warp-v0.12.0...warp-v0.12.1) (2026-12-23)
+
+
+### Features
+
+* **config:** let modules inherit a test module ([0850ec7](https://github.com/yearofthedan/warp/commit/0850ec7a172c9bacfb9fbbf600fa778582432746))
+
 ## [0.12.0](https://github.com/yearofthedan/warp/compare/warp-v0.11.1...warp-v0.12.0) (2026-12-22)
 
 
