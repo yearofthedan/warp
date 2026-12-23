@@ -52,7 +52,8 @@ const uses = (model: Model, files: readonly FileFacts[]): Use[] => {
     .filter(({ path }) => production.has(path))
     .flatMap(({ path, chains }) =>
       chains.flatMap(({ line, root, hops }): Use[] => {
-        const target = hops[0] ?? (root?.name === '*' ? undefined : root);
+        const member = hops[0]?.data ? undefined : hops[0];
+        const target = member ?? (root?.name === '*' ? undefined : root);
         return target && production.has(target.file) ? [{ file: path, line, target }] : [];
       }),
     );

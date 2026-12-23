@@ -95,9 +95,13 @@ export interface Mention {
 export interface Chain {
   line: number;
   root?: Declared;
-  hops: Declared[];
+  hops: Hop[];
   call: boolean;
   within?: number;
+}
+
+export interface Hop extends Declared {
+  data?: true;
 }
 
 export interface Join {

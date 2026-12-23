@@ -64,8 +64,12 @@ src/
 `cancelOrder` is used across 3 boundaries, however many modules `ui` is split into.
 [`scattered-use`](../scattered-use/README.md) counts how many of `ui`'s modules use it.
 
-- Functions, classes, constants, and members reached through a value count. Types don't, since domain types are meant to
-  be used widely.
+- Functions, classes, constants, and members reached through a value count. Types and their data fields don't, since
+  domain types are meant to be used widely: reading `order.id`, where `Order` is an interface, isn't a use of
+  `Order#id`.
+- A method or function-typed field of an interface counts, since calling it shares behaviour.
+- A type's data field read from an exported constant counts as a use of the constant: with
+  `export const current: Order`, `current.id` counts against `current`.
 - Tests and re-exports don't count. A use through a barrel counts for the name its declaring file exports.
 - A use through a member counts against that member, so each part of a widely used class or table is judged on its own:
   `order.cancel()` counts against `Order#cancel`, `strings.header.title` against `strings#header`, and a namespace
