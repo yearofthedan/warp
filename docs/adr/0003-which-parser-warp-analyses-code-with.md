@@ -18,7 +18,7 @@ What reads a project's TypeScript and gives warp the facts its rules judge?
 
 | Option | Symbols across files | The project's own resolution | Speed per edit | Ships to users |
 | --- | --- | --- | --- | --- |
-| TypeScript 7.1 API (`typescript/sync`) | The checker resolves names and aliases | The project's compiler | The native compiler, in a child process | `typescript`, a beta |
+| TypeScript 7.1 API (`typescript/sync`) | The checker resolves names and aliases | The project's compiler | The native compiler, in a child process | `typescript` 7.1 |
 | TypeScript's JavaScript API, directly or through ts-morph | The checker resolves names and aliases | The project's compiler | The JavaScript compiler, several times slower than the native one ([TypeScript](https://devblogs.microsoft.com/typescript/typescript-native-port/)) | `typescript` 6, plus ts-morph if used |
 | oxc's parser and resolver | A syntax tree only: following names through re-exports and members is warp's to write | A separate resolver, configured to match the project | Native | oxc's packages |
 
@@ -33,7 +33,7 @@ the JavaScript API.
 ## Consequences
 
 warp resolves imports and names exactly as the project's compiler does, and its analysis runs at the native
-compiler's speed. warp runs on a beta compiler, and each upgrade can change the API under the analysis adapter.
+compiler's speed. Each TypeScript upgrade can change the API under the analysis adapter.
 `typescript` is warp's largest runtime dependency. Tools that still read TypeScript through the JavaScript API, such as
 Stryker, need a TypeScript of their own ([Dependencies](../../CONTRIBUTING.md#dependencies)).
 
