@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { diskFolders } from './adapters/typescript/folders.ts';
+import { diskFolders } from './adapters/disk/folders.ts';
 import { typescriptAnalyzer } from './adapters/typescript/project.ts';
 import { type Adapters, modelProject, type ProjectCheck, projectCheck } from './app/check.ts';
 import { type ConfigLines, placeProblems } from './app/configLines.ts';
