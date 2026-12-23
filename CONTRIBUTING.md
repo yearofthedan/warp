@@ -81,7 +81,7 @@ a cache or a git history, in `e2e/`.
 
 `./do check` ends with `./do mutate-changed`, which mutates the lines you changed since `origin/main`. It fails when the
 unit tests miss two or more mutants and catch under 80%. It prints the ones they missed: add a test for what each one
-changes. `./do mutate` runs every file listed in `stryker.config.mjs`.
+changes. `./do mutate` runs every file listed in `stryker.files-outside-cache-key.mjs`.
 
 `./do coverage` reports how much of `src/` runs in the `warp` processes that the e2e tier and the scenarios start.
 
@@ -92,8 +92,11 @@ changes. `./do mutate` runs every file listed in `stryker.config.mjs`.
 - `mutate.yml` mutates every file Stryker covers, to catch a change that leaves other code less well tested. It also
   runs on `main`, because a pull request's own cache isn't visible to the next one, and `main`'s is
   ([GitHub](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)).
-  Its cache key has to hash every file Stryker reads besides the mutated ones, or a run reuses old results
-  ([Stryker](https://stryker-mutator.io/docs/stryker-js/incremental)).
+  Its cache key has to hash every file Stryker reads except the mutated files and `stryker.files-outside-cache-key.mjs`,
+  which lists them, or a run reuses old results
+  ([Stryker](https://stryker-mutator.io/docs/stryker-js/incremental)). When you take a file off that list, rename the
+  `mutation-` prefix everywhere in `mutate.yml`, to `mutation-2-` for example: Stryker keeps a file's old results in the
+  score after it leaves the list.
 - `release.yml` publishes through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers). Keep installs,
   builds and scripts out of the publish job: it can mint the OIDC token, so a compromised dependency there could
   publish.
