@@ -53,7 +53,10 @@ project:
               exposes: [main]
               ruleset: { rules: { too-many-dependencies: { ignore: [domain] } } }
               modules:
-                main: { files: '*.ts', dependencies: [domain, ports, fileReader, 'node:*', npm:typescript] }
+                main:
+                  description: 'Opens the project, and works out which files to read again'
+                  files: '*.ts'
+                  dependencies: [domain, ports, fileReader, 'node:*', npm:typescript]
                 fileReader:
                   description: Reading one file of an open project into its facts
                   dir: fileReader
