@@ -82,6 +82,9 @@ warp model --json
         "max": 4,
         "ignore": []
       },
+      "over-familiar-file": {
+        "max": 2
+      },
       "repeated-derivation": {},
       "dead-export": false,
       "dead-method": false
@@ -146,6 +149,9 @@ warp model --json
           "max": 4,
           "ignore": []
         },
+        "over-familiar-file": {
+          "max": 2
+        },
         "repeated-derivation": {},
         "dead-export": false,
         "dead-method": false
@@ -208,6 +214,9 @@ warp model --json
         "module-dependencies": {
           "max": 4,
           "ignore": []
+        },
+        "over-familiar-file": {
+          "max": 2
         },
         "repeated-derivation": {},
         "dead-export": false,

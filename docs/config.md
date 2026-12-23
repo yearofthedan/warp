@@ -488,14 +488,14 @@ from the first three on the project, and add `warp:dead-code` to find exports an
 | --- | --- |
 | `warp:boundaries` | that the module graph is the declared one: reach, cycles, loose files, dead config, and surface names no other module imports. |
 | `warp:cohesion` | that each function, class, file and module holds one idea. |
-| `warp:coupling` | how many connections each module makes to and from others. |
+| `warp:coupling` | how many connections each module makes to and from others, and how many of a file's names have one other file as their only user. |
 | `warp:dead-code` | that each export is used by another file, and each public method is called from outside its class, by more than tests. |
 
 The other three turn off the rules that misfire on one kind of code:
 
 | Ruleset | Goes on | Turns off |
 | --- | --- | --- |
-| `warp:toolkit` | A module of independent helpers meant to be used everywhere, such as `strings`. | `export-consumers`, `export-surface`, `file-cohesion` |
+| `warp:toolkit` | A module of independent helpers meant to be used everywhere, such as `strings`. | `export-consumers`, `export-surface`, `file-cohesion`, `over-familiar-file` |
 | `warp:wiring` | A composition root, which imports from every area to put them together. | `module-dependencies`, `export-spread` |
 | `warp:test` | A `test:` block. | `function-cohesion`, `cognitive-complexity` |
 

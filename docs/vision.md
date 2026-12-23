@@ -31,6 +31,7 @@ against each other, so code that passes them together is modular from several si
 | [`module-dependencies`](../src/builtins/code/module-dependencies/README.md) | a few large modules that do everything themselves | [`module-size`](../src/builtins/code/module-size/README.md), [`file-cohesion`](../src/builtins/code/file-cohesion/README.md) |
 | [`export-surface`](../src/builtins/code/export-surface/README.md) | a few broad exports that each do many jobs | [`function-cohesion`](../src/builtins/code/function-cohesion/README.md), [`class-cohesion`](../src/builtins/code/class-cohesion/README.md), [`cognitive-complexity`](../src/builtins/code/cognitive-complexity/README.md) |
 | [`export-consumers`](../src/builtins/code/export-consumers/README.md) | consumers that copy what they need from a module's data | [`repeated-derivation`](../src/builtins/code/repeated-derivation/README.md) |
+| [`over-familiar-file`](../src/builtins/code/over-familiar-file/README.md) | large files that hold several ideas | [`file-cohesion`](../src/builtins/code/file-cohesion/README.md), [`cognitive-complexity`](../src/builtins/code/cognitive-complexity/README.md), [`module-size`](../src/builtins/code/module-size/README.md) |
 
 For example, splitting a 1,500-line module into ten passes `module-size`. If the ten still serve one idea, they import
 each other across the new boundaries, and `module-dependencies` and `module-cycle` report it. A split that holds is one
