@@ -38,3 +38,23 @@ export class Bell extends Map<string, string> {
   clear() {}
   ring() {}
 }
+
+abstract class Visitor<State> {
+  visit(state: State) {
+    this.enter(state);
+  }
+  enter(_state: State) {}
+  static create() {}
+}
+
+export class Counter extends Visitor<number> {
+  override enter() {}
+  static override create() {}
+  static visit() {}
+}
+
+export class List extends Array<string> {
+  static isArray() {
+    return true;
+  }
+}
