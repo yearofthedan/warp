@@ -1,5 +1,5 @@
 import { type ArchetypeData, isTestData, type ModuleData, type TestModuleData } from '../../config/data.ts';
-import { rootName } from '../names/scope.ts';
+import { projectName } from '../names/scope.ts';
 import type { Fail } from '../shared/shared.ts';
 
 interface Passed {
@@ -23,7 +23,7 @@ export const inheritance = (archetypes: Record<string, ArchetypeData>): Inherita
     const below = passedOn(archetype, above);
     for (const module of archetype.modules) if (module.kind === 'dir') visit(module.archetype, below);
   };
-  visit(rootName, new Map());
+  visit(projectName, new Map());
   return found;
 };
 

@@ -7,16 +7,16 @@ the config and making an exception.
 ## Read the finding
 
 ```text
-src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. Add db to root.utils.dependencies (warp.yaml:4), or move the code.
+src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/utils) imports src/db/client.ts (project.db src/db), which is outside utils's reach. Add db to project.utils.dependencies (warp.yaml:4), or move the code.
 ```
 
 | Part | Here | Means |
 | --- | --- | --- |
 | Location | `src/utils/slug.ts:1` | The file and line to change, for a code fix. |
 | Rule | `[import-outside-reach]` | The rule that reports it. Its page is in [the rules table](rules.md). |
-| Each file's module | `(root.utils src/utils)` | The module's path from its archetype or the root, then its folder. |
+| Each file's module | `(project.utils src/utils)` | The module's path from its archetype or the project, then its folder. |
 | Why | `outside utils's reach` | Why the config refuses the import. |
-| Fixes | `Add db to root.utils.dependencies (warp.yaml:4), or move the code.` | The config change that would let the import through, then the code fix. When no config change would, the message says so. |
+| Fixes | `Add db to project.utils.dependencies (warp.yaml:4), or move the code.` | The config change that would let the import through, then the code fix. When no config change would, the message says so. |
 
 `diff` puts `new:` or `worse (was N):` in front of the line.
 
@@ -92,7 +92,7 @@ An exception wider than its reason hides findings the reason doesn't cover. From
    Rulesets bundle the settings for common roles: `warp:wiring` for a composition root, `warp:toolkit` for shared
    helpers, `warp:test` for tests. [config.md](config.md#rulesets) lists what each turns off.
 
-4. **Change a threshold at the root,** when every module should be judged by a different `max`.
+4. **Change a threshold on the project,** when every module should be judged by a different `max`.
 
 ### Judge an exception by what it hides later
 

@@ -1,7 +1,7 @@
 Rule: a module name with a dot is refused at its own line.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
@@ -18,7 +18,7 @@ warp check
 ```
 
 ```text stderr
-warp config: warp.yaml:6: root.main.ts: a module's name has no dots, not 'main.ts'
+warp config: warp.yaml:6: project.main.ts: a module's name has no dots, not 'main.ts'
 ```
 
 ```text exit

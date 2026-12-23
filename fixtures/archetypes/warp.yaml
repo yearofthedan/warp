@@ -1,6 +1,6 @@
 tsconfig: [tsconfig.json, tsconfig.test.json]
 
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

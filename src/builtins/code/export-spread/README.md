@@ -8,7 +8,7 @@ When five components of `ui` each call `cancelOrder` from `domain`, `ui` orchest
 ## Example
 
 ```yaml
-root:
+project:
   ruleset: [warp:coupling]
   modules:
     domain: { dir: src/domain }

@@ -34,7 +34,7 @@ The archetype `requires` `strings` and `icons`, and `components` fills both, so 
 itself.
 
 ```yaml warp.yaml
-root:
+project:
   modules:
     ui:
       dir: src/ui
@@ -137,9 +137,9 @@ warp check
 ```
 
 ```text stdout
-src/ui/cart/cart.dom.ts:2 [import-outside-reach] src/ui/cart/cart.dom.ts (render of component src/ui/cart) imports src/ui/cart/badge/badge.ts (logic of component src/ui/cart/badge), which src/ui/cart/badge keeps private (it exposes render). Import what src/ui/cart/badge exposes instead. Or, if src/ui/cart/badge/badge.ts should be public, add logic to root.ui.archetypes.component.exposes (warp.yaml:10) (all 2 component modules).
-warp.yaml:17 [dead-config] root.ui.archetypes.component.render.dependencies names subcomponent.render, but nothing in src/ui/cart:render, src/ui/cart/badge:render imports through it. Remove it.
-warp.yaml:17 [dead-config] root.ui.archetypes.component.render holds src/ui/cart/badge:render, but nothing outside src/ui/cart/badge:render imports it. Remove src/ui/cart/badge:render, or import it where it is needed.
+src/ui/cart/cart.dom.ts:2 [import-outside-reach] src/ui/cart/cart.dom.ts (render of component src/ui/cart) imports src/ui/cart/badge/badge.ts (logic of component src/ui/cart/badge), which src/ui/cart/badge keeps private (it exposes render). Import what src/ui/cart/badge exposes instead. Or, if src/ui/cart/badge/badge.ts should be public, add logic to project.ui.archetypes.component.exposes (warp.yaml:10) (all 2 component modules).
+warp.yaml:17 [dead-config] project.ui.archetypes.component.render.dependencies names subcomponent.render, but nothing in src/ui/cart:render, src/ui/cart/badge:render imports through it. Remove it.
+warp.yaml:17 [dead-config] project.ui.archetypes.component.render holds src/ui/cart/badge:render, but nothing outside src/ui/cart/badge:render imports it. Remove src/ui/cart/badge:render, or import it where it is needed.
 
 By rule and module:
   dead-config           warp.yaml           2

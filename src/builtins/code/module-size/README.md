@@ -9,7 +9,7 @@ module.
 ## Example
 
 ```yaml
-root:
+project:
   ruleset: { extends: [warp:cohesion], rules: { module-size: { max: 6 } } }
   modules:
     pricing: { dir: src/pricing }
@@ -51,7 +51,7 @@ Split the module along its responsibilities, into sibling modules or into childr
 
 ## What counts
 
-A module's own files are the ones no child module claims. Tests don't count.
+A module's own files are the ones no child module claims. Tests don't count, and neither do files in no module.
 
 ```text
 src/domain/

@@ -1,7 +1,7 @@
 Rule: a module is reported once its own files hold more lines than its limit.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:cohesion]
     rules: { module-size: { max: 6 } }

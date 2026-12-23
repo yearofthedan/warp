@@ -8,7 +8,7 @@ module through it, and nothing in their imports shows the dependency.
 ## Example
 
 ```yaml
-root:
+project:
   modules:
     domain: { dir: src/domain }
     ports: { dir: src/ports, dependencies: [domain] }
@@ -24,7 +24,7 @@ export * from '../domain/order.ts';
 ```
 
 ```text
-src/application/index.ts:1 [cross-module-reexport] src/application/index.ts (root.application src/application) re-exports everything from src/domain/order.ts (root.domain src/domain), so its importers reach src/domain through src/application. Have importers that need it use src/domain directly, give src/application its own type that hides it, or move it into src/application if src/application owns it.
+src/application/index.ts:1 [cross-module-reexport] src/application/index.ts (project.application src/application) re-exports everything from src/domain/order.ts (project.domain src/domain), so its importers reach src/domain through src/application. Have importers that need it use src/domain directly, give src/application its own type that hides it, or move it into src/application if src/application owns it.
 ```
 
 Correct code:

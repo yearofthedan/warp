@@ -1,7 +1,7 @@
 Rule: modules written as a list is refused at the modules line.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
@@ -17,7 +17,7 @@ warp check
 ```
 
 ```text stderr
-warp config: warp.yaml:4: root.modules: expected a mapping
+warp config: warp.yaml:4: project.modules: expected a mapping
 ```
 
 ```text exit

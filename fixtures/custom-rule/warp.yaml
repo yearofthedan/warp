@@ -1,4 +1,4 @@
-root:
+project:
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     domain: { files: 'src/domain/**' }

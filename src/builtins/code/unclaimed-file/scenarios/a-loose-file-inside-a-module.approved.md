@@ -1,7 +1,7 @@
 Rule: a file in a module with modules, which none of them claims, is loose there too, while the module's entry is its own.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: [warp:boundaries]
   modules:
     ui: { dir: src/ui, archetype: ui }

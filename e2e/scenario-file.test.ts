@@ -3,7 +3,7 @@ import { describe, it } from 'vite-plus/test';
 import { printed, readScenario } from './scenario-file.ts';
 
 const fenced = (info: string, body: string) => `\`\`\`${info}\n${body}\n\`\`\`\n`;
-const config = fenced('yaml warp.yaml', 'root: {}');
+const config = fenced('yaml warp.yaml', 'project: {}');
 const command = fenced('sh', 'warp check');
 
 describe('scenario files', () => {
@@ -13,7 +13,7 @@ describe('scenario files', () => {
     assert.deepEqual(
       [...scenario.files],
       [
-        ['warp.yaml', 'root: {}\n'],
+        ['warp.yaml', 'project: {}\n'],
         ['src/a.ts', 'export const a = 1;\n'],
       ],
     );

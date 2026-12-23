@@ -41,7 +41,7 @@ forbidden: [
 The same layers in warp name what each may reach, and the tests get their own module in place of the `pathNot`:
 
 ```yaml fragment
-root:
+project:
   modules:
     domain: { dir: src/domain }
     application: { dir: src/application, dependencies: [domain] }

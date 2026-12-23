@@ -9,7 +9,7 @@ the modules by name keeps the interface on the archetype, where a reader looks f
 ## Example
 
 ```yaml
-root:
+project:
   ruleset: [warp:boundaries]
   modules:
     engine:
@@ -31,7 +31,7 @@ root:
 Incorrect config:
 
 ```text
-warp.yaml:12 [blanket-requires] root.engine.archetypes.capability.test.requires names testing, which its uses fill with the group root.test.provides.testing as a whole: shared, npm:vitest. Say what it needs instead: require [shared], and name npm:vitest in the dependencies of the modules that use them.
+warp.yaml:12 [blanket-requires] project.engine.archetypes.capability.test.requires names testing, which its uses fill with the group project.test.provides.testing as a whole: shared, npm:vitest. Say what it needs instead: require [shared], and name npm:vitest in the dependencies of the modules that use them.
 ```
 
 Correct config, with the use unchanged: `testing` now fills the `shared` slot by its entry's name.

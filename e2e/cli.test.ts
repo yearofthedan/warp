@@ -59,7 +59,7 @@ describe('warp diff', () => {
     assert.match(run.stdout, /1 new finding, 2 worsened, 2 resolved\./);
     assert.match(
       run.stdout,
-      /src\/domain\/audit.ts \(root.domain src\/domain\) imports src\/app\/handle.ts \(root.app src\/app\), which is outside domain's reach/,
+      /src\/domain\/audit.ts \(project.domain src\/domain\) imports src\/app\/handle.ts \(project.app src\/app\), which is outside domain's reach/,
     );
   });
 
@@ -225,7 +225,7 @@ describe('a warp.yaml with a plugin', () => {
         key: 'wt/no-ports-through-application:src/ui/orderForm.ts->src/application/ports/orderStore.ts',
         file: 'src/ui/orderForm.ts',
         line: 1,
-        module: '(root):ui',
+        module: '(project):ui',
         value: 1,
         message:
           'src/ui/orderForm.ts reaches the port src/application/ports/orderStore.ts through src/application/index.ts. Call a use case instead of holding the port.',
@@ -245,8 +245,8 @@ describe('a warp.yaml with a plugin', () => {
 
 describe('warp check', () => {
   it('tells Claude once that a claude-hook run failed, then exits 1 so the hook warns without blocking', () => {
-    writeFileSync(join(project, 'bad.yaml'), 'root: 3\n');
-    writeFileSync(join(project, 'worse.yaml'), 'root: [\n');
+    writeFileSync(join(project, 'bad.yaml'), 'project: 3\n');
+    writeFileSync(join(project, 'worse.yaml'), 'project: [\n');
     const hook = (config: string) => warp('diff', 'HEAD', '--config', config, '--reporter=claude-hook');
     const context = (run: ReturnType<typeof warp>) => JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
 
@@ -254,7 +254,7 @@ describe('warp check', () => {
     assert.equal(first.status, 0, first.stderr);
     assert.match(
       context(first),
-      /^Warp architecture feedback is unavailable, so edits are not checked: warp config: bad.yaml:1: root: expected the repository/,
+      /^Warp architecture feedback is unavailable, so edits are not checked: warp config: bad.yaml:1: project: expected a mapping/,
     );
     const again = hook('bad.yaml');
     assert.deepEqual([again.status, again.stdout], [1, '']);
@@ -340,7 +340,7 @@ describe('a warp.yaml with archetypes', () => {
         'unclaimed-file:src/loose.ts',
         'import-outside-reach:src/domain/order.test.ts->src/main.ts',
         'dead-config:grant:layer.tests.dependencies->testing',
-        'dead-config:grant:root.test.provides.testing->node:*',
+        'dead-config:grant:project.test.provides.testing->node:*',
       ],
     );
   });

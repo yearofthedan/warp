@@ -1,7 +1,7 @@
 Rule: with --fail, check exits 1 when there are findings.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
@@ -21,10 +21,10 @@ warp check --fail
 ```
 
 ```text stdout
-src/stray.ts:1 [unclaimed-file] src/stray.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
+src/stray.ts:1 [unclaimed-file] src/stray.ts is in no module of the project, so nothing says what it may import. Add a files module to project that matches it, or move it into a module's folder.
 
 By rule and module:
-  unclaimed-file  (root)  1
+  unclaimed-file  (project)  1
 
 1 finding
 ```

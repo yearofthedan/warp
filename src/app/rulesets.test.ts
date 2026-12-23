@@ -8,7 +8,7 @@ import { type Folders, resolveModel } from '../domain/model/resolve.ts';
 import { anyRuleOn, settings } from '../domain/settings/settings.ts';
 
 const structure = `
-root:
+project:
   modules:
     leaves: { dir: '*', archetype: leaf }
     core:
@@ -56,9 +56,9 @@ const settingsAt = (yaml: string, files: readonly string[], id: string) => {
 };
 
 describe('rulesets', () => {
-  it('bind where they are written: the root, a module, an archetype, a test block', () => {
+  it('bind where they are written: the project, a module, an archetype, a test block', () => {
     const config = load(`
-root:
+project:
   ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { module-cycle: off } }
   modules:
     leaves: { dir: '*', archetype: leaf, ruleset: { rules: { file-cycle: off } } }
@@ -69,17 +69,19 @@ archetypes:
     modules:
       src: { files: '*.ts', ruleset: { rules: off } }
 `);
-    assert.deepEqual(config.archetypes.root!.ruleset!.at(-1), { 'module-cycle': false });
-    assert.equal(config.archetypes.root!.ruleset![0]!['file-cycle'], true);
-    assert.deepEqual(config.archetypes.root!.testRuleset, [{ 'function-cohesion': false }]);
-    assert.deepEqual(config.archetypes.root!.modules[0]!.ruleset, [{ 'file-cycle': false }]);
+    assert.deepEqual(config.archetypes.project!.ruleset!.at(-1), { 'module-cycle': false });
+    assert.equal(config.archetypes.project!.ruleset![0]!['file-cycle'], true);
+    assert.deepEqual(config.archetypes.project!.testRuleset, [{ 'function-cohesion': false }]);
+    assert.deepEqual(config.archetypes.project!.modules[0]!.ruleset, [{ 'file-cycle': false }]);
     assert.deepEqual(config.archetypes.leaf!.ruleset, [{ 'file-cohesion': { maxLines: 300 } }]);
     assert.deepEqual(config.archetypes.leaf!.modules[0]!.ruleset, [{ '*': false }]);
   });
 
   it('turn on each built-in rule in exactly one of warp:boundaries, warp:cohesion and warp:coupling', () => {
     const on = (ruleset: string) =>
-      Object.keys(load(structure.replace('root:\n', `root:\n  ruleset: [${ruleset}]\n`)).archetypes.root!.ruleset![0]!);
+      Object.keys(
+        load(structure.replace('project:\n', `project:\n  ruleset: [${ruleset}]\n`)).archetypes.project!.ruleset![0]!,
+      );
     const classes = ['warp:boundaries', 'warp:cohesion', 'warp:coupling'].map(on);
     assert.ok(classes.every((ids) => ids.length > 0));
     assert.deepEqual(classes.flat().toSorted(), warp.rules.map((rule) => rule.id).toSorted());
@@ -87,7 +89,7 @@ archetypes:
 
   it('lay extends in order, then their own rules', () => {
     const config = load(`
-root:
+project:
   ruleset:
     extends: [loose, strict]
     rules: { file-cohesion: on, file-cycle: off, cognitive-complexity: { max: 12 } }
@@ -96,7 +98,7 @@ rulesets:
   loose: { rules: { file-cohesion: { maxLines: 300 }, file-cycle: on, cognitive-complexity: { max: 20 } } }
   strict: { rules: { file-cohesion: { maxLines: 100 } } }
 `);
-    assert.deepEqual(config.archetypes.root!.ruleset, [
+    assert.deepEqual(config.archetypes.project!.ruleset, [
       { 'file-cohesion': { maxLines: 300 }, 'file-cycle': true, 'cognitive-complexity': { max: 20 } },
       { 'file-cohesion': { maxLines: 100 } },
       { 'file-cohesion': true, 'file-cycle': false, 'cognitive-complexity': { max: 12 } },
@@ -105,29 +107,29 @@ rulesets:
 
   it('take a list as the rulesets to extend, with no rules of their own', () => {
     const config = load(`
-root:
+project:
   ruleset: [lint]
   modules: {}
   test: { ruleset: [warp:boundaries, warp:cohesion, warp:coupling] }
 rulesets:
   lint: [warp:boundaries, warp:cohesion, warp:coupling]
 `);
-    const layers = config.archetypes.root!.ruleset!;
+    const layers = config.archetypes.project!.ruleset!;
     assert.equal(layers.length, 3);
-    assert.deepEqual(config.archetypes.root!.testRuleset, layers);
+    assert.deepEqual(config.archetypes.project!.testRuleset, layers);
   });
 
   it('take off as a ruleset that turns every rule off', () => {
     const config = load(
-      'root: { modules: { gen: { files: gen.ts, ruleset: off } }, ruleset: [warp:boundaries, warp:cohesion, warp:coupling] }',
+      'project: { modules: { gen: { files: gen.ts, ruleset: off } }, ruleset: [warp:boundaries, warp:cohesion, warp:coupling] }',
     );
-    assert.deepEqual(config.archetypes.root!.modules[0]!.ruleset, [{ '*': false }]);
+    assert.deepEqual(config.archetypes.project!.modules[0]!.ruleset, [{ '*': false }]);
   });
 
   it('refuse a named ruleset nothing extends, an unknown base, a loop, and what is not a ruleset', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   ruleset: { extends: [a, missing], only: {} }
   modules: {}
 rulesets:
@@ -139,26 +141,26 @@ rulesets:
 `),
       [
         "rulesets.x:y: a name has no ':', which marks a plugin's ruleset",
-        'root.ruleset: unknown key only; a ruleset takes extends, rules',
+        'project.ruleset: unknown key only; a ruleset takes extends, rules',
         'rulesets.b.extends: a extends b extends a, a loop',
-        "root.ruleset.extends: 'missing' is no ruleset; extend warp:boundaries, warp:cohesion, warp:coupling, warp:toolkit, warp:wiring, warp:test, a, b, idle, plain",
+        "project.ruleset.extends: 'missing' is no ruleset; extend warp:boundaries, warp:cohesion, warp:coupling, warp:toolkit, warp:wiring, warp:test, a, b, idle, plain",
         "rulesets.idle: nothing extends it; a named ruleset applies through a ruleset's extends",
         "rulesets.plain: nothing extends it; a named ruleset applies through a ruleset's extends",
       ],
     );
-    assert.deepEqual(failures('root: { modules: {}, ruleset: on }\nrulesets: [x]\n'), [
+    assert.deepEqual(failures('project: { modules: {}, ruleset: on }\nrulesets: [x]\n'), [
       'rulesets: expected rulesets by name, { strict: { rules: {...} } }',
-      'root.ruleset: expected a ruleset, off, [warp:boundaries] or { extends: [warp:boundaries], rules: {...} }',
+      'project.ruleset: expected a ruleset, off, [warp:boundaries] or { extends: [warp:boundaries], rules: {...} }',
     ]);
-    assert.deepEqual(failures('root: { modules: {}, ruleset: [x] }'), [
-      "root.ruleset.extends: 'x' is no ruleset; extend warp:boundaries, warp:cohesion, warp:coupling, warp:toolkit, warp:wiring, warp:test",
+    assert.deepEqual(failures('project: { modules: {}, ruleset: [x] }'), [
+      "project.ruleset.extends: 'x' is no ruleset; extend warp:boundaries, warp:cohesion, warp:coupling, warp:toolkit, warp:wiring, warp:test",
     ]);
   });
 
   it('refuse a rule warp does not have, and a setting that is not on, off or options', () => {
-    assert.deepEqual(failures('root: { modules: {}, ruleset: { rules: { no-such-rule: on, file-cycle: 3 } } }'), [
-      'root.ruleset.rules: no rule called no-such-rule',
-      'root.ruleset.rules.file-cycle: expected on, off or options',
+    assert.deepEqual(failures('project: { modules: {}, ruleset: { rules: { no-such-rule: on, file-cycle: 3 } } }'), [
+      'project.ruleset.rules: no rule called no-such-rule',
+      'project.ruleset.rules.file-cycle: expected on, off or options',
     ]);
   });
 
@@ -188,7 +190,7 @@ describe('the cascade', () => {
 
   it('passes a ruleset down to every module inside, each adding its own on top', () => {
     const yaml = structure
-      .replace('root:\n', 'root:\n  ruleset: { rules: { file-cohesion: { maxLines: 100 } } }\n')
+      .replace('project:\n', 'project:\n  ruleset: { rules: { file-cohesion: { maxLines: 100 } } }\n')
       .replace('    core:\n', '    core:\n      ruleset: { rules: { file-cohesion: { maxLines: 50 } } }\n')
       .replace('ports: { files: ports.ts }', 'ports: { files: ports.ts, ruleset: { rules: { file-cohesion: off } } }')
       .replace('  leaf:\n', '  leaf:\n    ruleset: { rules: { file-cohesion: { maxLines: 300 } } }\n');
@@ -210,7 +212,7 @@ describe('the cascade', () => {
 
   it('gives a test file every production ruleset down to its module, then every test ruleset down to it', () => {
     const yaml = `
-root:
+project:
   ruleset: { rules: { function-cohesion: { maxLines: 20 } } }
   test: { ruleset: { rules: { function-cohesion: off } } }
   modules:
@@ -237,7 +239,7 @@ archetypes:
 
   it('resolves an option that names modules from where its ruleset is written, to the modules it names there', () => {
     const yaml = `
-root:
+project:
   ruleset: { rules: { export-spread: { ignore: [shared] } } }
   modules:
     shared: { dir: shared }
@@ -261,15 +263,15 @@ archetypes:
     const settled = settings(config, model);
     const ignore = (module: string) =>
       settled.atModule(
-        model.modules.find((at) => at.id === module)!,
+        model.places.find((at) => at.id === module)!,
         'export-spread',
         {},
         ['ignore'],
       ).options.ignore;
     assert.deepEqual(
-      ['(root)', 'icons', 'ui', 'pages'].map((module) => [module, ignore(module)]),
+      ['(project)', 'icons', 'ui', 'pages'].map((module) => [module, ignore(module)]),
       [
-        ['(root)', ['shared']],
+        ['(project)', ['shared']],
         ['icons', ['shared']],
         ['ui', ['icons', 'ui:kit']],
         ['pages', ['shared']],
@@ -282,16 +284,16 @@ archetypes:
       failures(`
 rulesets:
   shared: { rules: { export-spread: { ignore: [ui] } } }
-root:
+project:
   ruleset: [shared]
   modules:
     ui: { dir: ui, exposes: [kit], modules: { kit: { dir: kit } }, ruleset: { rules: { module-cycle: on } } }
     app: { dir: app, ruleset: { rules: { export-spread: { ignore: ['npm:zod', ui.kit] } } } }
 `),
       [
-        'rulesets.shared.rules.export-spread.ignore: names modules, so it goes in a ruleset on the root, a module or an archetype',
-        "root.app.ruleset.rules.export-spread.ignore: 'npm:zod': name a module, not a package or a surface",
-        "root.app.ruleset.rules.export-spread.ignore: 'ui.kit': name a module, not a package or a surface",
+        'rulesets.shared.rules.export-spread.ignore: names modules, so it goes in a ruleset on the project, a module or an archetype',
+        "project.app.ruleset.rules.export-spread.ignore: 'npm:zod': name a module, not a package or a surface",
+        "project.app.ruleset.rules.export-spread.ignore: 'ui.kit': name a module, not a package or a surface",
       ],
     );
   });

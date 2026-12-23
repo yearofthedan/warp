@@ -1,7 +1,7 @@
 Rule: a files module's tests sit beside it and open it with of, and other test code names them as any test module.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

@@ -1,7 +1,7 @@
 Rule: a parent's finding sits at the first crossing import in a file the parent owns, not in a child's file.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:coupling]
     rules: { module-dependencies: { max: 2 } }

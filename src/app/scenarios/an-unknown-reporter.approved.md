@@ -1,7 +1,7 @@
 Rule: a reporter warp does not have is refused, listing the ones it has.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

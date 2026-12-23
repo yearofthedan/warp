@@ -8,7 +8,7 @@ import the test runner.
 ## Example
 
 ```yaml
-root:
+project:
   modules:
     domain: { dir: src/domain }
     adapters: { dir: src/adapters, dependencies: [domain, npm:pg] }
@@ -23,7 +23,7 @@ import { Pool } from 'pg';
 ```
 
 ```text
-src/domain/order.ts:1 [package-outside-reach] src/domain/order.ts (root.domain src/domain) imports pg, a package outside domain's reach. Add npm:pg to root.domain.dependencies (warp.yaml:3), or move the code.
+src/domain/order.ts:1 [package-outside-reach] src/domain/order.ts (project.domain src/domain) imports pg, a package outside domain's reach. Add npm:pg to project.domain.dependencies (warp.yaml:3), or move the code.
 ```
 
 Correct code:

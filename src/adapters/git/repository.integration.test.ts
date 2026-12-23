@@ -44,14 +44,14 @@ describe('fileAt', () => {
     const project = join(repo, 'app');
     const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
     mkdirSync(project);
-    writeFileSync(join(project, 'warp.yaml'), 'root: {}\n');
+    writeFileSync(join(project, 'warp.yaml'), 'project: {}\n');
     git('init', '--quiet');
     git('add', '.');
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'base');
-    writeFileSync(join(project, 'warp.yaml'), 'root: { modules: {} }\n');
+    writeFileSync(join(project, 'warp.yaml'), 'project: { modules: {} }\n');
     const repository = gitRepository(project);
     const head = repository.commit('HEAD');
-    assert.equal(repository.fileAt(head, 'warp.yaml'), 'root: {}');
+    assert.equal(repository.fileAt(head, 'warp.yaml'), 'project: {}');
     assert.equal(repository.fileAt(head, 'missing.yaml'), undefined);
   });
 });

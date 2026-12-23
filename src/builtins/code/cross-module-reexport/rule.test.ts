@@ -65,7 +65,7 @@ const paths = [
 ];
 
 const structure = (child: string) => `
-root:
+project:
   modules:
     domain: { dir: domain }
     ports: { dir: ports, dependencies: [domain] }
@@ -94,7 +94,7 @@ const check = (analyzed: FileFacts[], { child = 'ui', edit = (yaml: string) => y
   const raw = parse(edit(structure(child)));
   const { config } = loadConfigData({
     ...raw,
-    root: { ruleset: { rules: { 'cross-module-reexport': 'on' } }, ...raw.root },
+    project: { ruleset: { rules: { 'cross-module-reexport': 'on' } }, ...raw.project },
   });
   const all = [
     ...analyzed,
@@ -124,7 +124,7 @@ describe(rule, () => {
         module: 'ui:api',
         value: 2,
         message:
-          'ui/index.ts (api of ui ui) re-exports Folder, Chooser from ports/folder.ts (root.ports ports), so its importers ' +
+          'ui/index.ts (api of ui ui) re-exports Folder, Chooser from ports/folder.ts (project.ports ports), so its importers ' +
           'reach ports through ui:api. Have importers that need it use ports directly, give ui:api its own type that ' +
           'hides it, or move it into ui:api if ui:api owns it.',
         details: {

@@ -1,6 +1,6 @@
 tsconfig: tsconfig.warp.json
 
-root:
+project:
   description: 'warp: checks a TypeScript codebase against a declared model of its modules'
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]

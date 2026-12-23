@@ -141,7 +141,7 @@ const checkOptions = (
 
 const modules = (check: Check, entries: readonly string[], where: string, names: Names | undefined): RefData[] => {
   if (!names) {
-    check.fail(`${where}: names modules, so it goes in a ruleset on the root, a module or an archetype`);
+    check.fail(`${where}: names modules, so it goes in a ruleset on the project, a module or an archetype`);
     return [];
   }
   return entries.flatMap((entry) => {

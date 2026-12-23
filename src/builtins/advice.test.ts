@@ -20,17 +20,17 @@ describe('advice', () => {
       { kind: 'expose', archetype: 'card', ref: { kind: 'module', module: 'logic' } },
       { kind: 'expose', archetype: 'card', ref: { kind: 'module', module: 'sub' } },
       { kind: 'expose', archetype: 'panel', ref: { kind: 'module', module: 'body' } },
-      { kind: 'using', site: 'root.main.dependencies', ref: { kind: 'required', name: 'log', surface: 'api' } },
+      { kind: 'using', site: 'project.main.dependencies', ref: { kind: 'required', name: 'log', surface: 'api' } },
       { kind: 'expose', archetype: 'card', ref: { kind: 'module', module: 'render' } },
-      { kind: 'expose-file', archetype: 'root.domain', pattern: 'price.ts' },
+      { kind: 'expose-file', archetype: 'project.domain', pattern: 'price.ts' },
       { kind: 'require', archetype: 'card', name: 'log', sites: ['ui.cards', 'card.sub'], module: 'log' },
     ];
     assert.deepEqual(fixSteps(model(['card', 'card', 'panel']), fixes), [
       'add logic and sub to card.exposes (all 2 card modules)',
       'add body to panel.exposes',
-      'add log.api to root.main.dependencies',
+      'add log.api to project.main.dependencies',
       'add render to card.exposes (all 2 card modules)',
-      "add 'price.ts' to the files of root.domain.exposes",
+      "add 'price.ts' to the files of project.domain.exposes",
       'add log to card.requires, bound in the dependencies of ui.cards and card.sub',
     ]);
   });

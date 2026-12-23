@@ -3,7 +3,7 @@ Rule: model prints the modules archetypes find, with the files of every tsconfig
 ```yaml warp.yaml
 tsconfig: [tsconfig.json, tsconfig.test.json]
 
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
@@ -108,7 +108,7 @@ warp model
 ```
 
 ```text stdout
-(root)  root: root
+project
   loose: src/stray.ts
   src/domain  domain: layer {name=domain}
     src/domain:src  1 file
@@ -119,7 +119,7 @@ warp model
     src/ui/card  components: component {name=card}
       src/ui/card:logic  1 file
       src/ui/card:render  1 file
-  (root):main  1 file
+  (project):main  1 file
 
-11 modules, 7 files, 1 test file, 1 loose.
+10 modules, 7 files, 1 test file, 1 loose.
 ```

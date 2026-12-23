@@ -52,7 +52,7 @@ export interface Naming {
   fail: Fail;
 }
 
-export const rootName = 'root';
+export const projectName = 'project';
 
 export const levelsOf = (scope: Scope): Scope[] => {
   const levels: Scope[] = [];

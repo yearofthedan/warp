@@ -1,7 +1,7 @@
 Rule: an input no instance imports through is reported once, on the archetype's requires, not on each binding.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries]
   modules:

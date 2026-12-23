@@ -1,4 +1,4 @@
-import { type GroupUse, levelsOf, type Naming, type Resolved, rootName, type Scope, searchedFrom } from './scope.ts';
+import { type GroupUse, levelsOf, type Naming, type Resolved, projectName, type Scope, searchedFrom } from './scope.ts';
 import type { PackageRefData, RefData } from '../../config/data.ts';
 import { isName, list } from '../shared/shared.ts';
 
@@ -116,7 +116,7 @@ const outOfScope = (state: Naming, scope: Scope, { module, top, tests, where, en
   const hints =
     testInput !== ''
       ? []
-      : boundary.name !== rootName && !top
+      : boundary.name !== projectName && !top
         ? [`a module outside ${boundary.name} comes in through ${boundary.name}.${through}`]
         : entry === module && /^[\w-]+$/.test(module) && where.endsWith('dependencies')
           ? [`a package is npm:${module}`]

@@ -40,6 +40,7 @@ export interface ModuleView {
 export interface Model {
   root: ModuleView;
   modules: ModuleView[];
+  places: ModuleView[];
   archetypeDescriptions: Record<string, string>;
   moduleOf(file: string): ModuleView | undefined;
   isTest(file: string): boolean;
@@ -156,7 +157,7 @@ interface Resolution {
   errors: Set<string>;
 }
 
-export const rootId = '(root)';
+export const projectId = '(project)';
 
 const placeholders = /\{(\w+)\}/g;
 
@@ -190,9 +191,11 @@ export const resolveModel = (config: ConfigData, folders: Folders, files: readon
   for (const file of [...files].sort()) moduleOf.set(file, assign(resolution, file));
   if (resolution.errors.size > 0) throw new ConfigError([...resolution.errors].join('\n'));
   order(config, root);
+  const modules = root.children.flatMap(subtree);
   return {
     root,
-    modules: [...walk(root)],
+    modules,
+    places: [root, ...modules],
     archetypeDescriptions: Object.fromEntries(
       Object.values(config.archetypes).flatMap(({ name, description }) =>
         name === config.root || description === undefined ? [] : [[name, description]],
@@ -211,11 +214,6 @@ const assign = (resolution: Resolution, file: string): ModuleView => {
   return module;
 };
 
-const walk = function* (module: ModuleView): Generator<ModuleView> {
-  yield module;
-  for (const child of module.children) yield* walk(child);
-};
-
 const order = (config: ConfigData, module: ModuleView) => {
   if (module.archetype === undefined) return;
   const archetype = config.archetypes[module.archetype]!;
@@ -227,7 +225,7 @@ const order = (config: ConfigData, module: ModuleView) => {
 const place = (resolution: Resolution, folder: ModuleView, file: string): ModuleView => {
   const archetype = resolution.config.archetypes[folder.archetype!]!;
   const production = archetype.modules.filter((module) => module.kind !== 'test');
-  if (production.length === 0 || isEntry(archetype, folder, file)) return folder;
+  if ((folder.parent && production.length === 0) || isEntry(archetype, folder, file)) return folder;
   const name = filesModule(resolution, folder, archetype, production, file);
   if (name === undefined) {
     folder.looseFiles.push(file);
@@ -351,7 +349,7 @@ const pathOf = (module: ModuleView): string =>
 
 const build = (resolution: Resolution, { dir, archetype, captures, parent, name, marks }: Found): ModuleView => {
   const module: ModuleView = {
-    id: dir === '' ? rootId : dir,
+    id: dir === '' ? projectId : dir,
     ...(name === undefined ? {} : { name }),
     kind: 'dir',
     ...marks,

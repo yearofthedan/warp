@@ -23,7 +23,7 @@ const module = (id: string, parent?: ModuleView): ModuleView => {
   return view;
 };
 
-const root = module('(root)');
+const root = module('(project)');
 const ui = module('ui', root);
 const cart = module('ui/cart', ui);
 const badge = module('ui/cart/badge', cart);

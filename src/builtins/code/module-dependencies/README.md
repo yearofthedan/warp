@@ -8,7 +8,7 @@ several jobs, or orchestrating what one module in front of those areas should.
 ## Example
 
 ```yaml
-root:
+project:
   ruleset: { extends: [warp:coupling], rules: { module-dependencies: { max: 2 } } }
   modules:
     domain: { dir: src/domain }

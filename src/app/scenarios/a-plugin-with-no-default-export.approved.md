@@ -1,7 +1,7 @@
 Rule: a plugin file without a default export is refused at its line.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

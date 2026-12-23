@@ -75,13 +75,16 @@ const paths = [
 const load = (yaml: string) => {
   const raw = parse(yaml);
   return loadConfigData(
-    { ...raw, root: { ruleset: { extends: ['warp:boundaries', 'warp:cohesion', 'warp:coupling'] }, ...raw.root } },
+    {
+      ...raw,
+      project: { ruleset: { extends: ['warp:boundaries', 'warp:cohesion', 'warp:coupling'] }, ...raw.project },
+    },
     { builtins: warp },
   ).config;
 };
 
 const shopYaml = `
-root:
+project:
   modules:
     domain:
       dir: src/domain
@@ -162,7 +165,7 @@ describe('test modules', () => {
     );
     assert.equal(
       finding!.message,
-      'src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of root (root)), which is above src/a. Add main to root.cards.test.dependencies, or move the code. (+8 more in reach)',
+      'src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of the project), which is above src/a. Add main to project.cards.test.dependencies, or move the code. (+8 more in reach)',
     );
   });
 });
@@ -184,7 +187,7 @@ describe('test modules with modules inside', () => {
   const site = () => {
     const config = load(
       `
-root:
+project:
   modules:
     domain: { dir: src/domain }
     main: { files: src/main.ts, dependencies: [domain] }

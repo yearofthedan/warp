@@ -1,7 +1,7 @@
 Rule: a function over the limit is reported with its largest increments.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:cohesion]
     rules:

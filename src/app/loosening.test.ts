@@ -22,7 +22,7 @@ const rules = [
 const side = (rules: string, ui = '') => {
   const config = compileConfig(
     parse(`
-root:
+project:
   ruleset: { rules: { ${rules} } }
   modules:
     domain: { dir: domain }
@@ -41,9 +41,9 @@ const base = () => side('module-size: { max: 100 }, module-dependencies: { max: 
 const found = (head: ReturnType<typeof side>) => loosenings(head, base(), rules).found;
 
 describe('loosenings', () => {
-  it('finds a raised number, at every module it reaches', () => {
+  it('finds a raised number, at the project and every module it reaches', () => {
     assert.deepEqual(found(side('module-size: { max: 300 }, module-dependencies: { max: 2 }, file-cycle: on')), [
-      { rule: 'module-size', module: '(root)', change: 'max 100 → 300' },
+      { rule: 'module-size', module: '(project)', change: 'max 100 → 300' },
       { rule: 'module-size', module: 'domain', change: 'max 100 → 300' },
       { rule: 'module-size', module: 'ui', change: 'max 100 → 300' },
       { rule: 'module-size', module: 'ui/card', change: 'max 100 → 300' },
@@ -69,7 +69,7 @@ describe('loosenings', () => {
     const empty = base();
     const narrower = loosenings(
       side('module-size: { max: 300 }'),
-      { ...empty, model: { ...empty.model, modules: [] } },
+      { ...empty, model: { ...empty.model, modules: [], places: [] } },
       rules,
     );
     assert.deepEqual(narrower.found, []);
@@ -102,13 +102,13 @@ describe('loosenings', () => {
     );
     assert.deepEqual(found(head)[0], {
       rule: 'module-dependencies',
-      module: '(root)',
+      module: '(project)',
       change: 'max 2 → 3, ignore + domain, ui',
     });
     const ignoring = side('module-dependencies: { ignore: [domain] }');
     assert.deepEqual(loosenings(head, ignoring, rules).found[0], {
       rule: 'module-dependencies',
-      module: '(root)',
+      module: '(project)',
       change: 'ignore + ui',
     });
   });

@@ -7,7 +7,7 @@ The other import rules judge an import by the file it reaches, so without this o
 ## Example
 
 ```yaml
-root:
+project:
   modules:
     ui: { dir: src/ui }
   ruleset: [warp:boundaries]

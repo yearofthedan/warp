@@ -148,7 +148,7 @@ const placed = <T>({ lines, config }: Resolved, run: () => T): T => {
 };
 
 const nothingOn = (file: string) =>
-  `No rules are on, so nothing was checked. Turn some on in ${file}: root: { ruleset: [warp:boundaries, warp:cohesion, warp:coupling] }`;
+  `No rules are on, so nothing was checked. Turn some on in ${file}: project: { ruleset: [warp:boundaries, warp:cohesion, warp:coupling] }`;
 
 const failureCache = () => {
   try {

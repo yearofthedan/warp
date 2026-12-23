@@ -50,7 +50,7 @@ const facts = (path: string, imports: ImportEdge[] = []): FileFacts => ({
 });
 
 const yaml = (ui: string) => `
-root:
+project:
   ruleset: { rules: { export-spread: on } }
   modules:
     domain: { dir: domain }
@@ -140,7 +140,7 @@ describe('export-spread', () => {
     assert.throws(() => run('\n      ruleset: { rules: { export-spread: { ignore: [string] } } }'), {
       name: 'ConfigError',
       message:
-        /^root\.ui\.ruleset\.rules\.export-spread\.ignore: 'string': no module or input called string here; in scope: account, cart, domain, orders, shell, strings, tests, ui$/,
+        /^project\.ui\.ruleset\.rules\.export-spread\.ignore: 'string': no module or input called string here; in scope: account, cart, domain, orders, shell, strings, tests, ui$/,
     });
   });
 });

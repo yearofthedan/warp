@@ -10,7 +10,7 @@ barrel and some the file, and the surface stops saying which is meant.
 `domain` exposes both its barrel and the file the barrel re-exports:
 
 ```yaml
-root:
+project:
   modules:
     domain: { dir: src/domain, exposes: { files: [index.ts, order.ts] } }
     ui: { dir: src/ui, dependencies: [domain] }
@@ -25,7 +25,7 @@ export { order } from './order.ts';
 ```
 
 ```text
-src/domain/index.ts:1 [surface-overlap] src/domain/index.ts (root.domain src/domain) re-exports src/domain/order.ts (root.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/domain exposes to one of them.
+src/domain/index.ts:1 [surface-overlap] src/domain/index.ts (project.domain src/domain) re-exports src/domain/order.ts (project.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/domain exposes to one of them.
 ```
 
 Correct config: `domain` exposes `{ files: [index.ts] }`, so the barrel is the one way in.

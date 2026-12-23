@@ -1,7 +1,7 @@
 Rule: a repeated key is named, and an unquoted * is told to be quoted, each at its line.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

@@ -9,7 +9,7 @@ in that should front it.
 ## Example
 
 ```yaml
-root:
+project:
   ruleset: { extends: [warp:coupling], rules: { export-consumers: { max: 2 } } }
   modules:
     domain: { dir: src/domain }

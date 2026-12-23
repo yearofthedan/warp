@@ -8,7 +8,7 @@ the packages makes each new one a change to the config, where it is reviewed.
 ## Example
 
 ```yaml
-root:
+project:
   ruleset: [warp:boundaries]
   modules:
     store: { dir: src/store, dependencies: ['node:*'] }
@@ -17,13 +17,13 @@ root:
 Incorrect config, with `src/store/disk.ts` importing `node:fs` and `node:path`:
 
 ```text
-warp.yaml:4 [package-glob] root.store.dependencies names node:*, which grants any Node.js built-in. Name the ones its files import instead: node:fs, node:path.
+warp.yaml:4 [package-glob] project.store.dependencies names node:*, which grants any Node.js built-in. Name the ones its files import instead: node:fs, node:path.
 ```
 
 Correct config:
 
 ```yaml
-root:
+project:
   ruleset: [warp:boundaries]
   modules:
     store: { dir: src/store, dependencies: ['node:fs', 'node:path'] }
@@ -43,5 +43,5 @@ Replace the glob with the packages the finding lists.
 
 ## When not to use it
 
-While a config is first written over an existing project. Turn it off at the root,
+While a config is first written over an existing project. Turn it off on the project,
 `ruleset: { rules: { package-glob: off } }`, until the modules' packages are settled.

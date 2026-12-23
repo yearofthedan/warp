@@ -16,7 +16,7 @@ interface CompileOptions {
   moduleOptions?: Check['moduleOptions'];
 }
 
-const keys = ['root', 'archetypes', 'rulesets', 'plugins', 'tsconfig'];
+const keys = ['project', 'archetypes', 'rulesets', 'plugins', 'tsconfig'];
 
 export const compileConfig = (
   raw: unknown,
@@ -29,7 +29,8 @@ export const compileConfig = (
   const failed = () => {
     if (errors.length > 0) throw new ConfigError(errors.join('\n'));
   };
-  if (!isRecord(raw)) throw new ConfigError(`${file}: expected a mapping, root: { modules: ... }`);
+  if (!isRecord(raw)) throw new ConfigError(`${file}: expected a mapping, project: { modules: ... }`);
+  if (Object.hasOwn(raw, 'root')) throw new ConfigError('root: unknown key; rename it to project');
   const unknownKeys = Object.keys(raw).filter((key) => !keys.includes(key));
   for (const key of unknownKeys) fail(`${key}: unknown key; a config takes ${keys.join(', ')}`);
   checkPlugins(raw.plugins, plugins, fail);

@@ -52,7 +52,7 @@ const paths = [
 ];
 
 const engineYaml = `
-root:
+project:
   modules:
     domain: { dir: src/domain }
     project: { dir: src/project }
@@ -106,9 +106,9 @@ describe('groups', () => {
     const verdict = engine();
     assert.equal(
       verdict('src/engine/delete/delete.ts', 'src/domain/order.ts'),
-      'allowed: root.engine.delete uses domain',
+      'allowed: project.engine.delete uses domain',
     );
-    assert.equal(verdict('src/engine/delete/delete.ts', 'src/ops/ops.ts'), 'allowed: root.engine.delete uses ops');
+    assert.equal(verdict('src/engine/delete/delete.ts', 'src/ops/ops.ts'), 'allowed: project.engine.delete uses ops');
     assert.equal(verdict('src/engine/delete/delete.ts', 'src/engine/helpers/helpers.ts'), 'not-in-dependencies');
   });
 
@@ -116,15 +116,15 @@ describe('groups', () => {
     const verdict = engine();
     assert.equal(
       verdict('src/engine/delete/delete.test.ts', 'src/project/project.ts'),
-      'allowed: root.engine.delete uses project',
+      'allowed: project.engine.delete uses project',
     );
     assert.equal(
       verdict('src/engine/delete/delete.test.ts', 'src/fixtures/fixture.ts'),
-      'allowed: tests uses testing (input of src/engine/delete = root.test.provides.testing)',
+      'allowed: tests uses testing (input of src/engine/delete = project.test.provides.testing)',
     );
     assert.equal(
       verdict('src/engine/rename/rename.test.ts', 'src/engine/delete/delete.ts'),
-      'allowed: root.engine.rename.test.dependencies uses delete',
+      'allowed: project.engine.rename.test.dependencies uses delete',
     );
     assert.equal(verdict('src/engine/delete/delete.test.ts', 'src/engine/rename/rename.ts'), 'not-in-dependencies');
   });
@@ -147,14 +147,14 @@ describe('groups', () => {
     assert.ok(found.allowed);
     assert.equal(
       grantText(found.grant),
-      'root.engine.rename.nested uses base (input of src/engine/rename = root.engine.provides.base)',
+      'project.engine.rename.nested uses base (input of src/engine/rename = project.engine.provides.base)',
     );
   });
 
   it("refuse a group that clashes with a module or is empty, a group's surface, and a group where a module must be", () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   provides: { domain: [domain], all: [inner, nested], empty: [] }
   modules:
     domain: { dir: src/domain }
@@ -167,13 +167,13 @@ root:
       spec: { files: '*.test.ts', of: [all] }
     `),
       [
-        'root.provides.domain: root has a module called domain; give the group another name',
-        "root.provides.all: 'nested': no module or input called nested here; in scope: domain, inner, lib, main, spec",
-        'root.provides.empty: expected the names the group holds, such as [domain, npm:zod]',
-        'root.main.exposes: expected all, { files: [...] }, or [] for nothing',
-        "root.main.dependencies: 'all.x': all is a group, which has no surfaces",
-        "root.lib.a.dependencies: 'nested': no module or input called nested here; in scope: all, domain, empty, inner, lib, main, spec. A package is npm:nested",
-        "root.spec.of: 'all': all is a group, root.provides.all; name a module here",
+        'project.provides.domain: project has a module called domain; give the group another name',
+        "project.provides.all: 'nested': no module or input called nested here; in scope: domain, inner, lib, main, spec",
+        'project.provides.empty: expected the names the group holds, such as [domain, npm:zod]',
+        'project.main.exposes: expected all, { files: [...] }, or [] for nothing',
+        "project.main.dependencies: 'all.x': all is a group, which has no surfaces",
+        "project.lib.a.dependencies: 'nested': no module or input called nested here; in scope: all, domain, empty, inner, lib, main, spec. A package is npm:nested",
+        "project.spec.of: 'all': all is a group, project.provides.all; name a module here",
       ],
     );
   });
@@ -181,16 +181,16 @@ root:
   it('refuse groups that are not a map, a dotted group name, and a group declared twice in one place', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     domain: { dir: src/domain }
     listed: { dir: src/listed, provides: [domain] }
     named: { dir: src/named, provides: { 'a.b': [domain], twice: [domain] }, test: { provides: { twice: [domain] } } }
 `),
       [
-        'root.listed.provides: expected named groups, such as { base: [domain, project] }',
-        "root.named.provides.a.b: a group's name has no dots, not 'a.b'",
-        'root.named.test.provides.twice: root.named has a group called twice already',
+        'project.listed.provides: expected named groups, such as { base: [domain, project] }',
+        "project.named.provides.a.b: a group's name has no dots, not 'a.b'",
+        'project.named.test.provides.twice: project.named has a group called twice already',
       ],
     );
   });
@@ -198,7 +198,7 @@ root:
   it('refuse a production use that fills a require with a test group, and a surface of a bound group', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   provides: { base: [domain] }
   modules:
     domain: { dir: src/domain }
@@ -209,11 +209,13 @@ archetypes:
   shape:
     requires: [testing]
 `),
-      ["root.one.dependencies: 'testing': root.test.provides.testing is a test group, which only test code may name"],
+      [
+        "project.one.dependencies: 'testing': project.test.provides.testing is a test group, which only test code may name",
+      ],
     );
     assert.deepEqual(
       failures(`
-root:
+project:
   provides: { base: [domain] }
   modules:
     domain: { dir: src/domain }
@@ -224,14 +226,14 @@ archetypes:
     modules:
       code: { files: '*.ts', dependencies: [base.order] }
 `),
-      ["reader.code.dependencies: 'base.order': root.two binds base to a group, which has no surfaces"],
+      ["reader.code.dependencies: 'base.order': project.two binds base to a group, which has no surfaces"],
     );
   });
 
   it('refuse a require that no module names, in an archetype whose modules hold only test modules of their own', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   provides: { base: [domain] }
   modules:
     domain: { dir: src/domain }
@@ -247,7 +249,7 @@ archetypes:
 
   it('fill a require named like a group with the whole group, apart from single inputs', () => {
     const config = compileConfig(parse(engineYaml.replace('          modules: {}\n', '')));
-    const rename = config.archetypes['root.engine']!.modules.find((module) => module.name === 'rename');
+    const rename = config.archetypes['project.engine']!.modules.find((module) => module.name === 'rename');
     assert.ok(rename?.kind === 'dir');
     assert.deepEqual(Object.keys(rename.inputs ?? {}), ['ops']);
     assert.deepEqual(Object.keys(rename.groupInputs ?? {}), ['base']);
@@ -255,7 +257,7 @@ archetypes:
   });
 
   const fillingYaml = (dependencies: string) => `
-root:
+project:
   provides:
     base: { core: domain, project: project }
     clash: { project: ops }
@@ -278,33 +280,36 @@ archetypes:
       const found = judge.verdict('src/engine/delete/delete.ts', to)!;
       return found.allowed ? grantText(found.grant) : found.reason;
     };
-    assert.equal(said('src/domain/order.ts'), 'code uses core (input of src/engine/delete = domain in (root))');
-    assert.equal(said('src/project/project.ts'), 'code uses project (input of src/engine/delete = project in (root))');
+    assert.equal(said('src/domain/order.ts'), 'code uses core (input of src/engine/delete = domain in (project))');
+    assert.equal(
+      said('src/project/project.ts'),
+      'code uses project (input of src/engine/delete = project in (project))',
+    );
     assert.equal(said('src/ops/ops.ts'), 'not-in-dependencies');
   });
 
   it('accept two groups that fill one require with the same module, and leave a group entry that fills no require unbound', () => {
     const config = compileConfig(parse(fillingYaml('[base, same]')));
-    const one = config.archetypes.root!.modules.find((module) => module.name === 'one');
+    const one = config.archetypes.project!.modules.find((module) => module.name === 'one');
     assert.deepEqual(Object.keys((one as { inputs?: object }).inputs ?? {}).sort(), ['core', 'project']);
   });
 
   it('refuse two entries that fill one require with different modules, and a key that names no require', () => {
     assert.deepEqual(failures(fillingYaml('[base, clash]')), [
-      'root.one.dependencies: project is filled by project in root.provides.base and by ops in root.provides.clash; keep one',
+      'project.one.dependencies: project is filled by project in project.provides.base and by ops in project.provides.clash; keep one',
     ]);
     assert.deepEqual(failures(fillingYaml('{ core: domain, project: project, more: ops }')), [
-      'root.one.dependencies.more: kind has no slot more; it requires core, project. Name ops without a key to reach it',
+      'project.one.dependencies.more: kind has no slot more; it requires core, project. Name ops without a key to reach it',
     ]);
     assert.deepEqual(failures(fillingYaml('[domain, project]')), [
-      'root.one uses kind, which requires core; name it in root.one.dependencies',
+      'project.one uses kind, which requires core; name it in project.one.dependencies',
     ]);
   });
 
   it('refuse production code that names a test group, a group naming a group, and a group on test code', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   provides: { base: [domain], both: [base] }
   modules:
     domain: { dir: src/domain }
@@ -315,10 +320,10 @@ root:
       helpers: { dir: helpers, provides: { more: [domain] } }
 `),
       [
-        "root.provides.both: 'base': base is a group; a group holds modules and packages, not another group",
-        "root.main.dependencies: 'testing': root.test.provides.testing is a test group, which only test code may name",
-        'root.helpers: unknown key provides; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
-        'root.helpers.provides: root.helpers is test code; give its modules dependencies',
+        "project.provides.both: 'base': base is a group; a group holds modules and packages, not another group",
+        "project.main.dependencies: 'testing': project.test.provides.testing is a test group, which only test code may name",
+        'project.helpers: unknown key provides; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
+        'project.helpers.provides: project.helpers is test code; give its modules dependencies',
       ],
     );
   });

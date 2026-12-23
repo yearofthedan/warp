@@ -1,6 +1,6 @@
 # unclaimed-file
 
-Report a [loose file](../../../../docs/concepts.md#loose-file), one that no files module of its folder module matches.
+Report a [loose file](../../../../docs/concepts.md#loose-file), one that no module claims.
 
 Every other rule is set by module, so a file in no module is checked against nothing. With this rule on, each new place
 for code is a decision.
@@ -8,7 +8,7 @@ for code is a decision.
 ## Example
 
 ```yaml
-root:
+project:
   modules:
     domain: { files: 'src/domain/**' }
     ui: { files: 'src/ui/**' }
@@ -18,7 +18,7 @@ root:
 With `src/stray.ts` in the project:
 
 ```text
-src/stray.ts:1 [unclaimed-file] src/stray.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.
+src/stray.ts:1 [unclaimed-file] src/stray.ts is in no module of the project, so nothing says what it may import. Add a files module to project that matches it, or move it into a module's folder.
 ```
 
 ## How to fix

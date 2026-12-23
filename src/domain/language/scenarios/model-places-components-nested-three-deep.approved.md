@@ -1,7 +1,7 @@
 Rule: in components nested at any depth, the most specific pattern claims each file, test patterns included.
 
 ```yaml warp.yaml
-root:
+project:
   modules:
     ui:
       dir: src/ui
@@ -62,8 +62,8 @@ warp model
 ```
 
 ```text stdout
-(root)  root: root
-  src/ui  ui: root.ui
+project
+  src/ui  ui: project.ui
     src/ui/project  components: component {name=project}
       src/ui/project/graph  subcomponent: component {name=graph}
         src/ui/project/graph/card  subcomponent: component {name=card}
@@ -76,5 +76,5 @@ warp model
         src/ui/project/graph:dom  1 file
       src/ui/project:dom  1 file
 
-13 modules, 5 files, 3 test files, 0 loose.
+12 modules, 5 files, 3 test files, 0 loose.
 ```

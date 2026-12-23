@@ -60,13 +60,16 @@ const projectFiles = [
 const load = (yaml: string): ConfigData => {
   const raw = parse(yaml);
   return loadConfigData(
-    { ...raw, root: { ruleset: { extends: ['warp:boundaries', 'warp:cohesion', 'warp:coupling'] }, ...raw.root } },
+    {
+      ...raw,
+      project: { ruleset: { extends: ['warp:boundaries', 'warp:cohesion', 'warp:coupling'] }, ...raw.project },
+    },
     { builtins: warp },
   ).config;
 };
 
 const structure = `
-root:
+project:
   modules:
     strings: { dir: src/strings }
     runner: { dir: src/runner, archetype: runner }
@@ -185,10 +188,10 @@ describe('checkModel', () => {
     assert.equal(finding?.value, 1);
     assert.equal(
       finding?.message,
-      'src/main.ts (main of root (root)) imports types from src/ui/a/a.ts (logic of card src/ui/a), which src/ui/a keeps private (it exposes render, page). Import what src/ui/a exposes instead. Or, if src/ui/a/a.ts should be public, add logic to card.exposes (all 4 card modules).',
+      'src/main.ts (main of the project) imports types from src/ui/a/a.ts (logic of card src/ui/a), which src/ui/a keeps private (it exposes render, page). Import what src/ui/a exposes instead. Or, if src/ui/a/a.ts should be public, add logic to card.exposes (all 4 card modules).',
     );
     assert.deepEqual(finding?.details, {
-      from: '(root):main',
+      from: '(project):main',
       to: 'src/ui/a:logic',
       reason: 'private',
       hiddenBy: 'src/ui/a',
@@ -203,7 +206,7 @@ describe('checkModel', () => {
     ]);
     assert.equal(
       domain?.message,
-      "src/domain/order.ts (root.domain src/domain) imports src/main.ts (main of root (root)), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.",
+      "src/domain/order.ts (project.domain src/domain) imports src/main.ts (main of the project), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.",
     );
     assert.equal(
       card?.message,
@@ -325,13 +328,13 @@ describe('package-outside-reach', () => {
     assert.equal(logic?.value, 1);
     assert.match(
       domain!.message,
-      /Add npm:lodashxget to root\.domain\.dependencies, or move the code\. \(\+2 more in reach\)$/,
+      /Add npm:lodashxget to project\.domain\.dependencies, or move the code\. \(\+2 more in reach\)$/,
     );
   });
 
   it('reports only the imports of a package outside reach, naming the nearest using', () => {
     const data = load(`
-root:
+project:
   modules:
     leaf: { dir: leaf, archetype: leaf }
 archetypes:
@@ -356,7 +359,7 @@ archetypes:
 
   it('names each fence that keeps a package out, outermost first, and the test side of a fence for test code', () => {
     const data = load(`
-root:
+project:
   modules:
     outer:
       dir: outer
@@ -386,16 +389,16 @@ root:
       [packageOutsideReach],
     ).map((finding) => finding.message.replace(/.*Add /, 'Add '));
     assert.deepEqual(messages, [
-      'Add npm:pg to root.outer.inner.dependencies and root.outer.inner.leaf.dependencies, or move the code.',
-      'Add npm:kafka to root.outer.dependencies, root.outer.inner.dependencies and root.outer.inner.leaf.dependencies, or move the code.',
-      'Add npm:vitest to root.outer.inner.test.dependencies and root.outer.inner.leaf.tests.dependencies, or move the code.',
-      'Add npm:kafka to root.outer.test.dependencies, root.outer.inner.test.dependencies and root.outer.inner.leaf.tests.dependencies, or move the code.',
+      'Add npm:pg to project.outer.inner.dependencies and project.outer.inner.leaf.dependencies, or move the code.',
+      'Add npm:kafka to project.outer.dependencies, project.outer.inner.dependencies and project.outer.inner.leaf.dependencies, or move the code.',
+      'Add npm:vitest to project.outer.inner.test.dependencies and project.outer.inner.leaf.tests.dependencies, or move the code.',
+      'Add npm:kafka to project.outer.test.dependencies, project.outer.inner.test.dependencies and project.outer.inner.leaf.tests.dependencies, or move the code.',
     ]);
   });
 
   it('names an archetype defined under a module by its own name', () => {
     const data = load(`
-root:
+project:
   modules:
     ui:
       dir: ui
@@ -415,7 +418,7 @@ root:
     );
     assert.equal(
       finding?.message,
-      "ui/a/a.ts (logic of card ui/a) imports pg, a package outside logic's reach. Add npm:pg to root.ui.archetypes.card.logic.dependencies, or move the code.",
+      "ui/a/a.ts (logic of card ui/a) imports pg, a package outside logic's reach. Add npm:pg to project.ui.archetypes.card.logic.dependencies, or move the code.",
     );
   });
 

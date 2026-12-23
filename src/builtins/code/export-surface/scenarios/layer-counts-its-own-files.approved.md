@@ -1,7 +1,7 @@
 Rule: a module that holds submodules counts only the names declared in its own files; each submodule counts its own.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:coupling]
     rules: { export-surface: { max: 2 } }

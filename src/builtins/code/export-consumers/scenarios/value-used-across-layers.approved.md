@@ -1,7 +1,7 @@
 Rule: an exported value is reported once more boundaries use it than the exporter's limit, and a utility's exports are not.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:coupling]
     rules: { export-consumers: { max: 2 } }

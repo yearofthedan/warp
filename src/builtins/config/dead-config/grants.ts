@@ -11,7 +11,8 @@ import { show } from '../../../domain/config/text.ts';
 import { archetypeOf, type ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding } from '../../../domain/rules/rule.ts';
 import { listsPackage } from '../../packages.ts';
-import { type Context, holdersOf, instancesOf, type Layer, named, unused, within } from './declarations.ts';
+import { titleOf } from '../../place.ts';
+import { type Context, holdersOf, instancesOf, type Layer, unused, within } from './declarations.ts';
 
 interface Declared {
   ref: RefData;
@@ -31,7 +32,7 @@ export const unusedGrants = (context: Context): Finding[] => {
     .map(({ ref, declaredIn, layer, holders, ending, group, onlyTests }) => {
       const using = show(ref);
       const modules = holders.map((holder) => holder.id);
-      const names = holders.map(named).join(', ');
+      const names = holders.map(titleOf).join(', ');
       const files = group ? `the modules that take ${declaredIn.slice(declaredIn.lastIndexOf('.') + 1)}` : names;
       const message = `${declaredIn} names ${using}, but ${onlyTests ? 'only test code in' : 'nothing in'} ${files} imports through it. ${ending}`;
       return unused(context.config, `${declaredIn}->${using}`, message, {

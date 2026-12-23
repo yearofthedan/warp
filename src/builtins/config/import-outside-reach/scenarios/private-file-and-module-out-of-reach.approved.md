@@ -1,7 +1,7 @@
 Rule: an import of a file its module keeps private, or of a module outside reach, is reported with the fix.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries]
   modules:
@@ -34,9 +34,9 @@ warp check
 ```
 
 ```text stdout
-src/api/orders.ts:1 [import-outside-reach] src/api/orders.ts (root.api src/api) imports src/domain/pricing.ts (root.domain src/domain), which src/domain keeps private (it exposes { files: [order.ts] }). Import what src/domain exposes instead. Or, if src/domain/pricing.ts should be public, add 'pricing.ts' to the files of root.domain.exposes (warp.yaml:5).
-src/api/orders.ts:2 [import-outside-reach] src/api/orders.ts (root.api src/api) imports src/db/orders.ts (root.db src/db), which is outside api's reach. Add db to root.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
-warp.yaml:7 [dead-config] root.api.dependencies names domain, but nothing in src/api imports through it. Remove it.
+src/api/orders.ts:1 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/domain/pricing.ts (project.domain src/domain), which src/domain keeps private (it exposes { files: [order.ts] }). Import what src/domain exposes instead. Or, if src/domain/pricing.ts should be public, add 'pricing.ts' to the files of project.domain.exposes (warp.yaml:5).
+src/api/orders.ts:2 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/orders.ts (project.db src/db), which is outside api's reach. Add db to project.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
+warp.yaml:7 [dead-config] project.api.dependencies names domain, but nothing in src/api imports through it. Remove it.
 
 By rule and module:
   import-outside-reach  src/api    2

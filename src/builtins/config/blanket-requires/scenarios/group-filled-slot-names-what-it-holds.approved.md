@@ -1,7 +1,7 @@
 Rule: an archetype slot that its uses fill with a whole group is reported with the group's modules and packages; a group that spreads into named slots passes.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: [warp:boundaries]
   modules:
     domain: { dir: src/domain }
@@ -61,7 +61,7 @@ warp check
 ```
 
 ```text stdout
-warp.yaml:17 [blanket-requires] root.engine.archetypes.capability.test.requires names testing, which its uses fill with the group root.test.provides.testing as a whole: shared, npm:vitest. Say what it needs instead: require [shared], and name npm:vitest in the dependencies of the modules that use them.
+warp.yaml:17 [blanket-requires] project.engine.archetypes.capability.test.requires names testing, which its uses fill with the group project.test.provides.testing as a whole: shared, npm:vitest. Say what it needs instead: require [shared], and name npm:vitest in the dependencies of the modules that use them.
 
 By rule and module:
   blanket-requires  warp.yaml  1

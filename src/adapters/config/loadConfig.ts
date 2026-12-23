@@ -89,7 +89,7 @@ const testKey =
       : plain(`${path}.test`)(key);
 
 const top = (key: string): Place => {
-  if (key === 'root') return moduleAt('root');
+  if (key === 'project') return moduleAt('project');
   if (key === 'archetypes') return { inside: moduleAt };
   return { path: key, inside: plain(key) };
 };

@@ -9,7 +9,7 @@ drift apart. The domain should offer the answer instead.
 ## Example
 
 ```yaml
-root:
+project:
   ruleset: { rules: { repeated-derivation: on } }
   modules:
     domain: { dir: src/domain }

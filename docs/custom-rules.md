@@ -46,7 +46,7 @@ export default { rules: [noPortsThroughApplication] } satisfies Plugin;
 plugins:
   local: ./warp/rules.ts
 
-root:
+project:
   modules:
     domain: { files: 'src/domain/**' }
     application:
@@ -139,7 +139,7 @@ A `ProjectRule`, with `scope: 'project'`, reads the whole project once. Its cont
 | --- | --- |
 | `project` | Every file's facts. |
 | `config` | The loaded config. |
-| `model` | The modules, and each file's module through `moduleOf`. |
+| `model` | `modules` is every module. `root` is the project, which holds the top modules and the files in no module. `places` is the project and every module. `moduleOf` gives a file's module, or the project for a file in no module. |
 | `verdicts` | For each import between project files, whether the importer's reach allows it, with the grant that allows it or the reason it is refused. |
 | `atFile`, `atModule` | The rule's setting for a file or a module, so the rule skips where it is off. |
 

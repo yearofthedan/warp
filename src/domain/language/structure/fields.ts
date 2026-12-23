@@ -30,11 +30,13 @@ export const archetypeKeys = [
   'test',
   'ruleset',
 ];
-export const rootKeys = ['description', 'provides', 'modules', 'test', 'ruleset'];
+export const projectKeys = ['description', 'provides', 'modules', 'test', 'ruleset'];
+export const projectTestKeys = ['provides', 'modules', 'ruleset'];
 const testKeys = ['requires', 'dependencies', 'provides', 'exposes', 'modules', 'ruleset'];
 const kindOf = new Map<readonly string[], string>([
   [archetypeKeys, 'an archetype'],
-  [rootKeys, 'the root'],
+  [projectKeys, 'the project'],
+  [projectTestKeys, "the project's test block"],
   [testKeys, 'a test block'],
 ]);
 export const testModuleKeys = [
@@ -98,13 +100,18 @@ export const marker = (state: State, where: string, value: unknown): Pick<Archet
   return {};
 };
 
-export const testBlock = (state: State, where: string, value: unknown): Record<string, unknown> => {
+export const testBlock = (
+  state: State,
+  where: string,
+  value: unknown,
+  keys: readonly string[] = testKeys,
+): Record<string, unknown> => {
   if (value === undefined) return {};
   if (!isRecord(value)) {
     state.fail(`${where}.test: expected a test block`);
     return {};
   }
-  checkKeys(state, `${where}.test`, value, testKeys);
+  checkKeys(state, `${where}.test`, value, keys);
   return value;
 };
 

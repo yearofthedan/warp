@@ -1,7 +1,7 @@
 Rule: when a nearer module shares a name, the advice names the outer one with top.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
@@ -34,7 +34,7 @@ warp check
 ```
 
 ```text stdout
-src/feat/leaf.ts:1 [import-outside-reach] src/feat/leaf.ts (leaf of root.feat src/feat) imports src/core/a.ts (root.core src/core), which is outside leaf's reach. Add top.core to root.feat.leaf.dependencies (warp.yaml:11), or move the code. (+1 more in reach)
+src/feat/leaf.ts:1 [import-outside-reach] src/feat/leaf.ts (leaf of project.feat src/feat) imports src/core/a.ts (project.core src/core), which is outside leaf's reach. Add top.core to project.feat.leaf.dependencies (warp.yaml:11), or move the code. (+1 more in reach)
 
 By rule and module:
   import-outside-reach  src/feat:leaf  1

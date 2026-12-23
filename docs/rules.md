@@ -61,7 +61,7 @@ The `text` reporter prints a finding's location, rule and message. The `json` re
   "file": "src/utils/slug.ts",
   "line": 1,
   "value": 1,
-  "message": "src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. ...",
+  "message": "src/utils/slug.ts (project.utils src/utils) imports src/db/client.ts (project.db src/db), which is outside utils's reach. ...",
   "details": { "from": "src/utils", "to": "src/db", "reason": "not-in-dependencies", "edges": ["..."] },
   "docs": "https://github.com/yearofthedan/warp/blob/main/src/builtins/config/import-outside-reach/README.md",
   "module": "src/utils"

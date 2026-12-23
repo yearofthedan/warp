@@ -1,7 +1,7 @@
 Rule: model prints the modules the config finds and the files in each.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
@@ -27,10 +27,10 @@ warp model
 ```
 
 ```text stdout
-(root)  root: root
+project
   loose: src/stray.ts
-  src/domain  domain: root.domain, 1 file
-  src/ui  ui: root.ui, 1 file
+  src/domain  domain: project.domain, 1 file
+  src/ui  ui: project.ui, 1 file
 
-3 modules, 3 files, 1 loose.
+2 modules, 3 files, 1 loose.
 ```

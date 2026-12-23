@@ -1,7 +1,7 @@
 Rule: a module is reported once more names, values and types, are imported from outside it than its limit, and a utility is not.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:coupling]
     rules: { export-surface: { max: 2 } }

@@ -44,7 +44,7 @@ const paths = [
 ];
 
 const site = ({ inherited = '', db = '', domain = '', root = '', archetypes = '' } = {}) => `
-root:
+project:
   modules:
     domain:
       dir: domain
@@ -101,7 +101,7 @@ describe('inherited test modules', () => {
     assert.equal(resolved.isTest('db/db.test.ts'), true);
   });
 
-  it('open the module that inherits them, and reach what the root names for them', () => {
+  it('open the module that inherits them, and reach what the top names for them', () => {
     const { allows, packages } = model(site());
     assert.equal(allows('db/db.test.ts', 'db/db.ts'), true);
     assert.equal(allows('db/db.test.ts', 'kit/seed.ts'), true);
@@ -111,13 +111,13 @@ describe('inherited test modules', () => {
     assert.deepEqual(packages('domain/tax/tax.test.ts'), ['vitest']);
   });
 
-  it("leave the root's own files and test code out", () => {
+  it("leave the project's own files and test code out", () => {
     const { model: resolved, owner } = model(site());
     assert.deepEqual(resolved.root.looseFiles, ['main.test.ts']);
     assert.equal(owner('e2e/flow.test.ts'), 'e2e');
   });
 
-  it('reach an archetype, naming modules at the root whatever the archetype requires', () => {
+  it('reach an archetype, naming modules at the top whatever the archetype requires', () => {
     const { allows } = model(
       site({ archetypes: 'archetypes:\n  store: {}\n' }).replace('dir: db', 'dir: db\n      archetype: store'),
     );
@@ -125,13 +125,13 @@ describe('inherited test modules', () => {
     assert.equal(allows('db/db.test.ts', 'kit/seed.ts'), true);
   });
 
-  it('reach a module at the root past a nearer one of the same name', () => {
+  it('reach a module at the top past a nearer one of the same name', () => {
     const db = "\n      modules: { ports: { dir: helpers }, rest: { files: '*.ts' } }";
     const { allows } = model(site({ db }).replace('[testing] }', '[ports] }'));
     assert.equal(allows('db/db.test.ts', 'ports/store.ts'), true);
   });
 
-  it('open a module at the root with of', () => {
+  it('open a module at the top with of', () => {
     const { allows } = model(site().replace('of: [self]', 'of: [self, ports]'));
     assert.equal(allows('domain/tax/tax.test.ts', 'ports/store.ts'), true);
   });
@@ -183,8 +183,8 @@ describe('inherited test modules', () => {
         line.startsWith('db/'),
       ),
       [
-        "db/db.contract.test.ts: claimed by root.db's test modules tests and also, which are equally specific; narrow one of their patterns",
-        "db/db.test.ts: claimed by root.db's test modules tests and also, which are equally specific; narrow one of their patterns",
+        "db/db.contract.test.ts: claimed by project.db's test modules tests and also, which are equally specific; narrow one of their patterns",
+        "db/db.test.ts: claimed by project.db's test modules tests and also, which are equally specific; narrow one of their patterns",
       ],
     );
   });
@@ -206,22 +206,22 @@ describe('inherited test modules', () => {
   it("send advice to the module's own line", () => {
     const { advice, config, model: resolved } = model(site());
     assert.deepEqual(advice('db/db.test.ts', 'ports/store.ts'), [
-      { kind: 'using', site: 'root.db.tests.dependencies', ref: { kind: 'module', module: 'ports', up: 1 } },
+      { kind: 'using', site: 'project.db.tests.dependencies', ref: { kind: 'module', module: 'ports', up: 1 } },
     ]);
-    assert.equal(sitesOf(config, resolved, 'db/db.test.ts')[0]!.label, 'root.db.tests.dependencies');
+    assert.equal(sitesOf(config, resolved, 'db/db.test.ts')[0]!.label, 'project.db.tests.dependencies');
   });
 
   it('offer no group in place of what the inherited line names', () => {
     const { advice } = model(site().replace('provides: {', 'provides: { data: [kit, ports],'));
     assert.deepEqual(advice('db/db.test.ts', 'ports/store.ts'), [
-      { kind: 'using', site: 'root.db.tests.dependencies', ref: { kind: 'module', module: 'ports', up: 1 } },
+      { kind: 'using', site: 'project.db.tests.dependencies', ref: { kind: 'module', module: 'ports', up: 1 } },
     ]);
   });
 });
 
-describe('an inherited test module below the root', () => {
+describe('an inherited test module below the project', () => {
   const ui = (inside: string) => `
-root:
+project:
   modules:
     domain: { dir: domain }
     ui:
@@ -266,12 +266,12 @@ root:
       card: at('ui/page/card'),
     };
   };
-  const sibling = { packages: ['vitest'], from: ['root.tests'] };
-  const above = { packages: ['vitest'], driver: false, from: ['root.tests'] };
+  const sibling = { packages: ['vitest'], from: ['project.tests'] };
+  const above = { packages: ['vitest'], driver: false, from: ['project.tests'] };
 
   it('adds for every module below, naming modules where it is written', () => {
     const both = { packages: ['vitest', 'jsdom'], driver: true };
-    const from = ['root.tests', 'root.ui.tests'];
+    const from = ['project.tests', 'project.ui.tests'];
     assert.deepEqual(tested('tests: { inherited: true, dependencies: [driver, npm:jsdom] }'), {
       sibling,
       ui: both,
@@ -282,7 +282,7 @@ root:
 
   it('replaces for every module below when it has files', () => {
     const own = { packages: ['jsdom'], driver: true };
-    const from = ['root.ui.tests'];
+    const from = ['project.ui.tests'];
     const line = "tests: { inherited: true, files: '*.test.ts', of: [self], dependencies: [driver, npm:jsdom] }";
     assert.deepEqual(tested(line), { sibling, ui: own, page: { ...own, from }, card: { ...own, from } });
   });
@@ -302,7 +302,7 @@ root:
     });
   });
 
-  it('can start below the root, leaving modules outside it without', () => {
+  it('can start below the project, leaving modules outside it without', () => {
     const line = "slow: { inherited: true, files: '**/*.slow.ts', of: [self], dependencies: [driver] }";
     const {
       owner,
@@ -319,7 +319,7 @@ root:
 
   it('gives an archetype what the place that uses it inherits', () => {
     const yaml = `
-root:
+project:
   modules:
     a: { dir: a, archetype: part, dependencies: { store: s } }
     ui:
@@ -361,7 +361,7 @@ archetypes:
 
   it('leaves an input of an archetype that shares its name to the input', () => {
     const yaml = `
-root:
+project:
   modules:
     a: { dir: a, archetype: part, dependencies: { helpers: s } }
     s: { dir: s }
@@ -374,7 +374,7 @@ archetypes:
 
   it('has to reach every use of an archetype that adds to it or names it', () => {
     const yaml = (part: string) => `
-root:
+project:
   modules:
     a: { dir: a, archetype: part }
     ui:
@@ -402,26 +402,26 @@ describe('writing an inherited test module', () => {
       bare: { inherited: true, of: [self] }
       folder: { inherited: true, dir: d }`;
     assert.deepEqual(failures(site({ inherited })), [
-      'root.no.inherited: expected true, or leave it out',
-      'root.folder.inherited: each module below looks for files in its own folder; give this module files, not dir or archetype',
+      'project.no.inherited: expected true, or leave it out',
+      'project.folder.inherited: each module below looks for files in its own folder; give this module files, not dir or archetype',
     ]);
     assert.deepEqual(failures(site({ inherited: '\n      bare: { inherited: true, of: [self] }' })), [
-      'root.bare: no module above root has an inherited bare to add to, so this module needs files',
+      'project.bare: no module above project has an inherited bare to add to, so this module needs files',
     ]);
     const inside = "\n      more: { dir: more, modules: { x: { inherited: true, files: '*.ts' } } }";
     assert.deepEqual(failures(site({ root: inside })), [
-      'root.more.x.inherited: test code has no tests of its own, so nothing in it inherits; leave inherited out',
+      'project.more.x.inherited: test code has no tests of its own, so nothing in it inherits; leave inherited out',
     ]);
   });
 
   it('refuses a name or a surface its dependencies do not have', () => {
     const lost = (names: string) => `\n      lost: { inherited: true, files: e.ts, dependencies: [${names}] }`;
     assert.deepEqual(failures(site({ inherited: lost('nowhere') })), [
-      "root.lost.dependencies: 'nowhere': no module or input called nowhere here; in scope: db, domain, e2e, kit, main, ports, testing, tests. A package is npm:nowhere",
+      "project.lost.dependencies: 'nowhere': no module or input called nowhere here; in scope: db, domain, e2e, kit, main, ports, testing, tests. A package is npm:nowhere",
     ]);
     assert.deepEqual(failures(site({ inherited: lost('tests.x, domain.x') })), [
-      "root.lost.dependencies: 'tests.x': tests exposes all its files, not named surfaces",
-      "root.lost.dependencies: 'domain.x': domain exposes all its files, not named surfaces",
+      "project.lost.dependencies: 'tests.x': tests exposes all its files, not named surfaces",
+      "project.lost.dependencies: 'domain.x': domain exposes all its files, not named surfaces",
     ]);
   });
 
@@ -429,9 +429,9 @@ describe('writing an inherited test module', () => {
     const problem = (from: string) =>
       `tests is the name of a test module inherited from ${from}; give one of them another name`;
     const db = '\n      modules: { tests: { dir: helpers } }';
-    assert.deepEqual(failures(site({ db })), [`root.db.tests: ${problem('root')}`]);
+    assert.deepEqual(failures(site({ db })), [`project.db.tests: ${problem('project')}`]);
     assert.deepEqual(failures(site().replace('ports: {', 'tests: {')), [
-      'root.test.modules.tests: root has a module called tests already; give one of them another name',
+      'project.test.modules.tests: project has a module called tests already; give one of them another name',
     ]);
   });
 
@@ -439,21 +439,31 @@ describe('writing an inherited test module', () => {
     const missing = (at: string) =>
       `no module above ${at} has an inherited tests to add to, so this module needs files`;
     const inline = '\n      more: { dir: more, modules: { tests: { dependencies: [db] } } }';
-    assert.deepEqual(failures(site({ root: inline })), [`root.more.tests: ${missing('root.more')}`]);
+    assert.deepEqual(failures(site({ root: inline })), [`project.more.tests: ${missing('project.more')}`]);
     const used = {
       root: '\n      more: { dir: more, archetype: driver }',
       archetypes: 'archetypes:\n  driver: { test: { modules: { tests: { dependencies: [npm:pg] } } } }\n',
     };
     assert.deepEqual(failures(site(used)), [`driver.tests: ${missing('driver')}`]);
     assert.deepEqual(failures(site({ db: added('test: { dependencies: [ports] }') })), [
-      'root.db.test.files: expected a file pattern or a list of them',
+      'project.db.test.files: expected a file pattern or a list of them',
     ]);
   });
 
-  it('refuses a name for what the root or test code does not have', () => {
+  it('is the only line on the project that may open self, since each copy has a module to open', () => {
+    const problem =
+      "the project is not a module, so it has no self. Name the modules these files test, or add inherited: true to give each module its own copy, with files relative to the module's folder";
+    const own = (line: string) => site({ root: `\n      own: ${line}` });
+    assert.deepEqual(failures(own('{ files: main.test.ts, of: [self] }')), [`project.own.of: 'self': ${problem}`]);
+    assert.deepEqual(failures(own('{ dir: spec, of: [self, db] }')), [`project.own.of: 'self': ${problem}`]);
+    assert.doesNotThrow(() => load(own('{ files: main.test.ts, of: [db] }')));
+    assert.doesNotThrow(() => load(own("{ inherited: true, files: '*.spec.ts', of: [self] }")));
+  });
+
+  it('refuses a name for what the project or test code does not have', () => {
     const root = '\n      more: { files: more.ts, dependencies: [tests] }';
     assert.deepEqual(failures(site({ root })), [
-      "root.more.dependencies: 'tests': tests is for the modules below the root, which has no tests of its own",
+      "project.more.dependencies: 'tests': tests is inherited, so each module has its own and the project has none",
     ]);
     const used = {
       root: '\n      more: { dir: more, archetype: driver }',

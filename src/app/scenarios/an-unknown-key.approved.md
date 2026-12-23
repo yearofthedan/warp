@@ -1,7 +1,7 @@
 Rule: a key the language does not have is refused at its line.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
@@ -17,7 +17,7 @@ warp check
 ```
 
 ```text stderr
-warp config: warp.yaml:5: root.src: unknown key export; a module takes description, dir, files, entry, archetype, dependencies, exposes, public, modules, provides, archetypes, test, ruleset
+warp config: warp.yaml:5: project.src: unknown key export; a module takes description, dir, files, entry, archetype, dependencies, exposes, public, modules, provides, archetypes, test, ruleset
 ```
 
 ```text exit
