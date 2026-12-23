@@ -33,9 +33,9 @@ project:
 describe('warp:toolkit', () => {
   it('turns off how widely exports are used and file cohesion, on the module that takes it', () => {
     assert.deepEqual(rulesOffUnder('warp:toolkit', 'module'), [
-      ['file-cohesion', ['strings/a.ts']],
-      ['export-consumers', ['strings/a.ts']],
-      ['export-surface', ['strings/a.ts']],
+      ['unrelated-file-parts', ['strings/a.ts']],
+      ['overshared-export', ['strings/a.ts']],
+      ['wide-interface', ['strings/a.ts']],
       ['over-familiar-file', ['strings/a.ts']],
     ]);
   });
@@ -44,8 +44,8 @@ describe('warp:toolkit', () => {
 describe('warp:wiring', () => {
   it('turns off the counts of what a module reaches into, on the module that takes it', () => {
     assert.deepEqual(rulesOffUnder('warp:wiring', 'module'), [
-      ['export-spread', ['strings/a.ts']],
-      ['module-dependencies', ['strings/a.ts']],
+      ['scattered-use', ['strings/a.ts']],
+      ['too-many-dependencies', ['strings/a.ts']],
     ]);
   });
 });
@@ -53,8 +53,8 @@ describe('warp:wiring', () => {
 describe('warp:test', () => {
   it('turns off the function measures that describe and it callbacks trip, on test code', () => {
     assert.deepEqual(rulesOffUnder('warp:test', 'test'), [
-      ['function-cohesion', ['strings/a.test.ts', 'domain/a.test.ts']],
-      ['cognitive-complexity', ['strings/a.test.ts', 'domain/a.test.ts']],
+      ['unrelated-statements', ['strings/a.test.ts', 'domain/a.test.ts']],
+      ['complex-function', ['strings/a.test.ts', 'domain/a.test.ts']],
     ]);
   });
 });

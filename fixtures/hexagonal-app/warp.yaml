@@ -2,9 +2,9 @@ project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules:
-      file-cohesion: { maxLines: 15 }
-      function-cohesion: { maxLines: 6 }
-      cognitive-complexity: { max: 4 }
+      unrelated-file-parts: { maxLines: 15 }
+      unrelated-statements: { maxLines: 6 }
+      complex-function: { max: 4 }
   modules:
     domain: { dir: src/domain }
     app: { dir: src/app, dependencies: [domain] }

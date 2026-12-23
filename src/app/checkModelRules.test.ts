@@ -11,7 +11,7 @@ import { type Folders, type Model, resolveModel } from '../domain/model/resolve.
 
 const importRules = builtinRules.filter((rule) => rule.id !== 'dead-config' && rule.id !== 'unclaimed-file');
 const builtin = (id: string) => builtinRules.find((rule) => rule.id === id)!;
-const surfaceOverlap = builtin('surface-overlap');
+const duplicateExposure = builtin('duplicate-exposure');
 const packageOutsideReach = builtin('package-outside-reach');
 
 const folders = (paths: readonly string[]): Folders => {
@@ -448,9 +448,9 @@ project:
   });
 });
 
-describe('surface-overlap', () => {
+describe('duplicate-exposure', () => {
   const check = (files: FileFacts[], docs = {}) =>
-    checkModel(config, model, { files }, documented(docs)).filter((finding) => finding.rule === 'surface-overlap');
+    checkModel(config, model, { files }, documented(docs)).filter((finding) => finding.rule === 'duplicate-exposure');
   const reExport = (from: string, to: string, extra: Partial<ImportEdge> = {}) =>
     edge(from, to, { reExport: true, ...extra });
 
@@ -461,8 +461,8 @@ describe('surface-overlap', () => {
     ];
     assert.deepEqual(check([facts('src/ui/a/a.page.ts', edges)]), [
       {
-        rule: 'surface-overlap',
-        key: 'surface-overlap:src/ui/a/a.page.ts->src/ui/a/a.dom.ts',
+        rule: 'duplicate-exposure',
+        key: 'duplicate-exposure:src/ui/a/a.page.ts->src/ui/a/a.dom.ts',
         file: 'src/ui/a/a.page.ts',
         line: 2,
         module: 'src/ui/a:page',
@@ -484,8 +484,8 @@ describe('surface-overlap', () => {
         ]),
       ]).map((finding) => [finding.key, finding.value]),
       [
-        ['surface-overlap:src/ui/shared.ts->src/ui/a/a.dom.ts', 2],
-        ['surface-overlap:src/ui/a/a.page.ts->src/ui/a/a.dom.ts', 1],
+        ['duplicate-exposure:src/ui/shared.ts->src/ui/a/a.dom.ts', 2],
+        ['duplicate-exposure:src/ui/a/a.page.ts->src/ui/a/a.dom.ts', 1],
       ],
     );
   });
@@ -507,17 +507,17 @@ describe('surface-overlap', () => {
             facts('src/ui/a/a.ts', [reExport('src/ui/a/a.ts', 'src/ui/a/a.dom.ts')]),
           ],
         },
-        [surfaceOverlap],
+        [duplicateExposure],
       ),
       [],
     );
     const outside = [facts('elsewhere.ts', [reExport('elsewhere.ts', 'src/ui/a/a.dom.ts')])];
-    assert.deepEqual(checkModel(config, model, { files: outside }, [surfaceOverlap]), []);
+    assert.deepEqual(checkModel(config, model, { files: outside }, [duplicateExposure]), []);
   });
 
   it('attaches docs when given', () => {
     const files = [facts('src/ui/a/a.page.ts', [reExport('src/ui/a/a.page.ts', 'src/ui/a/a.dom.ts')])];
-    assert.equal(check(files, { 'surface-overlap': 'https://docs' })[0]?.docs, 'https://docs');
+    assert.equal(check(files, { 'duplicate-exposure': 'https://docs' })[0]?.docs, 'https://docs');
     assert.ok(!('docs' in check(files)[0]!));
   });
 });

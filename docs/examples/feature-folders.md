@@ -26,7 +26,7 @@ src/
 - `helpers` is the files beside the folders. They are meant for every feature, so they take the `warp:toolkit` ruleset.
 - `list` is `index.ts`, which imports every feature's entry to put them together, so it takes the `warp:wiring` ruleset.
 
-Every feature calls `get` from `api` on purpose: that is what `api` is for. `export-spread` would report `get` used by
+Every feature calls `get` from `api` on purpose: that is what `api` is for. `scattered-use` would report `get` used by
 three of `features`' children, so `features` ignores `api` for that rule alone, and still counts every other module its
 features share.
 
@@ -37,7 +37,7 @@ project:
     features:
       dir: src/features
       exposes: [list]
-      ruleset: { rules: { export-spread: { ignore: [api] } } }
+      ruleset: { rules: { scattered-use: { ignore: [api] } } }
       archetypes:
         feature:
           entry: feature.ts

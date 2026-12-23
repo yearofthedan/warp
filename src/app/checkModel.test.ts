@@ -132,7 +132,7 @@ archetypes:
     const { config, model } = modelOf(
       `
 project:
-  ruleset: { rules: { file-cycle: { types: count }, file-cohesion: { maxLines: 50 } } }
+  ruleset: { rules: { file-cycle: { types: count }, unrelated-file-parts: { maxLines: 50 } } }
   modules:
     legacy:
       dir: legacy
@@ -146,7 +146,7 @@ project:
     const rules = settings(config, model);
     assert.equal(rules.atFile('legacy/a.ts', 'file-cycle').on, false);
     assert.deepEqual(rules.atFile('legacy/kept/a.ts', 'file-cycle'), { on: true, options: { types: 'count' } });
-    assert.equal(rules.atFile('legacy/kept/a.ts', 'file-cohesion').on, false);
+    assert.equal(rules.atFile('legacy/kept/a.ts', 'unrelated-file-parts').on, false);
     assert.deepEqual(rules.atFile('paused/back/a.ts', 'file-cycle'), { on: true, options: { types: 'count' } });
   });
 
@@ -163,7 +163,7 @@ project:
       on: true,
       options: { types: 'count', w: 4, z: 3 },
     });
-    assert.deepEqual(rules.atFile('top.ts', 'file-cohesion', { maxLines: 300 }), {
+    assert.deepEqual(rules.atFile('top.ts', 'unrelated-file-parts', { maxLines: 300 }), {
       on: true,
       options: { maxLines: 300 },
     });
@@ -268,10 +268,10 @@ describe('code measures', () => {
   const measuredApp = () => {
     const app = `
 project:
-  ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { cognitive-complexity: { max: 20 } } }
+  ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { complex-function: { max: 20 } } }
   modules:
-    scripts: { files: 'scripts/*.ts', exposes: [], ruleset: { rules: { cognitive-complexity: off } } }
-    specs: { files: '*.test.ts', exposes: [], ruleset: { rules: { cognitive-complexity: { max: 30 } } } }
+    scripts: { files: 'scripts/*.ts', exposes: [], ruleset: { rules: { complex-function: off } } }
+    specs: { files: '*.test.ts', exposes: [], ruleset: { rules: { complex-function: { max: 30 } } } }
     src: { files: '*.ts', exposes: [] }
 `;
     return { app };
@@ -284,7 +284,7 @@ project:
     const findings = checkModel(config, model, { files: measured }, builtinRules);
     assert.deepEqual(
       findings.map((finding) => [finding.key, finding.limit]),
-      [['cognitive-complexity:a.ts:run', 20]],
+      [['complex-function:a.ts:run', 20]],
     );
   });
 
@@ -292,9 +292,7 @@ project:
     const plain = "project: { modules: { src: { files: '*.ts', exposes: [] } } }";
     const measured = [complex('a.ts', 16), complex('b.ts', 15)];
     const { config, model } = modelOf(plain, Object.fromEntries(measured.map((file) => [file.path, []])));
-    assert.deepEqual(keys(checkModel(config, model, { files: measured }, builtinRules)), [
-      'cognitive-complexity:a.ts:run',
-    ]);
+    assert.deepEqual(keys(checkModel(config, model, { files: measured }, builtinRules)), ['complex-function:a.ts:run']);
   });
 });
 

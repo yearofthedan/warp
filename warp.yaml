@@ -4,7 +4,7 @@ project:
   description: 'warp: checks a TypeScript codebase against a declared model of its modules'
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
-    rules: { function-cohesion: { maxLines: 20 } }
+    rules: { unrelated-statements: { maxLines: 20 } }
   modules:
     package:
       dir: src
@@ -14,7 +14,7 @@ project:
           description: "Describing a codebase's modules, and judging its code against them"
           dir: domain
           exposes: [facts, language, everyOtherConcept]
-          ruleset: { rules: { export-consumers: off } }
+          ruleset: { rules: { overshared-export: off } }
           modules:
             facts:
               description: "What is known about a project's source, for rules to judge"
@@ -45,13 +45,13 @@ project:
           description: 'Connecting warp to what is outside it: source files, git, and whoever reads its output'
           dir: adapters
           exposes: [analysis, config, everyOtherAdapter]
-          ruleset: { rules: { package-glob: off } }
+          ruleset: { rules: { wildcard-package: off } }
           modules:
             analysis:
               description: Reading a TypeScript project into facts
               dir: analysis
               exposes: [main]
-              ruleset: { rules: { module-dependencies: { ignore: [domain] } } }
+              ruleset: { rules: { too-many-dependencies: { ignore: [domain] } } }
               modules:
                 main: { files: '*.ts', dependencies: [domain, ports, source, everyOtherPart, 'node:*', npm:typescript] }
                 source: { dir: source, dependencies: [npm:typescript] }
@@ -69,7 +69,7 @@ project:
           description: warp's own rules, one folder each, and the helpers they share
           dir: builtins
           exposes: [list]
-          ruleset: { rules: { export-spread: { ignore: [domain] } } }
+          ruleset: { rules: { scattered-use: { ignore: [domain] } } }
           modules:
             list: { files: index.ts, dependencies: [rule, configRule, domain], ruleset: [warp:wiring] }
             helpers: { files: '*.ts', dependencies: [domain], ruleset: [warp:toolkit] }

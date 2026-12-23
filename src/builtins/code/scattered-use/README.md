@@ -1,0 +1,89 @@
+# scattered-use
+
+Report a module more of whose children use one outside value than its limit.
+
+When five components of `ui` each call `cancelOrder` from `domain`, `ui` orchestrates the domain from five places.
+[`overshared-export`](../overshared-export/README.md) sees one consumer there, `ui`.
+
+## Example
+
+```yaml
+project:
+  ruleset: [warp:coupling]
+  modules:
+    domain: { dir: src/domain }
+    strings: { dir: src/strings, ruleset: [warp:toolkit] }
+    ui:
+      dir: src/ui
+      ruleset: { rules: { scattered-use: { ignore: [strings] } } }
+      modules:
+        cart: { dir: cart, dependencies: [domain, strings] }
+        orders: { dir: orders, dependencies: [domain, strings] }
+        account: { dir: account, dependencies: [domain, strings] }
+```
+
+Incorrect code, each child calling the domain and the strings table:
+
+```ts fragment
+// src/ui/cart/cart.ts, src/ui/orders/orders.ts and src/ui/account/account.ts
+import { cancelOrder } from '../../domain/order.ts';
+import { strings } from '../../strings/strings.ts';
+```
+
+```text
+src/ui/account/account.ts:1 [scattered-use] 3 of src/ui's modules use cancelOrder from src/domain: src/ui/account, src/ui/cart and src/ui/orders. Its limit here is 2. Give the use to the one module that should own it and let the others go through that module, or name it in scattered-use's ignore on src/ui if it is meant to be shared.
+```
+
+`strings` is ignored, so its three uses pass.
+
+Correct code: `orders` owns cancelling, and the others call it.
+
+```yaml
+ui:
+  dir: src/ui
+  modules:
+    orders: { dir: orders, dependencies: [domain] }
+    cart: { dir: cart, dependencies: [orders] }
+    account: { dir: account, dependencies: [orders] }
+```
+
+## How to fix
+
+Grant the exporter to the one child that should own the use, and have the others reach it through that child. If the
+exporter is meant to be shared, add it to `ignore` on the module, or on a module above it.
+
+## What counts
+
+For each value exported from outside the module, the rule counts the children whose files use it. A child's own children
+count as the child:
+
+```text
+src/
+├── domain/order.ts              exports cancelOrder, outside ui
+└── ui/                          judged
+    ├── cart/cart.ts             uses cancelOrder   src/ui/cart
+    ├── cart/badge/badge.ts      uses cancelOrder   src/ui/cart again
+    ├── orders/orders.ts         uses cancelOrder   src/ui/orders
+    └── account/account.ts       uses cancelOrder   src/ui/account
+```
+
+`ui` spreads `cancelOrder` across 3 children.
+
+- Values count, as for `overshared-export`. Type-only uses, tests and re-exports don't.
+- `max` and `ignore` are read at the module whose children are counted.
+
+## Options
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `max` | `2` | The most children that may use one outside value. |
+| `ignore` | `[]` | Modules whose exports, and whose children's, don't count. |
+
+`ignore` names modules as [`dependencies`](../../../../docs/config.md#rulesets) do, from where the ruleset is written:
+`ignore: [strings]` on `ui` is `ui`'s module `strings` if it has one, else the nearest `strings` above. A list set high
+in the tree or on an archetype reaches every module inside, and a lower one replaces it. A name not in scope fails to
+load.
+
+## When not to use it
+
+For a module whose children are plugins of one API, each meant to call it. List the API's module in `ignore`.

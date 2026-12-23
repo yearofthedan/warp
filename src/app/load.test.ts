@@ -714,13 +714,13 @@ project:
 rulesets:
   shared:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
-    rules: { import-outside-reach: { strict: true }, file-cohesion: { maxLines: 0 }, unclaimed-file: off }
+    rules: { import-outside-reach: { strict: true }, unrelated-file-parts: { maxLines: 0 }, unclaimed-file: off }
 `,
         { builtins: warp },
       ),
       [
         'rulesets.shared.rules.import-outside-reach: unknown key strict',
-        'rulesets.shared.rules.file-cohesion.maxLines: expected a whole number of at least 1',
+        'rulesets.shared.rules.unrelated-file-parts.maxLines: expected a whole number of at least 1',
         'project.ruleset.rules.file-cycle: unknown key depth, width',
         "project.src.ruleset.rules.module-cycle.types: expected 'count' or 'ignore'",
         'project.test.ruleset.rules: no rule called no-such-rule',
@@ -752,7 +752,7 @@ rulesets:
       parseOptions: wholeNumberOptions({ max: 5 }),
       check: () => [],
     };
-    const builtins = { rules: [builtinRegistry.get('file-cohesion')!] };
+    const builtins = { rules: [builtinRegistry.get('unrelated-file-parts')!] };
     const plugins = { mine: { rules: [limit] } };
     const yaml = `
 plugins: { mine: ./rules/mine.ts }
@@ -764,7 +764,7 @@ project: { modules: { src: { files: '**', ruleset: { rules: { mine/max-imports: 
     ]);
     assert.deepEqual(
       load("project: { modules: { src: { files: '**' } } }", { builtins, plugins }).rules.map((rule) => rule.id),
-      ['file-cohesion', 'mine/max-imports'],
+      ['unrelated-file-parts', 'mine/max-imports'],
     );
     assert.deepEqual(failures(yaml.replace('mine/max-imports: { max: 0 }, max-imports: off', ''), { builtins }), [
       'plugins.mine: not loaded; warp loads each plugin from its path before reading the config',
@@ -799,14 +799,14 @@ project: { modules: {}, ruleset: { extends: [mine:strict] } }
     assert.deepEqual(
       failures(`
 project:
-  ruleset: { rules: { '*': {}, file-cohesion: 3, cognitive-complexity: [x] } }
+  ruleset: { rules: { '*': {}, unrelated-file-parts: 3, complex-function: [x] } }
   modules: { src: { files: '**', ruleset: { rules: all } } }
   test: { ruleset: { rules: { '*': on } } }
 `),
       [
         'project.ruleset.rules.*: expected off; turn rules on by name, or extend a ruleset such as warp:boundaries',
-        'project.ruleset.rules.file-cohesion: expected on, off or options',
-        'project.ruleset.rules.cognitive-complexity: expected on, off or options',
+        'project.ruleset.rules.unrelated-file-parts: expected on, off or options',
+        'project.ruleset.rules.complex-function: expected on, off or options',
         'project.test.ruleset.rules.*: expected off; turn rules on by name, or extend a ruleset such as warp:boundaries',
         'project.src.ruleset.rules: expected off or rule settings by id',
       ],

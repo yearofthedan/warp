@@ -89,6 +89,7 @@ const resolveNamed = (state: Named, name: string, local: boolean, seen: readonly
 export interface Check {
   fail: Fail;
   ruleIds?: ReadonlySet<string> | undefined;
+  renamed?: Readonly<Record<string, string>> | undefined;
   options: Readonly<Record<string, (raw: Record<string, unknown>, at: string) => unknown>>;
   moduleOptions: Readonly<Record<string, readonly string[]>>;
 }
@@ -109,7 +110,7 @@ export const toRules = (check: Check, value: unknown, where: string, names?: Nam
 };
 
 const toSetting = (check: Check, id: string, setting: unknown, where: string, names: Names | undefined) => {
-  if (id !== '*' && check.ruleIds && !check.ruleIds.has(id)) check.fail(`${where}: no rule called ${id}`);
+  if (id !== '*' && check.ruleIds && !check.ruleIds.has(id)) check.fail(unknownRule(check, id, where));
   else if (id === '*' && setting !== 'off' && setting !== false)
     check.fail(`${where}.*: expected off; turn rules on by name, or extend a ruleset such as warp:boundaries`);
   else if (setting === 'on' || setting === 'off') return setting === 'on';
@@ -118,6 +119,11 @@ const toSetting = (check: Check, id: string, setting: unknown, where: string, na
   else check.fail(`${where}.${id}: expected on, off or options`);
   return undefined;
 };
+
+const unknownRule = ({ renamed = {} }: Check, id: string, where: string) =>
+  Object.hasOwn(renamed, id)
+    ? `${where}.${id}: this rule is now called ${renamed[id]}`
+    : `${where}: no rule called ${id}`;
 
 const checkOptions = (
   check: Check,

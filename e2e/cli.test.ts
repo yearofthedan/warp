@@ -46,7 +46,7 @@ describe('warp diff', () => {
       delta.worsened.map((f: Seen) => [f.key, `${f.file}:${f.line}`, f.was, f.value]),
       [
         ['module-cycle:src/adapters+src/app+src/domain', 'src/domain/audit.ts:1', 3, 6],
-        ['cognitive-complexity:src/app/handle.ts:grade', 'src/app/handle.ts:12', 10, 12],
+        ['complex-function:src/app/handle.ts:grade', 'src/app/handle.ts:12', 10, 12],
       ],
     );
   });
@@ -184,12 +184,12 @@ describe('warp diff from a linked checkout', () => {
     assert.deepEqual(JSON.parse(run('diff', 'HEAD', '--reporter', 'json').stdout).added, []);
     const first = cached();
     assert.equal(first.length, 2);
-    const rule = join(tool, 'src/builtins/code/cognitive-complexity/rule.ts');
+    const rule = join(tool, 'src/builtins/code/complex-function/rule.ts');
     writeFileSync(
       rule,
       readFileSync(rule, 'utf8').replace(
-        'key: `cognitive-complexity:${file.path}:${name}`',
-        'key: `cognitive-complexity:${file.path}#${name}`',
+        'key: `complex-function:${file.path}:${name}`',
+        'key: `complex-function:${file.path}#${name}`',
       ),
     );
     const delta = JSON.parse(run('diff', 'HEAD', '--reporter', 'json').stdout);
@@ -290,25 +290,25 @@ describe('rulesets', () => {
   it('reports each finding a loosened setting hides, beside what the setting was at the base, without failing', () => {
     const config = join(dir, 'warp.yaml');
     const base = commit('show', 'HEAD:warp.yaml');
-    writeFileSync(config, base.replace('cognitive-complexity: { max: 4 }', 'cognitive-complexity: { max: 20 }'));
+    writeFileSync(config, base.replace('complex-function: { max: 4 }', 'complex-function: { max: 20 }'));
     const text = run('diff', 'HEAD', '--fail');
     assert.equal(text.status, 0, `${text.stdout}${text.stderr}`);
     assert.match(
       text.stdout,
-      /^loosened: src\/app\/handle\.ts:12 \[cognitive-complexity\] .* \(cognitive-complexity max 4 → 20 at src\/app\)$/m,
+      /^loosened: src\/app\/handle\.ts:12 \[complex-function\] .* \(complex-function max 4 → 20 at src\/app\)$/m,
     );
     assert.match(text.stdout, /0 new findings, 0 worsened, 0 resolved, 1 loosened\.$/m);
     writeFileSync(
       config,
       base.replace(
         'app: { dir: src/app, dependencies: [domain] }',
-        'app: { dir: src/app, dependencies: [domain], ruleset: { rules: { cognitive-complexity: off } } }',
+        'app: { dir: src/app, dependencies: [domain], ruleset: { rules: { complex-function: off } } }',
       ),
     );
     const off = JSON.parse(run('diff', 'HEAD', '--reporter', 'json').stdout);
     assert.deepEqual(
       off.loosened.map((finding: { rule: string; loosened: unknown }) => [finding.rule, finding.loosened]),
-      [['cognitive-complexity', { rule: 'cognitive-complexity', module: 'src/app', change: 'off' }]],
+      [['complex-function', { rule: 'complex-function', module: 'src/app', change: 'off' }]],
     );
     writeFileSync(config, base);
   });

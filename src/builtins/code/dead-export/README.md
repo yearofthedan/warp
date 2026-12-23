@@ -64,9 +64,9 @@ module.
   those files, or add them to `tsconfig`.
 - Names exported from a destructuring, `export const { a, b } = make()`, aren't judged.
 
-[`unused-export`](../unused-export/README.md) judges only a module's `entry` or exposed files, and reports a name there
-that no other module imports, even when files inside the module use it. With both rules on, each can report the same
-unused name.
+[`unneeded-exposure`](../unneeded-exposure/README.md) judges only a module's `entry` or exposed files, and reports a
+name there that no other module imports, even when files inside the module use it. With both rules on, each can report
+the same unused name.
 
 ## When not to use it
 

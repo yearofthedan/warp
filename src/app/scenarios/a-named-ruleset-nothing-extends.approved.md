@@ -9,7 +9,7 @@ project:
 
 rulesets:
   strict:
-    rules: { file-cohesion: { maxLines: 100 } }
+    rules: { unrelated-file-parts: { maxLines: 100 } }
 ```
 
 ```ts src/a.ts

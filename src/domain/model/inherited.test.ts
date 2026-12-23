@@ -190,15 +190,17 @@ describe('inherited test modules', () => {
   });
 
   it('take a ruleset, which a line adding to the inherited one lays its own over', () => {
-    const yaml = site({ db: added('tests: { ruleset: { rules: { file-cohesion: { maxLines: 9 } } } }') }).replace(
+    const yaml = site({
+      db: added('tests: { ruleset: { rules: { unrelated-file-parts: { maxLines: 9 } } } }'),
+    }).replace(
       'dependencies: [testing] }',
-      'dependencies: [testing], ruleset: { rules: { file-cohesion: { maxLines: 5 }, module-size: { ignore: [ports] } } } }',
+      'dependencies: [testing], ruleset: { rules: { unrelated-file-parts: { maxLines: 5 }, oversized-module: { ignore: [ports] } } } }',
     );
-    const config = compileConfig(parse(yaml), { moduleOptions: { 'module-size': ['ignore'] } });
+    const config = compileConfig(parse(yaml), { moduleOptions: { 'oversized-module': ['ignore'] } });
     const at = settings(config, resolveModel(config, folders(paths), paths));
-    assert.deepEqual(at.atFile('domain/order.test.ts', 'file-cohesion'), { on: true, options: { maxLines: 5 } });
-    assert.deepEqual(at.atFile('db/db.test.ts', 'file-cohesion'), { on: true, options: { maxLines: 9 } });
-    assert.deepEqual(at.atFile('domain/tax/tax.test.ts', 'module-size', {}, ['ignore']).options, {
+    assert.deepEqual(at.atFile('domain/order.test.ts', 'unrelated-file-parts'), { on: true, options: { maxLines: 5 } });
+    assert.deepEqual(at.atFile('db/db.test.ts', 'unrelated-file-parts'), { on: true, options: { maxLines: 9 } });
+    assert.deepEqual(at.atFile('domain/tax/tax.test.ts', 'oversized-module', {}, ['ignore']).options, {
       ignore: ['ports'],
     });
   });

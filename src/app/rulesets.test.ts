@@ -62,18 +62,18 @@ project:
   ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { module-cycle: off } }
   modules:
     leaves: { dir: '*', archetype: leaf, ruleset: { rules: { file-cycle: off } } }
-  test: { ruleset: { rules: { function-cohesion: off } } }
+  test: { ruleset: { rules: { unrelated-statements: off } } }
 archetypes:
   leaf:
-    ruleset: { rules: { file-cohesion: { maxLines: 300 } } }
+    ruleset: { rules: { unrelated-file-parts: { maxLines: 300 } } }
     modules:
       src: { files: '*.ts', ruleset: { rules: off } }
 `);
     assert.deepEqual(config.archetypes.project!.ruleset!.at(-1), { 'module-cycle': false });
     assert.equal(config.archetypes.project!.ruleset![0]!['file-cycle'], true);
-    assert.deepEqual(config.archetypes.project!.testRuleset, [{ 'function-cohesion': false }]);
+    assert.deepEqual(config.archetypes.project!.testRuleset, [{ 'unrelated-statements': false }]);
     assert.deepEqual(config.archetypes.project!.modules[0]!.ruleset, [{ 'file-cycle': false }]);
-    assert.deepEqual(config.archetypes.leaf!.ruleset, [{ 'file-cohesion': { maxLines: 300 } }]);
+    assert.deepEqual(config.archetypes.leaf!.ruleset, [{ 'unrelated-file-parts': { maxLines: 300 } }]);
     assert.deepEqual(config.archetypes.leaf!.modules[0]!.ruleset, [{ '*': false }]);
   });
 
@@ -92,16 +92,16 @@ archetypes:
 project:
   ruleset:
     extends: [loose, strict]
-    rules: { file-cohesion: on, file-cycle: off, cognitive-complexity: { max: 12 } }
+    rules: { unrelated-file-parts: on, file-cycle: off, complex-function: { max: 12 } }
   modules: {}
 rulesets:
-  loose: { rules: { file-cohesion: { maxLines: 300 }, file-cycle: on, cognitive-complexity: { max: 20 } } }
-  strict: { rules: { file-cohesion: { maxLines: 100 } } }
+  loose: { rules: { unrelated-file-parts: { maxLines: 300 }, file-cycle: on, complex-function: { max: 20 } } }
+  strict: { rules: { unrelated-file-parts: { maxLines: 100 } } }
 `);
     assert.deepEqual(config.archetypes.project!.ruleset, [
-      { 'file-cohesion': { maxLines: 300 }, 'file-cycle': true, 'cognitive-complexity': { max: 20 } },
-      { 'file-cohesion': { maxLines: 100 } },
-      { 'file-cohesion': true, 'file-cycle': false, 'cognitive-complexity': { max: 12 } },
+      { 'unrelated-file-parts': { maxLines: 300 }, 'file-cycle': true, 'complex-function': { max: 20 } },
+      { 'unrelated-file-parts': { maxLines: 100 } },
+      { 'unrelated-file-parts': true, 'file-cycle': false, 'complex-function': { max: 12 } },
     ]);
   });
 
@@ -164,6 +164,12 @@ rulesets:
     ]);
   });
 
+  it('give the new name of a rule that was renamed', () => {
+    assert.deepEqual(failures('project: { modules: {}, ruleset: { rules: { module-size: { max: 9 } } } }'), [
+      'project.ruleset.rules.module-size: this rule is now called oversized-module',
+    ]);
+  });
+
   it('knows when no rule is on anywhere', () => {
     const at = (ruleset: string) =>
       anyRuleOn(load(structure.replace('    core:', `    core:\n      ruleset: ${ruleset}`)));
@@ -190,11 +196,14 @@ describe('the cascade', () => {
 
   it('passes a ruleset down to every module inside, each adding its own on top', () => {
     const yaml = structure
-      .replace('project:\n', 'project:\n  ruleset: { rules: { file-cohesion: { maxLines: 100 } } }\n')
-      .replace('    core:\n', '    core:\n      ruleset: { rules: { file-cohesion: { maxLines: 50 } } }\n')
-      .replace('ports: { files: ports.ts }', 'ports: { files: ports.ts, ruleset: { rules: { file-cohesion: off } } }')
-      .replace('  leaf:\n', '  leaf:\n    ruleset: { rules: { file-cohesion: { maxLines: 300 } } }\n');
-    assert.deepEqual(settingsAt(yaml, files, 'file-cohesion'), {
+      .replace('project:\n', 'project:\n  ruleset: { rules: { unrelated-file-parts: { maxLines: 100 } } }\n')
+      .replace('    core:\n', '    core:\n      ruleset: { rules: { unrelated-file-parts: { maxLines: 50 } } }\n')
+      .replace(
+        'ports: { files: ports.ts }',
+        'ports: { files: ports.ts, ruleset: { rules: { unrelated-file-parts: off } } }',
+      )
+      .replace('  leaf:\n', '  leaf:\n    ruleset: { rules: { unrelated-file-parts: { maxLines: 300 } } }\n');
+    assert.deepEqual(settingsAt(yaml, files, 'unrelated-file-parts'), {
       'a.ts': { maxLines: 100 },
       'cart/x.ts': { maxLines: 300 },
       'cart/x.test.ts': { maxLines: 300 },
@@ -213,47 +222,47 @@ describe('the cascade', () => {
   it('gives a test file every production ruleset down to its module, then every test ruleset down to it', () => {
     const yaml = `
 project:
-  ruleset: { rules: { function-cohesion: { maxLines: 20 } } }
-  test: { ruleset: { rules: { function-cohesion: off } } }
+  ruleset: { rules: { unrelated-statements: { maxLines: 20 } } }
+  test: { ruleset: { rules: { unrelated-statements: off } } }
   modules:
     leaves: { dir: '*', archetype: leaf }
 archetypes:
   leaf:
-    ruleset: { rules: { function-cohesion: { maxLines: 10 } } }
+    ruleset: { rules: { unrelated-statements: { maxLines: 10 } } }
     modules:
       src: { files: '*.ts' }
     test:
-      ruleset: { rules: { function-cohesion: on } }
+      ruleset: { rules: { unrelated-statements: on } }
       modules:
-        tests: { files: '*.test.ts', ruleset: { rules: { function-cohesion: { maxLines: 40 } } } }
+        tests: { files: '*.test.ts', ruleset: { rules: { unrelated-statements: { maxLines: 40 } } } }
 `;
-    const at = settingsAt(yaml, ['cart/x.ts', 'cart/x.test.ts'], 'function-cohesion');
+    const at = settingsAt(yaml, ['cart/x.ts', 'cart/x.test.ts'], 'unrelated-statements');
     assert.deepEqual(at, { 'cart/x.ts': { maxLines: 10 }, 'cart/x.test.ts': { maxLines: 40 } });
-    const withoutOwn = yaml.replace(', ruleset: { rules: { function-cohesion: { maxLines: 40 } } }', '');
-    assert.deepEqual(settingsAt(withoutOwn, ['cart/x.test.ts'], 'function-cohesion'), {
+    const withoutOwn = yaml.replace(', ruleset: { rules: { unrelated-statements: { maxLines: 40 } } }', '');
+    assert.deepEqual(settingsAt(withoutOwn, ['cart/x.test.ts'], 'unrelated-statements'), {
       'cart/x.test.ts': { maxLines: 10 },
     });
-    const withoutLeaf = withoutOwn.replace('      ruleset: { rules: { function-cohesion: on } }\n', '');
-    assert.deepEqual(settingsAt(withoutLeaf, ['cart/x.test.ts'], 'function-cohesion'), { 'cart/x.test.ts': 'off' });
+    const withoutLeaf = withoutOwn.replace('      ruleset: { rules: { unrelated-statements: on } }\n', '');
+    assert.deepEqual(settingsAt(withoutLeaf, ['cart/x.test.ts'], 'unrelated-statements'), { 'cart/x.test.ts': 'off' });
   });
 
   it('resolves an option that names modules from where its ruleset is written, to the modules it names there', () => {
     const yaml = `
 project:
-  ruleset: { rules: { export-spread: { ignore: [shared] } } }
+  ruleset: { rules: { scattered-use: { ignore: [shared] } } }
   modules:
     shared: { dir: shared }
-    icons: { dir: icons, ruleset: { rules: { export-spread: { max: 3 } } } }
+    icons: { dir: icons, ruleset: { rules: { scattered-use: { max: 3 } } } }
     ui:
       dir: ui
-      ruleset: { rules: { export-spread: { ignore: [icons, kit] } } }
+      ruleset: { rules: { scattered-use: { ignore: [icons, kit] } } }
       modules:
         kit: { files: 'kit*.ts' }
     pages: { dir: pages, archetype: page, dependencies: { strings: shared } }
 archetypes:
   page:
     requires: [strings]
-    ruleset: { rules: { export-spread: { ignore: [strings] } } }
+    ruleset: { rules: { scattered-use: { ignore: [strings] } } }
     modules:
       view: { files: '*.ts', dependencies: [strings] }
 `;
@@ -264,7 +273,7 @@ archetypes:
     const ignore = (module: string) =>
       settled.atModule(
         model.places.find((at) => at.id === module)!,
-        'export-spread',
+        'scattered-use',
         {},
         ['ignore'],
       ).options.ignore;
@@ -283,17 +292,17 @@ archetypes:
     assert.deepEqual(
       failures(`
 rulesets:
-  shared: { rules: { export-spread: { ignore: [ui] } } }
+  shared: { rules: { scattered-use: { ignore: [ui] } } }
 project:
   ruleset: [shared]
   modules:
     ui: { dir: ui, exposes: [kit], modules: { kit: { dir: kit } }, ruleset: { rules: { module-cycle: on } } }
-    app: { dir: app, ruleset: { rules: { export-spread: { ignore: ['npm:zod', ui.kit] } } } }
+    app: { dir: app, ruleset: { rules: { scattered-use: { ignore: ['npm:zod', ui.kit] } } } }
 `),
       [
-        'rulesets.shared.rules.export-spread.ignore: names modules, so it goes in a ruleset on the project, a module or an archetype',
-        "project.app.ruleset.rules.export-spread.ignore: 'npm:zod': name a module, not a package or a surface",
-        "project.app.ruleset.rules.export-spread.ignore: 'ui.kit': name a module, not a package or a surface",
+        'rulesets.shared.rules.scattered-use.ignore: names modules, so it goes in a ruleset on the project, a module or an archetype',
+        "project.app.ruleset.rules.scattered-use.ignore: 'npm:zod': name a module, not a package or a surface",
+        "project.app.ruleset.rules.scattered-use.ignore: 'ui.kit': name a module, not a package or a surface",
       ],
     );
   });

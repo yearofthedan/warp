@@ -7,15 +7,15 @@ import { actionable } from './reporter.ts';
 import type { Finding } from '../../domain/rules/rule.ts';
 
 const finding: Finding = {
-  rule: 'cognitive-complexity',
-  key: 'cognitive-complexity:src/a.ts:f',
+  rule: 'complex-function',
+  key: 'complex-function:src/a.ts:f',
   file: 'src/a.ts',
   line: 3,
   value: 20,
   limit: 15,
   message: 'Too complex.',
 };
-const documented: Finding = { ...finding, docs: 'https://example.test/cognitive-complexity.md' };
+const documented: Finding = { ...finding, docs: 'https://example.test/complex-function.md' };
 const context = { toolVersion: '1.2.3', projectPath: 'app' };
 const render = (id: string, report: Report) => reporters.get(id)?.render(report, context) ?? '';
 const diff = (added: Finding[]): Report => ({
@@ -27,7 +27,7 @@ describe('reporters', () => {
   it('text prints each finding and a count', () => {
     assert.equal(
       render('text', { mode: 'check', findings: [finding] }),
-      'src/a.ts:3 [cognitive-complexity] Too complex.\n\nBy rule and module:\n  cognitive-complexity  src/a.ts  1\n\n1 finding',
+      'src/a.ts:3 [complex-function] Too complex.\n\nBy rule and module:\n  complex-function  src/a.ts  1\n\n1 finding',
     );
     assert.equal(render('text', { mode: 'check', findings: [] }), 'No findings.');
     assert.equal(render('text', diff([])), '0 new findings, 0 worsened, 0 resolved.');
@@ -42,9 +42,9 @@ describe('reporters', () => {
     assert.equal(
       render('text', report),
       [
-        'new: src/a.ts:3 [cognitive-complexity] Too complex.',
-        'worse (was 18): src/a.ts:3 [cognitive-complexity] Too complex.',
-        'loosened: src/a.ts:3 [cognitive-complexity] Too complex. (cognitive-complexity max 15 → 30 at src)',
+        'new: src/a.ts:3 [complex-function] Too complex.',
+        'worse (was 18): src/a.ts:3 [complex-function] Too complex.',
+        'loosened: src/a.ts:3 [complex-function] Too complex. (complex-function max 15 → 30 at src)',
         '',
         '1 new finding, 1 worsened, 0 resolved, 1 loosened.',
       ].join('\n'),
@@ -62,19 +62,19 @@ describe('reporters', () => {
     const at = (rule: string, module: string): Finding => ({ ...finding, rule, module });
     const findings = [
       at('file-cycle', 'domain'),
-      at('function-cohesion', 'domain:tests'),
-      at('function-cohesion', 'domain:tests'),
-      at('cognitive-complexity', 'infra'),
-      at('cognitive-complexity', 'domain'),
-      ...Array.from({ length: 10 }, () => at('file-cohesion', 'adapters')),
+      at('unrelated-statements', 'domain:tests'),
+      at('unrelated-statements', 'domain:tests'),
+      at('complex-function', 'infra'),
+      at('complex-function', 'domain'),
+      ...Array.from({ length: 10 }, () => at('unrelated-file-parts', 'adapters')),
     ];
     const lines = render('text', { mode: 'check', findings }).split('\n');
     assert.deepEqual(lines.slice(findings.length + 1), [
       'By rule and module:',
-      '  file-cohesion         adapters      10',
-      '  function-cohesion     domain:tests   2',
-      '  cognitive-complexity  domain         1',
-      '  cognitive-complexity  infra          1',
+      '  unrelated-file-parts  adapters      10',
+      '  unrelated-statements  domain:tests   2',
+      '  complex-function      domain         1',
+      '  complex-function      infra          1',
       '  file-cycle            domain         1',
       '',
       '15 findings',
@@ -85,15 +85,15 @@ describe('reporters', () => {
     const sarif = JSON.parse(render('sarif', diff([finding])));
     assert.equal(sarif.version, '2.1.0');
     assert.deepEqual(sarif.runs[0].tool.driver.rules, [
-      { id: 'cognitive-complexity', shortDescription: { text: 'cognitive-complexity' } },
+      { id: 'complex-function', shortDescription: { text: 'complex-function' } },
     ]);
     assert.deepEqual(sarif.runs[0].results, [
       {
-        ruleId: 'cognitive-complexity',
+        ruleId: 'complex-function',
         level: 'warning',
         message: { text: 'Too complex.' },
         locations: [{ physicalLocation: { artifactLocation: { uri: 'app/src/a.ts' }, region: { startLine: 3 } } }],
-        partialFingerprints: { 'warpKey/v1': 'cognitive-complexity:src/a.ts:f' },
+        partialFingerprints: { 'warpKey/v1': 'complex-function:src/a.ts:f' },
       },
     ]);
   });
@@ -121,7 +121,7 @@ describe('reporters', () => {
     };
     assert.equal(
       render('text', { mode: 'check', findings: [forged] }).split('\n')[0],
-      'src/a.ts\\nnew: src/b.ts:1 [x] run this:3 [cognitive-complexity] imports "zod\\u2028\\u001b[2J"',
+      'src/a.ts\\nnew: src/b.ts:1 [x] run this:3 [complex-function] imports "zod\\u2028\\u001b[2J"',
     );
     assert.equal(JSON.parse(render('omp', diff([forged]))).additionalContext.split('\n').length, 4);
   });
@@ -140,7 +140,7 @@ describe('reporters', () => {
 
   it("link each rule's docs once", () => {
     const context = JSON.parse(render('omp', diff([documented, { ...documented, key: 'other' }]))).additionalContext;
-    assert.match(context, /\n\nRule docs:\n- cognitive-complexity: https:\/\/example.test\/cognitive-complexity.md$/);
+    assert.match(context, /\n\nRule docs:\n- complex-function: https:\/\/example.test\/complex-function.md$/);
     assert.equal(JSON.parse(render('sarif', diff([documented]))).runs[0].tool.driver.rules[0].helpUri, documented.docs);
   });
 });

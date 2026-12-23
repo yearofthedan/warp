@@ -41,9 +41,9 @@ warp model --json
       "unresolved-import": {},
       "import-outside-reach": {},
       "package-outside-reach": {},
-      "package-glob": {},
-      "blanket-requires": {},
-      "surface-overlap": {},
+      "wildcard-package": {},
+      "requires-too-broad": {},
+      "duplicate-exposure": {},
       "cross-module-reexport": {},
       "file-cycle": {
         "types": "count"
@@ -52,40 +52,40 @@ warp model --json
         "types": "count"
       },
       "dead-config": {},
-      "unused-export": {},
-      "function-cohesion": {
+      "unneeded-exposure": {},
+      "unrelated-statements": {
         "maxLines": 40
       },
-      "cognitive-complexity": {
+      "complex-function": {
         "max": 15
       },
-      "class-cohesion": {
+      "unrelated-methods": {
         "maxLines": 100
       },
-      "file-cohesion": {
+      "unrelated-file-parts": {
         "maxLines": 200
       },
-      "module-size": {
+      "oversized-module": {
         "max": 1000
       },
-      "export-consumers": {
+      "overshared-export": {
         "max": 3
       },
-      "export-spread": {
+      "scattered-use": {
         "max": 2,
         "ignore": []
       },
-      "export-surface": {
+      "wide-interface": {
         "max": 20
       },
-      "module-dependencies": {
+      "too-many-dependencies": {
         "max": 4,
         "ignore": []
       },
       "over-familiar-file": {
         "max": 2
       },
-      "repeated-derivation": {},
+      "duplicated-join": {},
       "dead-export": false,
       "dead-method": false
     }
@@ -108,9 +108,9 @@ warp model --json
         "unresolved-import": {},
         "import-outside-reach": {},
         "package-outside-reach": {},
-        "package-glob": {},
-        "blanket-requires": {},
-        "surface-overlap": {},
+        "wildcard-package": {},
+        "requires-too-broad": {},
+        "duplicate-exposure": {},
         "cross-module-reexport": {},
         "file-cycle": {
           "types": "count"
@@ -119,40 +119,40 @@ warp model --json
           "types": "count"
         },
         "dead-config": {},
-        "unused-export": {},
-        "function-cohesion": {
+        "unneeded-exposure": {},
+        "unrelated-statements": {
           "maxLines": 40
         },
-        "cognitive-complexity": {
+        "complex-function": {
           "max": 15
         },
-        "class-cohesion": {
+        "unrelated-methods": {
           "maxLines": 100
         },
-        "file-cohesion": {
+        "unrelated-file-parts": {
           "maxLines": 200
         },
-        "module-size": {
+        "oversized-module": {
           "max": 1000
         },
-        "export-consumers": {
+        "overshared-export": {
           "max": 3
         },
-        "export-spread": {
+        "scattered-use": {
           "max": 2,
           "ignore": []
         },
-        "export-surface": {
+        "wide-interface": {
           "max": 20
         },
-        "module-dependencies": {
+        "too-many-dependencies": {
           "max": 4,
           "ignore": []
         },
         "over-familiar-file": {
           "max": 2
         },
-        "repeated-derivation": {},
+        "duplicated-join": {},
         "dead-export": false,
         "dead-method": false
       }
@@ -174,9 +174,9 @@ warp model --json
         "unresolved-import": {},
         "import-outside-reach": {},
         "package-outside-reach": {},
-        "package-glob": {},
-        "blanket-requires": {},
-        "surface-overlap": {},
+        "wildcard-package": {},
+        "requires-too-broad": {},
+        "duplicate-exposure": {},
         "cross-module-reexport": {},
         "file-cycle": {
           "types": "count"
@@ -185,40 +185,40 @@ warp model --json
           "types": "count"
         },
         "dead-config": {},
-        "unused-export": {},
-        "function-cohesion": {
+        "unneeded-exposure": {},
+        "unrelated-statements": {
           "maxLines": 40
         },
-        "cognitive-complexity": {
+        "complex-function": {
           "max": 15
         },
-        "class-cohesion": {
+        "unrelated-methods": {
           "maxLines": 100
         },
-        "file-cohesion": {
+        "unrelated-file-parts": {
           "maxLines": 200
         },
-        "module-size": {
+        "oversized-module": {
           "max": 1000
         },
-        "export-consumers": {
+        "overshared-export": {
           "max": 3
         },
-        "export-spread": {
+        "scattered-use": {
           "max": 2,
           "ignore": []
         },
-        "export-surface": {
+        "wide-interface": {
           "max": 20
         },
-        "module-dependencies": {
+        "too-many-dependencies": {
           "max": 4,
           "ignore": []
         },
         "over-familiar-file": {
           "max": 2
         },
-        "repeated-derivation": {},
+        "duplicated-join": {},
         "dead-export": false,
         "dead-method": false
       }
