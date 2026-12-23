@@ -179,12 +179,12 @@ describe('a fence', () => {
   it('lets a ruleset on the fenced module name an entry by its key, as the module the entry names', () => {
     const ruled = fenced.replace(
       '      entry: app.ts\n',
-      '      entry: app.ts\n      ruleset: { rules: { export-spread: { ignore: [rules] } } }\n',
+      '      entry: app.ts\n      ruleset: { rules: { scattered-use: { ignore: [rules] } } }\n',
     );
-    const config = compileConfig(parse(ruled), { moduleOptions: { 'export-spread': ['ignore'] } });
+    const config = compileConfig(parse(ruled), { moduleOptions: { 'scattered-use': ['ignore'] } });
     const model = resolveModel(config, folders(paths), paths);
     const app = model.modules.find((module) => module.id === 'src/app')!;
-    assert.deepEqual(settings(config, model).atModule(app, 'export-spread', {}, ['ignore']).options, {
+    assert.deepEqual(settings(config, model).atModule(app, 'scattered-use', {}, ['ignore']).options, {
       ignore: ['src/domain'],
     });
   });

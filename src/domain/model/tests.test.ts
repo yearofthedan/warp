@@ -58,7 +58,7 @@ const paths = [
 
 const load = (yaml: string) => {
   const raw = parse(yaml);
-  return compileConfig({ ...raw, project: { ruleset: { rules: { 'function-cohesion': 'on' } }, ...raw.project } });
+  return compileConfig({ ...raw, project: { ruleset: { rules: { 'unrelated-statements': 'on' } }, ...raw.project } });
 };
 
 const shopYaml = `
@@ -253,12 +253,12 @@ project:
   });
 
   it('take settings from a ruleset on themselves or on any module above them', () => {
-    const off = 'ruleset: { rules: { function-cohesion: off } }';
+    const off = 'ruleset: { rules: { unrelated-statements: off } }';
     const rulesFor = (target: string, written: string) => {
       const { config } = shop(shopYaml.replace(target, written));
       const on = settings(config, resolveModel(config, folders(paths), paths));
       return ['src/a/a.test.ts', 'src/a/a.dsl.ts', 'e2e/flow.test.ts', 'src/a/a.ts'].filter(
-        (file) => !on.atFile(file, 'function-cohesion').on,
+        (file) => !on.atFile(file, 'unrelated-statements').on,
       );
     };
     const tests = "tests: { files: '*.test.ts', of: [self], dependencies";
@@ -443,10 +443,10 @@ archetypes:
   it('take settings by the path of each module', () => {
     const off = (target: string) => {
       const { config } = site((yaml) =>
-        yaml.replace(target, `${target}, ruleset: { rules: { function-cohesion: off } }`),
+        yaml.replace(target, `${target}, ruleset: { rules: { unrelated-statements: off } }`),
       );
       const on = settings(config, resolveModel(config, folders(tree), tree));
-      return tree.filter((file) => !on.atFile(file, 'function-cohesion').on);
+      return tree.filter((file) => !on.atFile(file, 'unrelated-statements').on);
     };
     assert.deepEqual(off("journeys: { files: '*.dsl.ts'"), ['e2e/checkout.dsl.ts']);
     assert.deepEqual(off('drivers: { dir: drivers, dependencies: [fixtures]'), [

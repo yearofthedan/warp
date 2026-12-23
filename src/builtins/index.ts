@@ -1,30 +1,30 @@
 import { registry } from '../domain/rules/registry.ts';
-import type { Plugin, Rule, RulesetDefinition } from '../domain/rules/rule.ts';
-import { classCohesion } from './code/class-cohesion/rule.ts';
-import { cognitiveComplexity } from './code/cognitive-complexity/rule.ts';
-import { exportConsumers } from './code/export-consumers/rule.ts';
-import { exportSpread } from './code/export-spread/rule.ts';
-import { exportSurface } from './code/export-surface/rule.ts';
+import type { Builtins, RenamedRules, Rule, RulesetDefinition } from '../domain/rules/rule.ts';
+import { unrelatedMethods } from './code/unrelated-methods/rule.ts';
+import { complexFunction } from './code/complex-function/rule.ts';
+import { oversharedExport } from './code/overshared-export/rule.ts';
+import { scatteredUse } from './code/scattered-use/rule.ts';
+import { wideInterface } from './code/wide-interface/rule.ts';
 import { importOutsideReach } from './config/import-outside-reach/rule.ts';
-import { fileCohesion } from './code/file-cohesion/rule.ts';
-import { functionCohesion } from './code/function-cohesion/rule.ts';
+import { unrelatedFileParts } from './code/unrelated-file-parts/rule.ts';
+import { unrelatedStatements } from './code/unrelated-statements/rule.ts';
 import { overFamiliarFile } from './code/over-familiar-file/rule.ts';
-import { moduleDependencies } from './code/module-dependencies/rule.ts';
-import { moduleSize } from './code/module-size/rule.ts';
+import { tooManyDependencies } from './code/too-many-dependencies/rule.ts';
+import { oversizedModule } from './code/oversized-module/rule.ts';
 import { moduleCycle } from './code/module-cycle/rule.ts';
-import { packageGlob } from './config/package-glob/rule.ts';
-import { blanketRequires } from './config/blanket-requires/rule.ts';
+import { wildcardPackage } from './config/wildcard-package/rule.ts';
+import { requiresTooBroad } from './config/requires-too-broad/rule.ts';
 import { packageOutsideReach } from './config/package-outside-reach/rule.ts';
 import { crossModuleReexport } from './code/cross-module-reexport/rule.ts';
 import { fileCycle } from './code/file-cycle/rule.ts';
-import { surfaceOverlap } from './code/surface-overlap/rule.ts';
+import { duplicateExposure } from './code/duplicate-exposure/rule.ts';
 import { unclaimedFile } from './code/unclaimed-file/rule.ts';
 import { unresolvedImport } from './code/unresolved-import/rule.ts';
 import { deadExport } from './code/dead-export/rule.ts';
 import { deadMethod } from './code/dead-method/rule.ts';
 import { deadConfig } from './config/dead-config/rule.ts';
-import { unusedExport } from './code/unused-export/rule.ts';
-import { repeatedDerivation } from './code/repeated-derivation/rule.ts';
+import { unneededExposure } from './code/unneeded-exposure/rule.ts';
+import { duplicatedJoin } from './code/duplicated-join/rule.ts';
 
 const ruleClasses = {
   boundaries: [
@@ -32,17 +32,17 @@ const ruleClasses = {
     unresolvedImport,
     importOutsideReach,
     packageOutsideReach,
-    packageGlob,
-    blanketRequires,
-    surfaceOverlap,
+    wildcardPackage,
+    requiresTooBroad,
+    duplicateExposure,
     crossModuleReexport,
     fileCycle,
     moduleCycle,
     deadConfig,
-    unusedExport,
+    unneededExposure,
   ],
-  cohesion: [functionCohesion, cognitiveComplexity, classCohesion, fileCohesion, moduleSize],
-  coupling: [exportConsumers, exportSpread, exportSurface, moduleDependencies, overFamiliarFile, repeatedDerivation],
+  cohesion: [unrelatedStatements, complexFunction, unrelatedMethods, unrelatedFileParts, oversizedModule],
+  coupling: [oversharedExport, scatteredUse, wideInterface, tooManyDependencies, overFamiliarFile, duplicatedJoin],
   deadCode: [deadExport, deadMethod],
 };
 
@@ -54,7 +54,13 @@ const on = (rules: readonly Rule[]): RulesetDefinition => ({
 
 const source = 'https://github.com/yearofthedan/warp/blob/main';
 
-const readConfig: readonly Rule[] = [blanketRequires, deadConfig, importOutsideReach, packageGlob, packageOutsideReach];
+const readConfig: readonly Rule[] = [
+  requiresTooBroad,
+  deadConfig,
+  importOutsideReach,
+  wildcardPackage,
+  packageOutsideReach,
+];
 
 const documented = (rule: Rule): Rule => ({
   ...rule,
@@ -63,7 +69,25 @@ const documented = (rule: Rule): Rule => ({
 
 export const builtinRegistry = registry(builtinRules.map(documented));
 
-export const warp: Plugin = {
+const renamed: RenamedRules = {
+  'class-cohesion': unrelatedMethods.id,
+  'file-cohesion': unrelatedFileParts.id,
+  'function-cohesion': unrelatedStatements.id,
+  'module-size': oversizedModule.id,
+  'export-surface': wideInterface.id,
+  'module-dependencies': tooManyDependencies.id,
+  'export-consumers': oversharedExport.id,
+  'cognitive-complexity': complexFunction.id,
+  'unused-export': unneededExposure.id,
+  'export-spread': scatteredUse.id,
+  'repeated-derivation': duplicatedJoin.id,
+  'surface-overlap': duplicateExposure.id,
+  'package-glob': wildcardPackage.id,
+  'blanket-requires': requiresTooBroad.id,
+};
+
+export const warp: Builtins = {
+  renamed,
   rules: [...builtinRegistry.values()],
   rulesets: {
     boundaries: on(ruleClasses.boundaries),
@@ -72,13 +96,13 @@ export const warp: Plugin = {
     'dead-code': on(ruleClasses.deadCode),
     toolkit: {
       rules: {
-        'export-consumers': 'off',
-        'export-surface': 'off',
+        'overshared-export': 'off',
+        'wide-interface': 'off',
         'over-familiar-file': 'off',
-        'file-cohesion': 'off',
+        'unrelated-file-parts': 'off',
       },
     },
-    wiring: { rules: { 'module-dependencies': 'off', 'export-spread': 'off' } },
-    test: { rules: { 'function-cohesion': 'off', 'cognitive-complexity': 'off' } },
+    wiring: { rules: { 'too-many-dependencies': 'off', 'scattered-use': 'off' } },
+    test: { rules: { 'unrelated-statements': 'off', 'complex-function': 'off' } },
   },
 };

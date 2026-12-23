@@ -25,20 +25,20 @@ const byKey = (key: string) => findings.find((finding) => finding.key === key);
 describe('check', () => {
   it('reports every rule once per subject', () => {
     assert.deepEqual(findings.map((finding) => finding.key).sort(), [
-      'cognitive-complexity:src/app/handle.ts:grade',
+      'complex-function:src/app/handle.ts:grade',
       'cross-module-reexport:src/app/index.ts->src/domain/order.ts',
       'dead-config:grant:project.adapters.dependencies->app',
       'dead-config:unimported:project.app',
-      'file-cohesion:src/app/handle.ts',
-      'file-cohesion:src/domain/pricing.ts',
+      'duplicate-exposure:src/adapters/index.ts->src/adapters/db/orderRepo.ts',
+      'duplicate-exposure:src/app/index.ts->src/app/handle.ts',
       'file-cycle:src/adapters/db/orderRepo.ts+src/adapters/index.ts+src/domain/order.ts',
-      'function-cohesion:src/app/handle.ts:handle',
       'import-outside-reach:src/domain/order.ts->src/adapters/index.ts',
       'import-outside-reach:src/domain/pricing.ts->src/adapters/db/orderRepo.ts',
       'module-cycle:src/adapters+src/domain',
-      'surface-overlap:src/adapters/index.ts->src/adapters/db/orderRepo.ts',
-      'surface-overlap:src/app/index.ts->src/app/handle.ts',
       'unclaimed-file:src/stray.ts',
+      'unrelated-file-parts:src/app/handle.ts',
+      'unrelated-file-parts:src/domain/pricing.ts',
+      'unrelated-statements:src/app/handle.ts:handle',
     ]);
   });
 
@@ -57,6 +57,6 @@ describe('check', () => {
   });
 
   it('passes a file over the tripwire whose code is one group', () => {
-    assert.equal(byKey('file-cohesion:src/adapters/db/orderRepo.ts'), undefined);
+    assert.equal(byKey('unrelated-file-parts:src/adapters/db/orderRepo.ts'), undefined);
   });
 });

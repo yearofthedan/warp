@@ -82,6 +82,12 @@ export interface Plugin {
   rulesets?: Readonly<Record<string, RulesetDefinition>>;
 }
 
+export type RenamedRules = Readonly<Record<string, string>>;
+
+export interface Builtins extends Plugin {
+  renamed?: RenamedRules;
+}
+
 export const noOptions = (raw: Record<string, unknown>, at: string): Partial<object> => {
   const keys = Object.keys(raw);
   if (keys.length > 0) throw new ConfigError(`${at}: unknown key ${keys.join(', ')}`);

@@ -25,17 +25,17 @@ tangle, and the fix usually belongs in the code.
 Each rule measures one thing, and any one measure pursued alone bends a design out of shape. warp's measures pull
 against each other, so code that passes them together is modular from several sides at once.
 
-| Measure | Pursued alone, it pushes toward | Which the other measures report |
+| Rule | Pursued alone, it pushes toward | Rules that report the result |
 | --- | --- | --- |
-| [`module-size`](../src/builtins/code/module-size/README.md) | many small modules that lean on each other | [`module-dependencies`](../src/builtins/code/module-dependencies/README.md), [`module-cycle`](../src/builtins/code/module-cycle/README.md) |
-| [`module-dependencies`](../src/builtins/code/module-dependencies/README.md) | a few large modules that do everything themselves | [`module-size`](../src/builtins/code/module-size/README.md), [`file-cohesion`](../src/builtins/code/file-cohesion/README.md) |
-| [`export-surface`](../src/builtins/code/export-surface/README.md) | a few broad exports that each do many jobs | [`function-cohesion`](../src/builtins/code/function-cohesion/README.md), [`class-cohesion`](../src/builtins/code/class-cohesion/README.md), [`cognitive-complexity`](../src/builtins/code/cognitive-complexity/README.md) |
-| [`export-consumers`](../src/builtins/code/export-consumers/README.md) | consumers that copy what they need from a module's data | [`repeated-derivation`](../src/builtins/code/repeated-derivation/README.md) |
-| [`over-familiar-file`](../src/builtins/code/over-familiar-file/README.md) | large files that hold several ideas | [`file-cohesion`](../src/builtins/code/file-cohesion/README.md), [`cognitive-complexity`](../src/builtins/code/cognitive-complexity/README.md), [`module-size`](../src/builtins/code/module-size/README.md) |
+| [`oversized-module`](../src/builtins/code/oversized-module/README.md) | many small modules that lean on each other | [`too-many-dependencies`](../src/builtins/code/too-many-dependencies/README.md), [`module-cycle`](../src/builtins/code/module-cycle/README.md) |
+| [`too-many-dependencies`](../src/builtins/code/too-many-dependencies/README.md) | a few large modules that do everything themselves | [`oversized-module`](../src/builtins/code/oversized-module/README.md), [`unrelated-file-parts`](../src/builtins/code/unrelated-file-parts/README.md) |
+| [`wide-interface`](../src/builtins/code/wide-interface/README.md) | a few broad exports that each do many jobs | [`unrelated-statements`](../src/builtins/code/unrelated-statements/README.md), [`unrelated-methods`](../src/builtins/code/unrelated-methods/README.md), [`complex-function`](../src/builtins/code/complex-function/README.md) |
+| [`overshared-export`](../src/builtins/code/overshared-export/README.md) | consumers that copy what they need from a module's data | [`duplicated-join`](../src/builtins/code/duplicated-join/README.md) |
+| [`over-familiar-file`](../src/builtins/code/over-familiar-file/README.md) | large files that hold several ideas | [`unrelated-file-parts`](../src/builtins/code/unrelated-file-parts/README.md), [`complex-function`](../src/builtins/code/complex-function/README.md), [`oversized-module`](../src/builtins/code/oversized-module/README.md) |
 
-For example, splitting a 1,500-line module into ten passes `module-size`. If the ten still serve one idea, they import
-each other across the new boundaries, and `module-dependencies` and `module-cycle` report it. A split that holds is one
-where each part names an idea of its own.
+For example, splitting a 1,500-line module into ten passes `oversized-module`. If the ten still serve one idea, they
+import each other across the new boundaries, and `too-many-dependencies` and `module-cycle` report it. A split that
+holds is one where each part names an idea of its own.
 
 ## A finding is a question about the design
 

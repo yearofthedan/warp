@@ -5,20 +5,20 @@ project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules:
-      file-cohesion: { maxLines: 15 }
-      function-cohesion: { maxLines: 6 }
-      cognitive-complexity: { max: 4 }
+      unrelated-file-parts: { maxLines: 15 }
+      unrelated-statements: { maxLines: 6 }
+      complex-function: { max: 4 }
   modules:
     domain: { dir: src/domain }
     app:
       dir: src/app
       dependencies: [domain]
-      ruleset: { extends: [strict], rules: { function-cohesion: off } }
+      ruleset: { extends: [strict], rules: { unrelated-statements: off } }
     adapters: { dir: src/adapters, dependencies: [domain, app] }
 
 rulesets:
   strict:
-    rules: { file-cohesion: { maxLines: 10 }, cognitive-complexity: { max: 2 } }
+    rules: { unrelated-file-parts: { maxLines: 10 }, complex-function: { max: 2 } }
 ```
 
 ```json tsconfig.json
@@ -114,11 +114,11 @@ warp model --rules
 
 ```text stdout
 project
-  rules: function-cohesion {"maxLines":6}, cognitive-complexity {"max":4}, file-cohesion {"maxLines":15}, dead-export off, dead-method off
+  rules: unrelated-statements {"maxLines":6}, complex-function {"max":4}, unrelated-file-parts {"maxLines":15}, dead-export off, dead-method off
   loose: src/stray.ts
   src/domain  domain: project.domain, 2 files
   src/app  app: project.app, 2 files
-    rules: function-cohesion off, cognitive-complexity {"max":2}, file-cohesion {"maxLines":10}
+    rules: unrelated-statements off, complex-function {"max":2}, unrelated-file-parts {"maxLines":10}
   src/adapters  adapters: project.adapters, 2 files
 
 3 modules, 7 files, 1 loose.

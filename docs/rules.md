@@ -17,14 +17,14 @@ covers writing your own.
 | [`unresolved-import`](../src/builtins/code/unresolved-import/README.md) | A relative import that resolves to no file. | |
 | [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) | An import outside the importer's reach. | |
 | [`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
-| [`package-glob`](../src/builtins/config/package-glob/README.md) | A `dependencies` entry of `npm:*` or `node:*`, with the packages to name instead. | |
-| [`blanket-requires`](../src/builtins/config/blanket-requires/README.md) | An archetype slot that its uses fill with a whole group. | |
-| [`surface-overlap`](../src/builtins/code/surface-overlap/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
+| [`wildcard-package`](../src/builtins/config/wildcard-package/README.md) | A `dependencies` entry of `npm:*` or `node:*`, with the packages to name instead. | |
+| [`requires-too-broad`](../src/builtins/config/requires-too-broad/README.md) | An archetype slot that its uses fill with a whole group. | |
+| [`duplicate-exposure`](../src/builtins/code/duplicate-exposure/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
 | [`module-cycle`](../src/builtins/code/module-cycle/README.md) | A loop among sibling modules. | `types` |
 | [`file-cycle`](../src/builtins/code/file-cycle/README.md) | A loop among files. | `types` |
 | [`cross-module-reexport`](../src/builtins/code/cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
 | [`dead-config`](../src/builtins/config/dead-config/README.md) | A dependency, a surface or a module that the code doesn't use, or an `exposes: all`, which repeats the default. | |
-| [`unused-export`](../src/builtins/code/unused-export/README.md) | A name on a module's entry or exposed files that no other module imports. | |
+| [`unneeded-exposure`](../src/builtins/code/unneeded-exposure/README.md) | A name on a module's entry or exposed files that no other module imports. | |
 
 ## Cohesion
 
@@ -32,11 +32,11 @@ covers writing your own.
 
 | Rule | Reports | Options |
 | --- | --- | --- |
-| [`function-cohesion`](../src/builtins/code/function-cohesion/README.md) | A function over a size tripwire whose statements fall into unrelated groups. | `maxLines` |
-| [`cognitive-complexity`](../src/builtins/code/cognitive-complexity/README.md) | A function harder to follow than `max`, by SonarSource's measure. | `max` |
-| [`class-cohesion`](../src/builtins/code/class-cohesion/README.md) | A class over a size tripwire whose stateful methods fall into groups that share no fields or calls (LCOM4). | `maxLines` |
-| [`file-cohesion`](../src/builtins/code/file-cohesion/README.md) | A file over a size tripwire whose top-level code falls into unrelated groups (LCOM4). | `maxLines` |
-| [`module-size`](../src/builtins/code/module-size/README.md) | A module whose own files hold more lines than `max`. | `max` |
+| [`unrelated-statements`](../src/builtins/code/unrelated-statements/README.md) | A function over a size tripwire whose statements fall into unrelated groups. | `maxLines` |
+| [`complex-function`](../src/builtins/code/complex-function/README.md) | A function harder to follow than `max`, by SonarSource's measure. | `max` |
+| [`unrelated-methods`](../src/builtins/code/unrelated-methods/README.md) | A class over a size tripwire whose stateful methods fall into groups that share no fields or calls (LCOM4). | `maxLines` |
+| [`unrelated-file-parts`](../src/builtins/code/unrelated-file-parts/README.md) | A file over a size tripwire whose top-level code falls into unrelated groups (LCOM4). | `maxLines` |
+| [`oversized-module`](../src/builtins/code/oversized-module/README.md) | A module whose own files hold more lines than `max`. | `max` |
 
 ## Coupling
 
@@ -45,12 +45,12 @@ file's names have one other file as their only user.
 
 | Rule | Reports | Options |
 | --- | --- | --- |
-| [`export-consumers`](../src/builtins/code/export-consumers/README.md) | An exported value used across more boundaries than `max`. | `max` |
-| [`export-spread`](../src/builtins/code/export-spread/README.md) | A module more of whose children use one outside value than `max`. | `max`, `ignore` |
-| [`export-surface`](../src/builtins/code/export-surface/README.md) | A module from whose own files other modules import more names than `max`. | `max` |
-| [`module-dependencies`](../src/builtins/code/module-dependencies/README.md) | A module whose imports cross more boundaries than `max`. | `max`, `ignore` |
+| [`overshared-export`](../src/builtins/code/overshared-export/README.md) | An exported value used across more boundaries than `max`. | `max` |
+| [`scattered-use`](../src/builtins/code/scattered-use/README.md) | A module more of whose children use one outside value than `max`. | `max`, `ignore` |
+| [`wide-interface`](../src/builtins/code/wide-interface/README.md) | A module from whose own files other modules import more names than `max`. | `max` |
+| [`too-many-dependencies`](../src/builtins/code/too-many-dependencies/README.md) | A module whose imports cross more boundaries than `max`. | `max`, `ignore` |
 | [`over-familiar-file`](../src/builtins/code/over-familiar-file/README.md) | A file when one other file is the only user of more of its names than `max`. | `max` |
-| [`repeated-derivation`](../src/builtins/code/repeated-derivation/README.md) | The same join on other modules' data, made by hand in two or more modules. | |
+| [`duplicated-join`](../src/builtins/code/duplicated-join/README.md) | The same join on other modules' data, made by hand in two or more modules. | |
 
 ## Dead code
 

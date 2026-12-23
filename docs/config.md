@@ -11,14 +11,14 @@ offers, and which rules judge it. [good-config.md](good-config.md) says what to 
 project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
-    rules: { cognitive-complexity: { max: 15 } }
+    rules: { complex-function: { max: 15 } }
   modules:
     domain: { dir: src/domain }
     application: { dir: src/app, dependencies: [domain] }
     adapters:
       dir: src/adapters
       dependencies: [domain, application, npm:pg]
-      ruleset: { rules: { file-cohesion: { maxLines: 300 } } }
+      ruleset: { rules: { unrelated-file-parts: { maxLines: 300 } } }
 ```
 
 The top level takes these keys:
@@ -236,7 +236,7 @@ An archetype takes a module's keys except `dir`, `files`, `archetype` and `depen
   `dependencies: { strings: copy, zod: npm:zod }`.
 - An entry that fills no slot adds to what the instance's own files reach.
 - Each entry of a [group](#groups) fills the slot of its name. When a slot has the group's own name, the whole group
-  fills it instead, which [`blanket-requires`](../src/builtins/config/blanket-requires/README.md) reports.
+  fills it instead, which [`requires-too-broad`](../src/builtins/config/requires-too-broad/README.md) reports.
 - `dir: '*'` makes each matching folder an instance. With a `marker`, only folders that hold the file match: `cart/`
   holds `cart.dom.ts`, and `src/ui/icons/` without an `icons.dom.ts` is left out. The marker can be any file, such as
   `component.json`.
@@ -275,7 +275,7 @@ inside it expose. To offer less:
   behind it. Type-only imports count.
 - `public: true` marks a module used from outside the project, such as a command or the file that starts an app. Its
   reach stays the same. It tells [`dead-config`](../src/builtins/config/dead-config/README.md),
-  [`unused-export`](../src/builtins/code/unused-export/README.md),
+  [`unneeded-exposure`](../src/builtins/code/unneeded-exposure/README.md),
   [`dead-export`](../src/builtins/code/dead-export/README.md) and
   [`dead-method`](../src/builtins/code/dead-method/README.md) that its surface has users they can't see. The `entry` of a
   module directly under `project` is public without the mark.
@@ -495,9 +495,9 @@ The other three turn off the rules that misfire on one kind of code:
 
 | Ruleset | Goes on | Turns off |
 | --- | --- | --- |
-| `warp:toolkit` | A module of independent helpers meant to be used everywhere, such as `strings`. | `export-consumers`, `export-surface`, `file-cohesion`, `over-familiar-file` |
-| `warp:wiring` | A composition root, which imports from every area to put them together. | `module-dependencies`, `export-spread` |
-| `warp:test` | A `test:` block. | `function-cohesion`, `cognitive-complexity` |
+| `warp:toolkit` | A module of independent helpers meant to be used everywhere, such as `strings`. | `overshared-export`, `wide-interface`, `unrelated-file-parts`, `over-familiar-file` |
+| `warp:wiring` | A composition root, which imports from every area to put them together. | `too-many-dependencies`, `scattered-use` |
+| `warp:test` | A `test:` block. | `unrelated-statements`, `complex-function` |
 
 `warp:test` turns off the function measures because a `describe` callback nests every test of a file in one function.
 
@@ -505,7 +505,7 @@ The other three turn off the rules that misfire on one kind of code:
 project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
-    rules: { cognitive-complexity: { max: 15 } }
+    rules: { complex-function: { max: 15 } }
   test:
     ruleset: [warp:test]
   modules:
@@ -515,7 +515,7 @@ project:
 
 archetypes:
   layer:
-    ruleset: { rules: { file-cohesion: { maxLines: 200 } } }
+    ruleset: { rules: { unrelated-file-parts: { maxLines: 200 } } }
     modules:
       src: { files: '**' }
     test:
@@ -523,17 +523,17 @@ archetypes:
         tests:
           files: '**/*.test.ts'
           dependencies: [npm:vitest]
-          ruleset: { rules: { file-cohesion: { maxLines: 400 } } }
+          ruleset: { rules: { unrelated-file-parts: { maxLines: 400 } } }
 
 rulesets:
   legacy:
-    rules: { cognitive-complexity: { max: 25 }, file-cohesion: { maxLines: 500 } }
+    rules: { complex-function: { max: 25 }, unrelated-file-parts: { maxLines: 500 } }
 ```
 
 ```text
-src/domain/order.ts       every built-in rule, cognitive-complexity max 15, file-cohesion maxLines 200
-src/adapters/db.ts        the same, then legacy: cognitive-complexity max 25, file-cohesion maxLines 500
-src/adapters/db.test.ts   as db.ts, then warp:test, then file-cohesion maxLines 400
+src/domain/order.ts       every built-in rule, complex-function max 15, unrelated-file-parts maxLines 200
+src/adapters/db.ts        the same, then legacy: complex-function max 25, unrelated-file-parts maxLines 500
+src/adapters/db.test.ts   as db.ts, then warp:test, then unrelated-file-parts maxLines 400
 src/generated/api.ts      no rules
 ```
 
@@ -545,7 +545,7 @@ src/generated/api.ts      no rules
   turns off every rule the ruleset doesn't name.
 - `ruleset: [warp:boundaries]` is short for `ruleset: { extends: [warp:boundaries] }`, and `ruleset: off` for
   `ruleset: { rules: off }`, which turns every rule off.
-- Options that list modules, such as `ignore` on [`export-spread`](../src/builtins/code/export-spread/README.md), take
+- Options that list modules, such as `ignore` on [`scattered-use`](../src/builtins/code/scattered-use/README.md), take
   [names](#names) as `dependencies` do, from where the ruleset is written: on an archetype or a module with `modules`,
   what the modules inside can name comes first. A ruleset under `rulesets:` can't hold them.
 
@@ -557,7 +557,7 @@ plugins:
 
 rulesets:
   lint-rules: [warp:boundaries, warp:cohesion, warp:coupling, shared:recommended]
-  strict: { rules: { cognitive-complexity: { max: 8 }, file-cohesion: { maxLines: 150 } } }
+  strict: { rules: { complex-function: { max: 8 }, unrelated-file-parts: { maxLines: 150 } } }
 
 project:
   ruleset: [lint-rules]
@@ -575,22 +575,22 @@ project:
 
 ```yaml
 project:
-  ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { file-cohesion: { maxLines: 200 } } }
+  ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { unrelated-file-parts: { maxLines: 200 } } }
   modules:
     legacy:
       dir: src/legacy
       ruleset: off
       modules:
-        billing: { dir: billing, ruleset: { rules: { file-cohesion: on } } }
+        billing: { dir: billing, ruleset: { rules: { unrelated-file-parts: on } } }
 ```
 
 ```text
 src/legacy/old.ts           no rules
-src/legacy/billing/pay.ts   file-cohesion alone, maxLines 200
+src/legacy/billing/pay.ts   unrelated-file-parts alone, maxLines 200
 ```
 
 - A test file takes every production ruleset from the project down to the module it tests, then every test block's from
-  the project down, then its test module's own. So `function-cohesion` stays off for `db.test.ts` above even if
+  the project down, then its test module's own. So `unrelated-statements` stays off for `db.test.ts` above even if
   `adapters` turned it on.
 - `warp model --rules` shows what each module changes, and `--json` every module's settings.
 

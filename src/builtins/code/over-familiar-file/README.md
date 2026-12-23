@@ -62,7 +62,8 @@ export const moveTo = (graph: Graph, id: string) => {
 | Hold two ideas, cut in the wrong place | Move the code that calls the names in beside them, and export the result. |
 | Are in different folders | Move the names to the file that uses them, or to a file beside it. |
 
-If joining them sets off [`file-cohesion`](../file-cohesion/README.md), the groups it names are a better place to cut.
+If joining them sets off [`unrelated-file-parts`](../unrelated-file-parts/README.md), the groups it names are a better
+place to cut.
 
 ## What counts
 

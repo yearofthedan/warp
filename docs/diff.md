@@ -53,7 +53,7 @@ a number such as `max` or `maxLines` went up, or a list such as `ignore` gained 
 as `loosened`, with the change that hides it:
 
 ```text
-loosened: src/app/handle.ts:12 [cognitive-complexity] Function grade in src/app/handle.ts:12 has cognitive complexity 10 (limit 4). ... (cognitive-complexity max 4 → 20 at src/app)
+loosened: src/app/handle.ts:12 [complex-function] Function grade in src/app/handle.ts:12 has cognitive complexity 10 (limit 4). ... (complex-function max 4 → 20 at src/app)
 
 0 new findings, 0 worsened, 0 resolved, 1 loosened.
 ```

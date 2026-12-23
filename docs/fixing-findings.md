@@ -34,10 +34,10 @@ finding names, with its file and line, and question each one. These questions fi
 
 Fix what the answers find, then ask the questions again of what remains: each fix can uncover the next problem.
 
-For example, `export-consumers` flags a member of the `Order` class:
+For example, `overshared-export` flags a member of the `Order` class:
 
 ```text
-src/orders/order.ts:3 [export-consumers] Order#items, exported by src/orders, is used across 4 boundaries: src/billing, src/invoices, src/reports and src/shipping. Its limit here is 3. Give its consumers one way in, or move it to a module meant to be shared and turn export-consumers off there.
+src/orders/order.ts:3 [overshared-export] Order#items, exported by src/orders, is used across 4 boundaries: src/billing, src/invoices, src/reports and src/shipping. Its limit here is 3. Give its consumers one way in, or move it to a module meant to be shared and turn overshared-export off there.
 ```
 
 Its four consumers don't all need the same thing:
@@ -79,14 +79,14 @@ An exception wider than its reason hides findings the reason doesn't cover. From
 
    ```yaml fragment
    component:
-     ruleset: { rules: { module-dependencies: { ignore: [strings] } } }
+     ruleset: { rules: { too-many-dependencies: { ignore: [strings] } } }
    ```
 
 3. **Turn a rule off for a role.** A composition root imports every area because wiring them is its job, so
-   `module-dependencies` is off on that module alone:
+   `too-many-dependencies` is off on that module alone:
 
    ```yaml fragment
-   main: { files: src/main.ts, ruleset: { rules: { module-dependencies: off } } }
+   main: { files: src/main.ts, ruleset: { rules: { too-many-dependencies: off } } }
    ```
 
    Rulesets bundle the settings for common roles: `warp:wiring` for a composition root, `warp:toolkit` for shared
@@ -107,7 +107,7 @@ module gets it too:
 ```yaml fragment
 domain:
   dir: src/domain
-  ruleset: { rules: { export-consumers: off } }
+  ruleset: { rules: { overshared-export: off } }
   modules:
     orders: { dir: orders }
     customers: { dir: customers }
@@ -115,7 +115,7 @@ domain:
 
 Before an exception removes a signal, name what still catches a regression there. With narrow `dependencies`, a new
 module that reaches into `domain` still has to be granted it, and
-[`repeated-derivation`](../src/builtins/code/repeated-derivation/README.md) still reports readers that each rebuild the
+[`duplicated-join`](../src/builtins/code/duplicated-join/README.md) still reports readers that each rebuild the
 same fact from it.
 
 ### Bring the choice with its evidence
