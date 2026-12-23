@@ -1,56 +1,7 @@
+import { type Block, blocks } from './blocks.ts';
 import type { State } from './state.ts';
 import type { ArchetypeData } from '../../config/data.ts';
 import { isName, isRecord } from '../shared/shared.ts';
-
-export const moduleKeys = [
-  'description',
-  'dir',
-  'files',
-  'entry',
-  'archetype',
-  'dependencies',
-  'exposes',
-  'public',
-  'modules',
-  'provides',
-  'archetypes',
-  'test',
-  'ruleset',
-];
-export const archetypeKeys = [
-  'description',
-  'marker',
-  'requires',
-  'entry',
-  'exposes',
-  'public',
-  'provides',
-  'archetypes',
-  'modules',
-  'test',
-  'ruleset',
-];
-export const projectKeys = ['description', 'provides', 'modules', 'test', 'ruleset'];
-export const projectTestKeys = ['provides', 'modules', 'ruleset'];
-const testKeys = ['requires', 'dependencies', 'provides', 'exposes', 'modules', 'ruleset'];
-const kindOf = new Map<readonly string[], string>([
-  [archetypeKeys, 'an archetype'],
-  [projectKeys, 'the project'],
-  [projectTestKeys, "the project's test block"],
-  [testKeys, 'a test block'],
-]);
-export const testModuleKeys = [
-  'description',
-  'inherited',
-  'dir',
-  'files',
-  'archetype',
-  'of',
-  'dependencies',
-  'exposes',
-  'modules',
-  'ruleset',
-];
 
 export const record = (state: State, where: string, value: unknown): Record<string, unknown> => {
   if (isRecord(value)) return value;
@@ -58,9 +9,10 @@ export const record = (state: State, where: string, value: unknown): Record<stri
   return {};
 };
 
-export const checkKeys = (state: State, where: string, def: Record<string, unknown>, keys: readonly string[]) => {
+export const checkKeys = (state: State, where: string, def: Record<string, unknown>, block: Block) => {
+  const { called, keys } = blocks[block];
   for (const key of Object.keys(def).filter((key) => !keys.includes(key)))
-    state.fail(`${where}: unknown key ${key}; ${kindOf.get(keys) ?? 'a module'} takes ${keys.join(', ')}`);
+    state.fail(`${where}: unknown key ${key}; ${called} takes ${keys.join(', ')}`);
 };
 
 export const strings = (state: State, where: string, value: unknown): string[] => {
@@ -76,22 +28,13 @@ export const description = (state: State, where: string, value: unknown): { desc
   return typeof value === 'string' ? { description: value } : {};
 };
 
-const flag = (state: State, where: string, value: unknown): boolean => {
+export const flag = (state: State, where: string, value: unknown): boolean => {
   if (value !== undefined && value !== true) state.fail(`${where}: expected true, or leave it out`);
   return value !== undefined;
 };
 
 export const publicly = (state: State, where: string, value: unknown): { public?: true } =>
   flag(state, `${where}.public`, value) ? { public: true } : {};
-
-export const inherited = (state: State, where: string, def: Record<string, unknown>): { inherited?: true } => {
-  if (!flag(state, `${where}.inherited`, def.inherited)) return {};
-  if (def.dir !== undefined || def.archetype !== undefined)
-    state.fail(
-      `${where}.inherited: each module below looks for files in its own folder; give this module files, not dir or archetype`,
-    );
-  return { inherited: true };
-};
 
 export const marker = (state: State, where: string, value: unknown): Pick<ArchetypeData, 'identify'> => {
   if (value === undefined) return {};
@@ -104,14 +47,14 @@ export const testBlock = (
   state: State,
   where: string,
   value: unknown,
-  keys: readonly string[] = testKeys,
+  block: Block = 'test',
 ): Record<string, unknown> => {
   if (value === undefined) return {};
   if (!isRecord(value)) {
     state.fail(`${where}.test: expected a test block`);
     return {};
   }
-  checkKeys(state, `${where}.test`, value, keys);
+  checkKeys(state, `${where}.test`, value, block);
   return value;
 };
 
