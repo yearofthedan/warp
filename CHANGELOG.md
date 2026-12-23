@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.1](https://github.com/yearofthedan/warp/compare/warp-v0.13.0...warp-v0.13.1) (2026-12-23)
+
+
+### Features
+
+* **rules:** report exports nothing uses, in a warp:dead-code ruleset ([47a50f2](https://github.com/yearofthedan/warp/commit/47a50f205deae1f3dc2172671a161ecb7c57d76e))
+* **rules:** report public methods nothing calls, in warp:dead-code ([c55763b](https://github.com/yearofthedan/warp/commit/c55763bf5ba43cd62d93b98402eb2b08f09c35b8))
+
 ## [0.13.0](https://github.com/yearofthedan/warp/compare/warp-v0.12.1...warp-v0.13.0) (2026-12-23)
 
 
