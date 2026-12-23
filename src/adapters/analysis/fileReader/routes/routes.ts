@@ -1,6 +1,6 @@
 import type { Node } from 'typescript/ast';
 import type { Type } from 'typescript/sync';
-import type { Declared, Route } from '../../../domain/facts/facts.ts';
+import type { Declared, Route } from '../../../../domain/facts/facts.ts';
 import { type Resolver, type Source } from '../source/source.ts';
 import { walksIn } from './steps.ts';
 import { typeNames } from './typeNames.ts';

@@ -1,6 +1,6 @@
 import { SyntaxKind } from 'typescript/ast';
 import { isIntersectionType, isUnionType, type Symbol, SymbolFlags, type Type } from 'typescript/sync';
-import type { Declared } from '../../../domain/facts/facts.ts';
+import type { Declared } from '../../../../domain/facts/facts.ts';
 import type { Resolver, Source } from '../source/source.ts';
 
 type NamedType = Pick<Declared, 'file' | 'name'>;

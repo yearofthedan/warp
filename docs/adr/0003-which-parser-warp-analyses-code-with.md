@@ -40,8 +40,8 @@ Stryker, need a TypeScript of their own ([Dependencies](../../CONTRIBUTING.md#de
 ## Holds while
 
 - Checked: rules read checker symbols with aliases resolved
-  ([exports.ts](../../src/adapters/analysis/declarations/exports.ts)). Wrong if every rule's facts could come from
-  syntax and resolution alone, which brings oxc back.
+  ([exports.ts](../../src/adapters/analysis/fileReader/declarations/exports.ts)). Wrong if every rule's facts could
+  come from syntax and resolution alone, which brings oxc back.
 - Assumed: the 7.1 API stays close enough between versions that an upgrade touches only the analysis adapter. Wrong if
   an upgrade breaks the analysis in ways the adapter cannot absorb.
 - Decided: `warp diff` runs after each edit ([vision](../vision.md#what-warp-is-for)). Wrong if the vision moves

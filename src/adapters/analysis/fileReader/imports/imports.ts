@@ -23,7 +23,7 @@ import {
 import { SymbolFlags } from 'typescript/sync';
 import { isBuiltin } from 'node:module';
 import { dirname, resolve } from 'node:path';
-import type { ExternalImport, ImportEdge, UnresolvedImport } from '../../../domain/facts/facts.ts';
+import type { ExternalImport, ImportEdge, UnresolvedImport } from '../../../../domain/facts/facts.ts';
 import type { Resolver, Source } from '../source/source.ts';
 import { inlineReferences, statementSpecifier } from './specifiers.ts';
 

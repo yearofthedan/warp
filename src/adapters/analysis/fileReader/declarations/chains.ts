@@ -9,7 +9,7 @@ import {
   isPropertyAccessExpression,
 } from 'typescript/ast/is';
 import { SignatureKind, type Symbol, SymbolFlags } from 'typescript/sync';
-import type { Chain, Declared, Hop } from '../../../domain/facts/facts.ts';
+import type { Chain, Declared, Hop } from '../../../../domain/facts/facts.ts';
 import { enclosingFunction } from './enclosing.ts';
 import { type Resolver, type Source, walk } from '../source/source.ts';
 

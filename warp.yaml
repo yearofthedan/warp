@@ -53,16 +53,15 @@ project:
               exposes: [main]
               ruleset: { rules: { too-many-dependencies: { ignore: [domain] } } }
               modules:
-                main:
-                  description: 'Opens the project, and works out which files to read again'
-                  files: '*.ts'
-                  dependencies: [domain, ports, source, readFile, 'node:*', npm:typescript]
-                readFile:
-                  description: "Gathers what each part finds in one file into the file's facts"
-                  files: readFile.ts
-                  dependencies: [domain, source, everyOtherPart, npm:typescript]
-                source: { dir: source, dependencies: [npm:typescript] }
-                everyOtherPart: { dir: '*', dependencies: [domain, source, 'node:*', npm:typescript] }
+                main: { files: '*.ts', dependencies: [domain, ports, fileReader, 'node:*', npm:typescript] }
+                fileReader:
+                  description: Reading one file of an open project into its facts
+                  dir: fileReader
+                  entry: fileReader.ts
+                  dependencies: [domain, 'node:*', npm:typescript]
+                  modules:
+                    source: { dir: source, dependencies: [npm:typescript] }
+                    everyOtherPart: { dir: '*', dependencies: [domain, source, 'node:*', npm:typescript] }
               test: { modules: { testFiles: { dependencies: [domain, ports] } } }
             config:
               description: Finding and reading a warp.yaml, and loading its plugins

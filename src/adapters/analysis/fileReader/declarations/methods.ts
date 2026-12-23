@@ -8,7 +8,7 @@ import {
 } from 'typescript/ast/is';
 import { getCombinedModifierFlags } from 'typescript/ast/utils';
 import { ModifierFlags, type Type } from 'typescript/sync';
-import type { Method } from '../../../domain/facts/facts.ts';
+import type { Method } from '../../../../domain/facts/facts.ts';
 import type { Resolver, Source } from '../source/source.ts';
 
 export const publicMethods = (node: ClassLikeDeclaration, source: Source, resolver: Resolver): Method[] => {
