@@ -39,6 +39,13 @@ const through = (name: string, member: string | undefined, line = 1, root?: stri
   call: true,
 });
 
+const field = (root?: string): Chain => ({
+  line: 1,
+  ...(root ? { root: { file: order, name: root } } : {}),
+  hops: [{ file: order, name: 'Order', member: 'id', data: true }],
+  call: false,
+});
+
 const facts = (path: string, chains: Chain[] = []): FileFacts => ({
   path,
   lines: 1,
@@ -92,11 +99,14 @@ const project = [
   facts('e2e.test.ts', [uses('cancel'), through('Order', 'cancel')]),
 ];
 
-const run = (domain = '') => {
+const run = (domain = '', files = project) => {
   const config = loadConfigData(parse(yaml(domain))).config;
-  const paths = project.map((file) => file.path);
-  return checkModel(config, resolveModel(config, folders(paths), paths), { files: project }, [oversharedExport]);
+  const paths = files.map((file) => file.path);
+  return checkModel(config, resolveModel(config, folders(paths), paths), { files }, [oversharedExport]);
 };
+
+const usedAcross = (chain: Chain) =>
+  run('', [facts(order), ...['ui/cart/cart.ts', 'jobs/expire.ts', 'app/main.ts'].map((path) => facts(path, [chain]))]);
 
 describe('overshared-export', () => {
   it('counts the boundaries that use an exported value or a member of one, as the exporter sees them, leaving out tests and whole namespaces', () => {
@@ -183,6 +193,17 @@ describe('overshared-export', () => {
         },
       },
     ]);
+  });
+
+  it('leaves out reads of a data field of a type', () => {
+    assert.deepEqual(usedAcross(field()), []);
+  });
+
+  it('counts a data field read from an exported value as a use of that value', () => {
+    assert.deepEqual(
+      usedAcross(field('current')).map(({ key }) => key),
+      ['overshared-export:domain/order.ts#current'],
+    );
   });
 
   it("reads the exporter's ruleset, so a module meant to be shared turns it off once", () => {

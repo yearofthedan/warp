@@ -258,7 +258,7 @@ describe('member chains', () => {
         call: false,
       },
       { line: 9, root: { file: orders, name: 'total' }, hops: [], call: true },
-      { line: 9, hops: [{ file: orders, name: 'Shipment', member: 'order' }], call: false },
+      { line: 9, hops: [{ file: orders, name: 'Shipment', member: 'order', data: true }], call: false },
       {
         line: 11,
         root: { file: orders, name: '*' },
@@ -267,6 +267,20 @@ describe('member chains', () => {
       },
       { line: 13, root: { file: orders, name: 'strings' }, hops: [], call: false },
     ]);
+  });
+
+  it('marks a hop onto a data field of a type, and not one onto a method, a function field or a class member', () => {
+    const hops = files.get('src/ports.ts')?.chains.flatMap((chain) => chain.hops) ?? [];
+    assert.deepEqual(
+      hops.map(({ member, name, data }) => [member ?? name, data ?? false]),
+      [
+        ['write', false],
+        ['read', false],
+        ['size', true],
+        ['sku', true],
+        ['side', false],
+      ],
+    );
   });
 
   it('tells apart the functions that uses are in, counting a callback as part of the function around it', () => {

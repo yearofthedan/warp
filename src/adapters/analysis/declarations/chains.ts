@@ -8,8 +8,8 @@ import {
   isParenthesizedExpression,
   isPropertyAccessExpression,
 } from 'typescript/ast/is';
-import { type Symbol, SymbolFlags } from 'typescript/sync';
-import type { Chain, Declared } from '../../../domain/facts/facts.ts';
+import { SignatureKind, type Symbol, SymbolFlags } from 'typescript/sync';
+import type { Chain, Declared, Hop } from '../../../domain/facts/facts.ts';
 import { enclosingFunction } from './enclosing.ts';
 import { type Resolver, type Source, walk } from '../source/source.ts';
 
@@ -73,7 +73,7 @@ const chainOf = (outer: PropertyAccessExpression, source: Source, declared: Decl
 
 export interface DeclaredIn {
   root(identifier: Identifier): Declared | undefined;
-  hop(name: Identifier, root: Declared | undefined): Declared | undefined;
+  hop(name: Identifier, root: Declared | undefined): Hop | undefined;
   member(symbol: Symbol | undefined, root: Declared | undefined): Declared | undefined;
 }
 
@@ -81,13 +81,14 @@ interface Lookup {
   source: Source;
   resolver: Resolver;
   tops: Map<Symbol, Symbol | undefined>;
+  dataFields: Map<Symbol, boolean>;
 }
 
 export const declaredIn = (source: Source, resolver: Resolver): DeclaredIn => {
-  const lookup: Lookup = { source, resolver, tops: new Map() };
+  const lookup: Lookup = { source, resolver, tops: new Map(), dataFields: new Map() };
   return {
     root: (identifier) => rootOf(lookup, identifier),
-    hop: (name, root) => memberOf(lookup, source.symbolOf(name), root),
+    hop: (name, root) => hopOf(lookup, source.symbolOf(name), root),
     member: (symbol, root) => memberOf(lookup, symbol, root),
   };
 };
@@ -114,6 +115,22 @@ const memberOf = (lookup: Lookup, symbol: Symbol | undefined, root: Declared | u
   if (top === symbol) return { file, name: symbol.name };
   if (top) return { file, name: top.name, member: symbol.name };
   return root && root.name !== '*' ? { file: root.file, name: root.name, member: symbol.name } : undefined;
+};
+
+const hopOf = (lookup: Lookup, symbol: Symbol | undefined, root: Declared | undefined): Hop | undefined => {
+  const member = memberOf(lookup, symbol, root);
+  return symbol && member && isDataField(lookup, symbol) ? { ...member, data: true } : member;
+};
+
+const isDataField = ({ resolver: { checker }, dataFields }: Lookup, symbol: Symbol): boolean => {
+  const known = dataFields.get(symbol);
+  if (known !== undefined) return known;
+  const isData =
+    symbol.declarations.every(({ kind }) => kind === SyntaxKind.PropertySignature) &&
+    checker.getSignaturesOfType(checker.getNonNullableType(checker.getTypeOfSymbol(symbol)), SignatureKind.Call)
+      .length === 0;
+  dataFields.set(symbol, isData);
+  return isData;
 };
 
 const topOf = ({ tops }: Lookup, symbol: Symbol): Symbol | undefined => {
