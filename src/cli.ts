@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { diskFolders } from './adapters/analysis/folders.ts';
 import { typescriptAnalyzer } from './adapters/analysis/typescript.ts';
@@ -11,12 +11,14 @@ import { failures } from './app/failures.ts';
 import { diffProject, parseRange } from './app/diff.ts';
 import { warp } from './builtins/index.ts';
 import { findConfig, parseConfig, yamlConfig } from './adapters/config/loadConfig.ts';
+import { askedVersion } from './adapters/package/askedVersion.ts';
 import { toolDigest } from './adapters/git/toolDigest.ts';
 import { gitDirCache } from './adapters/git/cache.ts';
 import { gitRepository, projectPathOf } from './adapters/git/repository.ts';
 import type { ConfigData } from './domain/config/data.ts';
 import { anyRuleOn, rulesOf } from './domain/settings/settings.ts';
 import { loadConfig } from './app/load.ts';
+import { versionProblem } from './app/versionProblem.ts';
 import { ConfigError } from './domain/errors/configError.ts';
 import type { Rule } from './domain/rules/rule.ts';
 import { reporters } from './adapters/reporters/index.ts';
@@ -101,6 +103,7 @@ const help = (code: number): number => {
 const resolveConfig = async (options: Omit<Options, 'reporter' | 'fail' | 'since-last-run'>): Promise<Resolved> => {
   const configFile = realpathSync(options.config ? resolve(options.config) : findConfig(process.cwd()));
   const root = dirname(configFile);
+  requireAskedVersion(root);
   const source = yamlConfig(configFile);
   const loaded = await loadConfig(source, { builtins: warp });
   for (const tsconfig of loaded.config.tsconfig.filter((path) => !existsSync(join(root, path))))
@@ -112,6 +115,12 @@ const resolveConfig = async (options: Omit<Options, 'reporter' | 'fail' | 'since
       ),
     );
   return { root, ...loaded };
+};
+
+const requireAskedVersion = (root: string): void => {
+  const asked = askedVersion(root);
+  const problem = versionProblem(version(), asked && { ...asked, file: relative(process.cwd(), asked.file) });
+  if (problem) throw new Error(problem);
 };
 
 const checkOf = ({ root, config, rules, lines }: Resolved): ProjectCheck =>

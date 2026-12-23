@@ -42,10 +42,25 @@ A finding always takes one line: `text`, `claude-hook` and `omp` print a control
 `\n`. `claude-hook` and `omp` show an agent the first 20 findings, each cut at 500 characters, and then say how many
 more there are.
 
+## Version check
+
+`check`, `diff` and `model` stop before reading the config when the warp that is running isn't the version the project
+asks for, as when an install is out of date:
+
+```text
+warp 0.11.1 is running, but package.json asks for 0.12.1. Run your package manager's install, then run the project's own warp, for example `pnpm exec warp` or `npx warp`.
+```
+
+The version comes from `dependencies` or `devDependencies` in the nearest `package.json` that lists
+`@yearofthedan/warp`, in the config's directory or a directory above it. warp compares an exact version, such as
+`0.12.1`, and a `^` or `~` range on a plain version, such as `^0.12.0`. It runs unchecked when no `package.json` lists
+it, when the entry is anything else, such as `catalog:`, `workspace:*`, `link:../warp`, `latest` or `^0.12.0-beta.1`,
+and when a prerelease runs under a range.
+
 ## Exit codes
 
 | Code | When |
 | --- | --- |
 | `0` | The run finished: no findings to act on, or findings without `--fail`. |
 | `1` | `--fail` was given and there are findings to act on. |
-| `2` | warp could not run: a config error, an unknown reporter, or a bad command line. |
+| `2` | warp could not run: a [version mismatch](#version-check), a config error, an unknown reporter, or a bad command line. |

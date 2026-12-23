@@ -26,6 +26,8 @@ pnpm link --global   # puts `warp` on your PATH
 
 Or link it into one project as its dev dependency: `pnpm add -D link:~/src/warp`. The linked command runs the built
 `dist/`, so run `pnpm build` again after each change.
+When the project's `package.json` asks for a version other than the clone's, the
+[version check](docs/cli.md#version-check) stops a globally linked `warp`, so use the `link:` form, which it lets run.
 
 ## Compiler
 

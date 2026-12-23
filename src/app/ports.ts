@@ -47,6 +47,11 @@ export interface CachedFile {
   facts?: FileFacts;
 }
 
+export interface AskedVersion {
+  file: string;
+  version: string;
+}
+
 export interface ConfigSource {
   file: string;
   read(): Promise<ConfigText>;
