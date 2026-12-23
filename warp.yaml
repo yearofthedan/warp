@@ -32,9 +32,7 @@ root:
             everyOtherConcept:
               description: One idea in warp's vocabulary
               dir: '*'
-              archetype: concept
               dependencies: [domain]
-              test: { dependencies: [domain, npm:yaml, testing] }
         app:
           description: Loading a config, running the rules on a model, and diffing two commits
           files: 'app/*.ts'
@@ -58,21 +56,15 @@ root:
                 main: { files: '*.ts', dependencies: [domain, ports, source, everyOtherPart, 'node:*', npm:typescript] }
                 source: { dir: source, dependencies: [npm:typescript] }
                 everyOtherPart: { dir: '*', dependencies: [domain, source, 'node:*', npm:typescript] }
-              test:
-                modules:
-                  tests: { files: '*.test.ts', of: [self], dependencies: [domain, ports, testing] }
+              test: { modules: { testFiles: { dependencies: [domain, ports] } } }
             config:
               description: Finding and reading a warp.yaml, and loading its plugins
               dir: config
-              archetype: adapter
               dependencies: [domain, ports, 'node:*', npm:yaml]
-              test: { dependencies: [testing] }
             everyOtherAdapter:
               description: One outside thing warp works with or reports to
               dir: '*'
-              archetype: adapter
               dependencies: [domain, ports, 'node:*']
-              test: { dependencies: [npm:yaml, testing] }
         builtins:
           description: warp's own rules, one folder each, and the helpers they share
           dir: builtins
@@ -85,15 +77,13 @@ root:
               dir: 'code/*'
               archetype: rule
               dependencies: [helpers, domain]
-              test: { dependencies: [app, npm:yaml, testing] }
+              test: { dependencies: [app] }
             configRule:
               dir: 'config/*'
               archetype: rule
               dependencies: [helpers, domain]
-              test: { dependencies: [app, npm:yaml, testing] }
-          test:
-            modules:
-              tests: { files: '*.test.ts', of: [self], dependencies: [app, domain, npm:yaml, testing] }
+              test: { dependencies: [app] }
+          test: { modules: { testFiles: { dependencies: [app, domain] } } }
         cli:
           description: The warp command, the package's bin
           files: cli.ts
@@ -101,22 +91,17 @@ root:
           dependencies: [adapters, app, domain, builtins, 'node:fs', 'node:path', 'node:util']
       test:
         modules:
-          appTests: { files: 'app/*.test.ts', of: [app], dependencies: [builtins, npm:yaml, testing] }
-          tests: { files: '*.test.ts', of: [self], dependencies: [adapters, app, builtins, domain, testing] }
+          appTests: { files: 'app/*.test.ts', of: [app], dependencies: [builtins, testing] }
   test:
     ruleset: [warp:test]
-    provides: { testing: [npm:vite-plus/test, 'node:*'] }
+    provides: { testing: [npm:vite-plus/test, npm:yaml, 'node:*'] }
     modules:
+      testFiles:
+        { inherited: true, files: ['**/*.test.ts', '**/*.integration.test.ts'], of: [self], dependencies: [testing] }
       e2e: { files: 'e2e/*.ts', dependencies: [testing] }
 
 archetypes:
-  concept:
-    test: { modules: { tests: { files: '**/*.test.ts', of: [self] } } }
-  adapter:
-    requires: [domain, ports]
-    test: { modules: { tests: { files: '**/*.test.ts', of: [self], dependencies: [domain, ports] } } }
   rule:
     marker: README.md
     entry: rule.ts
     requires: [helpers, domain]
-    test: { requires: [app], modules: { tests: { files: '**/*.test.ts', of: [self], dependencies: [app, domain] } } }
