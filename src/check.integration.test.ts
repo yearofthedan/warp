@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { beforeAll, describe, it } from 'vite-plus/test';
-import { diskFolders } from './adapters/analysis/folders.ts';
-import { typescriptAnalyzer } from './adapters/analysis/typescript.ts';
+import { diskFolders } from './adapters/typescript/folders.ts';
+import { typescriptAnalyzer } from './adapters/typescript/project.ts';
 import { projectCheck } from './app/check.ts';
 import { warp } from './builtins/index.ts';
 import { yamlConfig } from './adapters/config/loadConfig.ts';

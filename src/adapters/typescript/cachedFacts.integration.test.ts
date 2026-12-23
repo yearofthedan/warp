@@ -3,7 +3,7 @@ import { appendFileSync, cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, it } from 'vite-plus/test';
-import { typescriptAnalyzer } from './typescript.ts';
+import { typescriptAnalyzer } from './project.ts';
 import type { CachedFacts, FactsStore } from '../../app/ports.ts';
 
 let root: string;

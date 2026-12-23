@@ -44,23 +44,23 @@ project:
         adapters:
           description: 'Connecting warp to what is outside it: source files, git, and whoever reads its output'
           dir: adapters
-          exposes: [analysis, config, everyOtherAdapter]
+          exposes: [typescript, config, everyOtherAdapter]
           ruleset: { rules: { wildcard-package: off } }
           modules:
-            analysis:
+            typescript:
               description: Reading a TypeScript project into facts
-              dir: analysis
-              exposes: [main]
+              dir: typescript
+              exposes: [project]
               ruleset: { rules: { too-many-dependencies: { ignore: [domain] } } }
               modules:
-                main:
+                project:
                   description: 'Opens the project, and works out which files to read again'
                   files: '*.ts'
-                  dependencies: [domain, ports, fileReader, 'node:*', npm:typescript]
-                fileReader:
+                  dependencies: [domain, ports, file, 'node:*', npm:typescript]
+                file:
                   description: Reading one file of an open project into its facts
-                  dir: fileReader
-                  entry: fileReader.ts
+                  dir: file
+                  entry: file.ts
                   dependencies: [domain, 'node:*', npm:typescript]
                   modules:
                     source: { dir: source, dependencies: [npm:typescript] }

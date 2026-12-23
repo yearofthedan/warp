@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { beforeAll, describe, it } from 'vite-plus/test';
-import { typescriptAnalyzer } from './typescript.ts';
+import { typescriptAnalyzer } from './project.ts';
 import type { FileFacts } from '../../domain/facts/facts.ts';
 
 const root = join(import.meta.dirname, '../../../fixtures/facts');
