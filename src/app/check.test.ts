@@ -17,6 +17,7 @@ const facts = (path: string): FileFacts => ({
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const analyzed = (paths: readonly string[]) => ({

@@ -114,7 +114,7 @@ warp model --rules
 
 ```text stdout
 project
-  rules: function-cohesion {"maxLines":6}, cognitive-complexity {"max":4}, file-cohesion {"maxLines":15}, dead-export off
+  rules: function-cohesion {"maxLines":6}, cognitive-complexity {"max":4}, file-cohesion {"maxLines":15}, dead-export off, dead-method off
   loose: src/stray.ts
   src/domain  domain: project.domain, 2 files
   src/app  app: project.app, 2 files

@@ -16,6 +16,7 @@ const file = {
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 };
 
 const finding = (rule: string, file: string): Finding => ({

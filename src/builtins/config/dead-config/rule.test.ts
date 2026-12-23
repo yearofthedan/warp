@@ -53,6 +53,7 @@ const facts = (path: string, imports: string[] = [], packages: string[] = []): F
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const ui = `

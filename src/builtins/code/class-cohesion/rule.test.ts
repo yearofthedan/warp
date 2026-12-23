@@ -26,6 +26,7 @@ const server = (links: [number, number][]): ClassFacts => ({
     ],
     links,
   },
+  methods: [],
 });
 
 const split: [number, number][] = [
@@ -46,6 +47,7 @@ const facts = (...classes: ClassFacts[]): FileFacts => ({
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const check = (file: FileFacts, maxLines: number) => classCohesion.check({ file, options: { maxLines } });

@@ -55,6 +55,7 @@ const facts = (path: string, imports: ImportEdge[] = [], chains: Chain[] = []): 
   chains,
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const yaml = (model: string) => `

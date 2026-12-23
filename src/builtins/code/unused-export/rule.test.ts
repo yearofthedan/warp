@@ -54,6 +54,7 @@ const facts = (path: string, imports: ImportEdge[] = [], exports: Export[] = [])
   chains: [],
   joins: [],
   exports,
+  mentions: [],
 });
 
 const yaml = (billing = '') => `

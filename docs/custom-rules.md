@@ -120,11 +120,13 @@ A `FileRule` reads one file at a time, with the options that resolve for that fi
 | `unresolved` | Each relative import that resolves to no file: `specifier`, `line`. |
 | `members` | The top-level declarations, such as `cartTotal`, and the links between those that use each other. The cohesion rules read it. |
 | `functions` | Each function's statements and complexity. |
-| `classes` | Each class's methods and fields, and the links between those that share state or call each other. |
+| `classes` | Each class. Its `members` are its methods and fields, and the links between those that share state or call each other. Its `methods` are its public methods and function fields, each with its `name` and `line`. A method that a base class or interface also declares has `declaredBy`, which is `project` or `library` for where that type is declared. |
+| `exports` | Each name the file exports: `name`, `line`, and the `declared` it resolves to, whose `name` is `*` for a namespace. |
+| `mentions` | Each name read as a property (`order.total`), destructured (`const { total } = order`) or written as a string that is a valid identifier (`'total'`), once per line: `name` and `line`. |
 | `chains` | Each use of a value through a chain such as `order.items.length`: its `line`, whether it ends in a call, the imported value it starts from as `root`, when there is one, and each `hop` onto a member that another project file declares. |
 | `joins` | Each comparison (`===`, `!==`, `==`, `!=`) and key lookup (`map[key]`) whose two sides are both members other project files declare: its `line`, its `kind` (`compare` or `key`), and the `left` and `right` members. |
 
-A chain's `root` and hops, and a join's `left` and `right`, are each a `Declared`: the `file`, the top-level `name`, and
+A chain's `root` and hops, a join's `left` and `right`, and an export's `declared` are each a `Declared`: the `file`, the top-level `name`, and
 the `member` when it names one below that.
 
 | Code | `Declared` |

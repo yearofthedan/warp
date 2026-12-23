@@ -45,6 +45,7 @@ const facts = (path: string, specifiers: string[] = []): FileFacts => ({
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const project = [

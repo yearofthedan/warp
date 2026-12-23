@@ -1,4 +1,6 @@
-import type { Declared, FileFacts, ImportEdge } from '../../../domain/facts/facts.ts';
+import type { Declared, FileFacts, ImportEdge } from '../domain/facts/facts.ts';
+import type { Verdicts } from '../domain/model/reach.ts';
+import { isPublic, type Model } from '../domain/model/resolve.ts';
 
 export type Taken = (declared: Declared) => boolean;
 type ByPath = ReadonlyMap<string, FileFacts>;
@@ -8,6 +10,11 @@ export const takenBy = (users: readonly FileFacts[], offered: readonly string[],
   const taken = new Set([...offered.map(wholeFile), ...users.flatMap(usesIn)].flatMap(expand));
   return (declared) => taken.has(keyOf(declared));
 };
+
+export const offeredOutside = (model: Model, verdicts: Verdicts): string[] =>
+  model.modules
+    .filter((module) => isPublic(model, module, verdicts.exposes(module)))
+    .flatMap((module) => [...verdicts.surface(module)]);
 
 const keyOf = ({ file, name }: Declared): string => `${file}#${name}`;
 

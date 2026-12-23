@@ -48,6 +48,7 @@ const facts = (path: string, joins: Join[] = [], imports: string[] = []): FileFa
   chains: [],
   joins,
   exports: [],
+  mentions: [],
 });
 
 const yaml = (orders = '') => `

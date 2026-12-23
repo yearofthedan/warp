@@ -38,6 +38,7 @@ const facts = (path: string, lines: number): FileFacts => ({
   chains: [],
   joins: [],
   exports: [],
+  mentions: [],
 });
 
 const yaml = `

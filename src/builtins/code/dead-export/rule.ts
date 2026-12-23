@@ -1,8 +1,6 @@
 import type { Export, FileFacts, Member, MemberGraph } from '../../../domain/facts/facts.ts';
-import type { Verdicts } from '../../../domain/model/reach.ts';
-import { isPublic, type Model } from '../../../domain/model/resolve.ts';
 import { type Finding, noOptions, type ProjectRule } from '../../../domain/rules/rule.ts';
-import { type Taken, takenBy } from './taken.ts';
+import { offeredOutside, type Taken, takenBy } from '../../taken.ts';
 
 const id = 'dead-export';
 
@@ -32,11 +30,6 @@ export const deadExport: ProjectRule = {
       });
   },
 };
-
-const offeredOutside = (model: Model, verdicts: Verdicts): string[] =>
-  model.modules
-    .filter((module) => isPublic(model, module, verdicts.exposes(module)))
-    .flatMap((module) => [...verdicts.surface(module)]);
 
 interface Uses {
   taken: Taken;

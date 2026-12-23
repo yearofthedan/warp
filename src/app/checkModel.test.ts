@@ -55,6 +55,7 @@ const project = (imports: Record<string, readonly Import[]>): Project => ({
     chains: [],
     joins: [],
     exports: [],
+    mentions: [],
   })),
 });
 
@@ -252,6 +253,7 @@ describe('code measures', () => {
     chains: [],
     joins: [],
     exports: [],
+    mentions: [],
     functions: [
       {
         name: 'run',
