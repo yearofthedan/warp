@@ -60,6 +60,8 @@ module.
 - `import * as orders`, `import('./orders.ts')` and an import for side effects use every name the file exports.
 - What the project offers its own users isn't judged: the `entry` of a module directly under `project`, and the surface
   of a `public: true` module.
+- A use in a file that the config's `tsconfig` leaves out isn't seen. Before deleting an export, search for its name in
+  those files, or add them to `tsconfig`.
 - Names exported from a destructuring, `export const { a, b } = make()`, aren't judged.
 
 [`unused-export`](../unused-export/README.md) judges only a module's `entry` or exposed files, and reports a name there
