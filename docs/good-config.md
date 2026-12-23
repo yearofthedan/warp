@@ -57,8 +57,12 @@ A folder gets a line of its own when:
 Folders that each play a different part, such as `domain`, `application` and `adapters`, each need a line.
 
 The [modular monolith](examples/modular-monolith.md) works this config through, and warp's own
-[`warp.yaml`](../warp.yaml) does the same in `src/domain`: the `concept` archetype covers most folders, and `facts` and
+[`warp.yaml`](../warp.yaml) does the same in `src/domain`: `everyOtherConcept` covers most folders, and `facts` and
 `language` have lines because their limits differ.
+
+Write the usual test module once, on the root, as an
+[inherited test module](config.md#inherited-test-modules), and give a module its own line only where its tests need
+something different.
 
 ## Say what a module is for in its description
 
