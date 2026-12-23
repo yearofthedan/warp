@@ -1,7 +1,7 @@
 Rule: a module is reported once more of its children use one outside value than its limit, unless it ignores the exporter.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: [warp:coupling]
   modules:
     domain: { dir: src/domain }

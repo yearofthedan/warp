@@ -1,7 +1,7 @@
 Rule: a module is reported once its imports cross more boundaries than its limit, and a composition root turns it off.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:coupling]
     rules: { module-dependencies: { max: 2 } }

@@ -51,7 +51,7 @@ const facts = (path: string, imports: ImportEdge[] = []): FileFacts => ({
 });
 
 const yaml = (ui: string) => `
-root:
+project:
   ruleset: { rules: { module-dependencies: { max: 2 } } }
   modules:
     domain: { dir: domain }
@@ -262,7 +262,7 @@ describe('module-dependencies', () => {
   it('prefers a shallow submodule to a deeper one that comes first by path', () => {
     const config = loadConfigData(
       parse(`
-root:
+project:
   ruleset: { rules: { module-dependencies: { max: 1 } } }
   modules:
     domain: { dir: domain }

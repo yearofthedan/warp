@@ -1,6 +1,7 @@
 import { archetypeOf, ancestors, isPublic, type ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding } from '../../../domain/rules/rule.ts';
-import { type Context, named, unused, within } from './declarations.ts';
+import { titleOf } from '../../place.ts';
+import { type Context, unused, within } from './declarations.ts';
 
 export const unimportedModules = (context: Context): Finding[] => {
   const uses = [...usesIn(context), ...usesOutside(context)];
@@ -56,7 +57,7 @@ const everyInstance = ({ config }: Context, site: string, modules: readonly Modu
   unused(
     config,
     site,
-    `${site} is open, but nothing outside ${modules.map(named).join(', ')} imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.`,
+    `${site} is open, but nothing outside ${modules.map(titleOf).join(', ')} imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.`,
     { kind: 'unimported', declaredIn: site, layer: 'production', modules: modules.map((module) => module.id) },
   );
 

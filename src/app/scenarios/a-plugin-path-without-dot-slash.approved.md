@@ -1,7 +1,7 @@
 Rule: a plugin path is written ./x, and a package npm:x; a bare one is refused at its line.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

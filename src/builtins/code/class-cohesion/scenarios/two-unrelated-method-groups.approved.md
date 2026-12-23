@@ -1,7 +1,7 @@
 Rule: a class over the tripwire whose stateful methods fall into groups that share no fields or calls is reported, naming each group; accessors and stateless methods are left out.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:cohesion]
     rules:

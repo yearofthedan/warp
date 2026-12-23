@@ -20,7 +20,7 @@ const failures = (yaml: string, options?: LoadOptions): string[] => {
 };
 
 const shop = `
-root:
+project:
   description: A shop
   modules:
     domain: { dir: src/domain }
@@ -52,7 +52,7 @@ describe('loadConfigData', () => {
   it('turns the language into plain data: dependencies, inputs, surfaces, an entry, a marker and a group', () => {
     assert.deepEqual(load(shop).config, {
       file: 'warp.yaml',
-      root: 'root',
+      root: 'project',
       archetypes: {
         ui: {
           name: 'ui',
@@ -88,12 +88,12 @@ describe('loadConfigData', () => {
           identify: { marker: '{name}.tsx' },
           exposes: { kind: 'files', patterns: ['index.ts'], entry: true },
         },
-        root: {
-          name: 'root',
+        project: {
+          name: 'project',
           description: 'A shop',
           requires: [],
           modules: [
-            { kind: 'dir', name: 'domain', paths: ['src/domain'], archetype: 'root.domain', using: [] },
+            { kind: 'dir', name: 'domain', paths: ['src/domain'], archetype: 'project.domain', using: [] },
             {
               kind: 'dir',
               name: 'ui',
@@ -121,39 +121,39 @@ describe('loadConfigData', () => {
               kind: 'dir',
               name: 'e2e',
               paths: ['e2e'],
-              archetype: 'root.e2e',
+              archetype: 'project.e2e',
               test: true,
               using: [
                 {
                   kind: 'package',
                   pattern: 'vitest',
-                  group: { at: 'root.test.provides.testing', index: 0, key: 'npm:vitest' },
+                  group: { at: 'project.test.provides.testing', index: 0, key: 'npm:vitest' },
                 },
               ],
             },
           ],
           groups: [
             {
-              at: 'root.test.provides.testing',
+              at: 'project.test.provides.testing',
               refs: [
                 {
                   kind: 'package',
                   pattern: 'vitest',
-                  group: { at: 'root.test.provides.testing', index: 0, key: 'npm:vitest' },
+                  group: { at: 'project.test.provides.testing', index: 0, key: 'npm:vitest' },
                 },
               ],
               test: true,
             },
           ],
         },
-        'root.domain': {
-          name: 'root.domain',
+        'project.domain': {
+          name: 'project.domain',
           inline: true,
-          parent: 'root',
+          parent: 'project',
           requires: [],
           modules: [],
         },
-        'root.e2e': { name: 'root.e2e', inline: true, parent: 'root', test: true, requires: [], modules: [] },
+        'project.e2e': { name: 'project.e2e', inline: true, parent: 'project', test: true, requires: [], modules: [] },
       },
       tsconfig: ['tsconfig.json'],
     });
@@ -161,7 +161,7 @@ describe('loadConfigData', () => {
 
   it('names a sibling first, then a module above inside the same archetype, and with top. the outermost', () => {
     const { config } = load(`
-root:
+project:
   modules:
     domain: { dir: src/domain }
     core: { dir: src/core }
@@ -171,7 +171,7 @@ root:
         core: { dir: core }
         store: { files: store.ts, dependencies: [core, domain, top.core] }
 `);
-    assert.deepEqual(config.archetypes['root.app']!.modules[1]!.using, [
+    assert.deepEqual(config.archetypes['project.app']!.modules[1]!.using, [
       { kind: 'module', module: 'core' },
       { kind: 'module', module: 'domain', up: 1 },
       { kind: 'module', module: 'core', up: 1, top: true },
@@ -181,27 +181,27 @@ root:
   it('refuses top. naming the module it is written in', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     main: { files: src/main.ts, dependencies: [top.main] }
 `),
-      ["root.main.dependencies: 'top.main': a module reaches its own files already"],
+      ["project.main.dependencies: 'top.main': a module reaches its own files already"],
     );
   });
 
   it('refuses a name that is nowhere in scope, listing what is', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     domain: { dir: src/domain }
     main: { files: main.ts, dependencies: [domian, domain.api, top.nope, '', npm:, 'a b'] }
 `),
       [
-        'root.main.dependencies: expected names, such as [domain, ports.projectStore, npm:x]',
-        "root.main.dependencies: 'domian': no module or input called domian here; in scope: domain. A package is npm:domian",
-        "root.main.dependencies: 'top.nope': no module or input called nope here; in scope: domain",
-        "root.main.dependencies: 'a b': no module or input called a b here; in scope: domain",
+        'project.main.dependencies: expected names, such as [domain, ports.projectStore, npm:x]',
+        "project.main.dependencies: 'domian': no module or input called domian here; in scope: domain. A package is npm:domian",
+        "project.main.dependencies: 'top.nope': no module or input called nope here; in scope: domain",
+        "project.main.dependencies: 'a b': no module or input called a b here; in scope: domain",
       ],
     );
   });
@@ -209,7 +209,7 @@ root:
   it('points a name missing inside an archetype at its requires', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     domain: { dir: src/domain }
     cards: { dir: 'src/*', archetype: card }
@@ -227,7 +227,7 @@ archetypes:
   it('refuses a module that shadows an input, in place of reporting the input unused', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     log: { dir: src/log }
     cards: { dir: 'src/*', archetype: card, dependencies: [log] }
@@ -245,7 +245,7 @@ archetypes:
   it('refuses a requirement nothing uses, and a call site that leaves one unfilled, though a module of its name is in scope', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     domain: { dir: src/domain }
     ui: { dir: src/ui, archetype: ui, dependencies: [domain, npm:react] }
@@ -258,11 +258,11 @@ archetypes:
 `),
       [
         'ui requires icons, which none of its modules names in dependencies',
-        'root.ui uses ui, which requires react; bind the package by name in root.ui.dependencies, { react: npm:react }',
-        'root.ui uses ui, which requires icons; name it in root.ui.dependencies',
-        'root.other uses ui, which requires domain; name it in root.other.dependencies',
-        'root.other uses ui, which requires react; name it in root.other.dependencies',
-        'root.other uses ui, which requires icons; name it in root.other.dependencies',
+        'project.ui uses ui, which requires react; bind the package by name in project.ui.dependencies, { react: npm:react }',
+        'project.ui uses ui, which requires icons; name it in project.ui.dependencies',
+        'project.other uses ui, which requires domain; name it in project.other.dependencies',
+        'project.other uses ui, which requires react; name it in project.other.dependencies',
+        'project.other uses ui, which requires icons; name it in project.other.dependencies',
       ],
     );
   });
@@ -271,7 +271,7 @@ archetypes:
     assert.deepEqual(
       failures(`
 layers: {}
-root:
+project:
   description: 3
   modules:
     both: { dir: a, files: a.ts }
@@ -286,7 +286,7 @@ root:
     exposes: [x]
     kit: []
 archetypes:
-  root: {}
+  project: {}
   card:
     marker: 3
     requires: x
@@ -295,24 +295,25 @@ archetypes:
     test: { requires: 3, modules: { t: { files: '*.test.ts' } } }
 `),
       [
-        'layers: unknown key; a config takes root, archetypes, rulesets, plugins, tsconfig',
-        'archetypes.root: root is the repository; name the archetype otherwise',
+        'layers: unknown key; a config takes project, archetypes, rulesets, plugins, tsconfig',
+        'archetypes.project: project is the name of the top-level key; give the archetype another name',
         'card: unknown key usings; an archetype takes description, marker, requires, entry, exposes, public, provides, archetypes, modules, test, ruleset',
         'card.test.requires: expected a name or a list of names',
         "card.marker: expected a file pattern, such as '{name}.dom.ts'",
         'card.exposes: expected all, a list of its modules, { files: [...] }, or [] for nothing',
-        'root.test: unknown key kit; a test block takes requires, dependencies, provides, exposes, modules, ruleset',
-        'root.description: expected a string',
-        'root.both: a module has dir or files, not both',
-        'root.none: expected dir, files or an archetype',
-        'root.said.public: expected true, or leave it out',
-        'root.flat.modules: a files module has no modules; use dir for a folder of them',
-        'root.typo: unknown key dependecies; a module takes description, dir, files, entry, archetype, dependencies, exposes, public, modules, provides, archetypes, test, ruleset',
-        'root.open.exposes: expected all, { files: [...] }, or [] for nothing',
-        'root.named: an archetype makes a folder module; give it a dir',
-        'root.named.files: card defines what is inside; declare files there',
-        "root.a.b: a module's name has no dots, not 'a.b'",
-        "root.test.exposes: 'x': no module or input called x here; in scope: a.b, both, flat, named, none, open, said, typo",
+        "project.test: unknown key exposes; the project's test block takes provides, modules, ruleset",
+        "project.test: unknown key kit; the project's test block takes provides, modules, ruleset",
+        'project.description: expected a string',
+        'project.both: a module has dir or files, not both',
+        'project.none: expected dir, files or an archetype',
+        'project.said.public: expected true, or leave it out',
+        'project.flat.modules: a files module has no modules; use dir for a folder of them',
+        'project.typo: unknown key dependecies; a module takes description, dir, files, entry, archetype, dependencies, exposes, public, modules, provides, archetypes, test, ruleset',
+        'project.open.exposes: expected all, { files: [...] }, or [] for nothing',
+        'project.named: an archetype makes a folder module; give it a dir',
+        'project.named.files: card defines what is inside; declare files there',
+        "project.a.b: a module's name has no dots, not 'a.b'",
+        "project.test.exposes: 'x': no module or input called x here; in scope: a.b, both, flat, named, none, open, said, typo",
       ],
     );
   });
@@ -320,7 +321,7 @@ archetypes:
   it('refuses a dir that is not folder names and whole-segment stars', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     fine: { dir: [src/ui, 'src/*/x', src/__testHelpers__] }
     two: { dir: '*/*' }
@@ -331,11 +332,11 @@ root:
     deep: { dir: 'src/**' }
 `),
       [
-        "root.two.dir: one '*' per dir, which names each instance {name}; '*/*' has more",
-        "root.up.dir: a dir is folder names or '*', a whole segment each, not '../x'",
-        "root.here.dir: a dir is folder names or '*', a whole segment each, not './x'",
-        "root.empty.dir: a dir is folder names or '*', a whole segment each, not 'src//x'",
-        "root.deep.dir: a dir is folder names or '*', a whole segment each, not 'src/**'",
+        "project.two.dir: one '*' per dir, which names each instance {name}; '*/*' has more",
+        "project.up.dir: a dir is folder names or '*', a whole segment each, not '../x'",
+        "project.here.dir: a dir is folder names or '*', a whole segment each, not './x'",
+        "project.empty.dir: a dir is folder names or '*', a whole segment each, not 'src//x'",
+        "project.deep.dir: a dir is folder names or '*', a whole segment each, not 'src/**'",
       ],
     );
   });
@@ -343,7 +344,7 @@ root:
   it('refuses an archetype call site that declares what the archetype defines', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     ui: { dir: src/ui, archetype: ui, exposes: [], modules: {}, test: { modules: {} } }
     nowhere: { dir: src/x, archetype: missing }
@@ -352,11 +353,11 @@ archetypes:
   ui: { modules: { render: { files: '*.tsx' } } }
 `),
       [
-        'root.ui.exposes: ui defines what is inside; declare exposes there',
-        'root.ui.modules: ui defines what is inside; declare modules there',
-        'root.ui.test.modules: ui defines its test code; declare modules there',
-        'root.nowhere.archetype: no archetype called missing here; in scope: ui',
-        'root.loose: an archetype makes a folder module; give it a dir',
+        'project.ui.exposes: ui defines what is inside; declare exposes there',
+        'project.ui.modules: ui defines what is inside; declare modules there',
+        'project.ui.test.modules: ui defines its test code; declare modules there',
+        'project.nowhere.archetype: no archetype called missing here; in scope: ui',
+        'project.loose: an archetype makes a folder module; give it a dir',
       ],
     );
   });
@@ -364,7 +365,7 @@ archetypes:
   it('refuses a reference to a module that exposes nothing, or to a surface it does not have', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     closed: { dir: src/closed, exposes: [] }
     shut: { files: shut.ts, exposes: [] }
@@ -378,15 +379,15 @@ archetypes:
       render: { files: '*.tsx' }
 `),
       [
-        "root.main.dependencies: 'closed': closed exposes nothing: list what it offers in its exposes, or drop the reference",
-        "root.main.dependencies: 'shut': shut exposes nothing: list what it offers in its exposes, or drop the reference",
-        "root.main.dependencies: 'files.api': files exposes { files: [a.ts] }, not named surfaces",
-        "root.main.dependencies: 'ui.nope': ui (ui) exposes render",
+        "project.main.dependencies: 'closed': closed exposes nothing: list what it offers in its exposes, or drop the reference",
+        "project.main.dependencies: 'shut': shut exposes nothing: list what it offers in its exposes, or drop the reference",
+        "project.main.dependencies: 'files.api': files exposes { files: [a.ts] }, not named surfaces",
+        "project.main.dependencies: 'ui.nope': ui (ui) exposes render",
       ],
     );
     assert.deepEqual(
       failures(`
-root: { modules: { ui: { dir: src/ui, archetype: ui } } }
+project: { modules: { ui: { dir: src/ui, archetype: ui } } }
 archetypes:
   ui:
     exposes: [render, render]
@@ -401,7 +402,7 @@ archetypes:
   it("refuses a surface of an input that the input's binding does not have", () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     lib: { dir: src/lib, archetype: lib }
     flat: { files: 'src/*.ts' }
@@ -428,19 +429,19 @@ archetypes:
       api: { files: '*.ts' }
 `),
       [
-        "card.view.dependencies: 'log.render': root.a binds log to lib; lib exposes api",
-        'root.b uses card, whose tests require kit; name it in root.b.test.dependencies',
-        "card.view.dependencies: 'log.render': root.b binds log to npm:log; a package has no surfaces",
-        "card.view.dependencies: 'log.render': root.c binds log to lib.api; lib.api is a surface already",
-        "card.view.dependencies: 'log.render': root.d binds log to flat; flat has no named surfaces",
-        "card.view.dependencies: 'log.render': root.nest.inner binds log to lib; lib exposes api",
+        "card.view.dependencies: 'log.render': project.a binds log to lib; lib exposes api",
+        'project.b uses card, whose tests require kit; name it in project.b.test.dependencies',
+        "card.view.dependencies: 'log.render': project.b binds log to npm:log; a package has no surfaces",
+        "card.view.dependencies: 'log.render': project.c binds log to lib.api; lib.api is a surface already",
+        "card.view.dependencies: 'log.render': project.d binds log to flat; flat has no named surfaces",
+        "card.view.dependencies: 'log.render': project.nest.inner binds log to lib; lib exposes api",
       ],
     );
   });
 
   it('makes an archetype that only test modules use test code, with the modules written inside it', () => {
     const fixtures = `
-root:
+project:
   modules:
     src: { dir: src }
   test:
@@ -454,15 +455,38 @@ archetypes:
     const { archetypes } = load(fixtures).config;
     assert.equal(archetypes.fixture!.test, true);
     assert.equal(archetypes['fixture.helpers']!.test, true);
-    assert.equal(archetypes['root.src']!.test, undefined);
+    assert.equal(archetypes['project.src']!.test, undefined);
     assert.deepEqual(
       failures(fixtures.replace('src: { dir: src }', 'src: { dir: src }\n    more: { dir: more, archetype: fixture }')),
       ['fixture is used by production and test modules; an archetype holds one or the other'],
     );
   });
 
-  it('refuses archetype names and roots of the wrong shape', () => {
-    const one = '\nroot: { modules: { x: { dir: x } } }\n';
+  it('tells a config with the key root to rename it to project', () => {
+    assert.deepEqual(failures('root: { modules: { x: { dir: x, bogus: 1 } } }\nlayers: {}\n'), [
+      'root: unknown key; rename it to project',
+    ]);
+  });
+
+  it('says what project takes when it is not a mapping', () => {
+    assert.deepEqual(failures('project: 3\n'), ['project: expected a mapping, project: { modules: ... }']);
+  });
+
+  it("refuses requires, dependencies and exposes in the project's test block, since nothing is outside it", () => {
+    assert.deepEqual(
+      failures(
+        "project: { test: { requires: [x], dependencies: [x], exposes: [t], modules: { t: { files: '*.test.ts' } } } }",
+      ),
+      [
+        "project.test: unknown key requires; the project's test block takes provides, modules, ruleset",
+        "project.test: unknown key dependencies; the project's test block takes provides, modules, ruleset",
+        "project.test: unknown key exposes; the project's test block takes provides, modules, ruleset",
+      ],
+    );
+  });
+
+  it('refuses archetype names and projects of the wrong shape', () => {
+    const one = '\nproject: { modules: { x: { dir: x } } }\n';
     assert.deepEqual(failures(`${one}archetypes: [x]`), ['archetypes: expected archetypes by name']);
     assert.deepEqual(failures(`${one}archetypes: { a.b: { modules: {} } }`), [
       "archetypes: a name has no dots, not 'a.b'",
@@ -472,7 +496,7 @@ archetypes:
   it('refuses modules, names and test blocks of the wrong shape', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   bogus: 1
   modules:
     x: 3
@@ -485,22 +509,22 @@ root:
     m: { dir: m, dependencies: 3 }
 `),
       [
-        'root: unknown key bogus; the root takes description, provides, modules, test, ruleset',
-        'root.x: expected a mapping',
-        'root.x: expected dir, files or an archetype',
-        "root.a.b: a module's name has no dots, not 'a.b'",
-        'root.f.files: expected a file pattern or a list of them',
-        "root.i.test.dependencies: adds to the fence that dependencies draws around a module's modules; root.i has no fence",
-        'root.i.test.requires: only an archetype requires; a module names what it reaches in dependencies',
-        'root.j.test: expected a test block',
-        "root.k.dependencies: 'k': a module reaches its own files already",
-        "root.k.dependencies: 'npm:': a package has a name",
-        "root.k.dependencies: 'virtual:': a package has a name",
-        "root.k.dependencies: 'a.b.c': a name is a module, a module and one of its surfaces, or an input",
-        "root.k.dependencies: 'top.': a name is a module, a module and one of its surfaces, or an input",
-        "root.k.dependencies: 'x.y.z': a name is a module, a module and one of its surfaces, or an input",
-        'root.l.dependencies: expected a name for each key',
-        'root.m.dependencies: expected a list of names, or a map from name to name',
+        'project: unknown key bogus; the project takes description, provides, modules, test, ruleset',
+        'project.x: expected a mapping',
+        'project.x: expected dir, files or an archetype',
+        "project.a.b: a module's name has no dots, not 'a.b'",
+        'project.f.files: expected a file pattern or a list of them',
+        "project.i.test.dependencies: adds to the fence that dependencies draws around a module's modules; project.i has no fence",
+        'project.i.test.requires: only an archetype requires; a module names what it reaches in dependencies',
+        'project.j.test: expected a test block',
+        "project.k.dependencies: 'k': a module reaches its own files already",
+        "project.k.dependencies: 'npm:': a package has a name",
+        "project.k.dependencies: 'virtual:': a package has a name",
+        "project.k.dependencies: 'a.b.c': a name is a module, a module and one of its surfaces, or an input",
+        "project.k.dependencies: 'top.': a name is a module, a module and one of its surfaces, or an input",
+        "project.k.dependencies: 'x.y.z': a name is a module, a module and one of its surfaces, or an input",
+        'project.l.dependencies: expected a name for each key',
+        'project.m.dependencies: expected a list of names, or a map from name to name',
       ],
     );
   });
@@ -508,7 +532,7 @@ root:
   it('refuses a call site that binds one name twice, and test code that offers or provides', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     a: { dir: a }
     b: { dir: b, modules: { log: { files: log.ts } } }
@@ -523,10 +547,10 @@ archetypes:
       view: { files: '*.ts', dependencies: [log, a] }
 `),
       [
-        'root.c.dependencies: two entries are named a; rename one with a map',
-        'root.fx: unknown key test; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
-        'root.fx.test.provides: root.fx is test code; give its modules dependencies',
-        'root.fx.test.exposes: root.fx is test code; what it exposes is for tests already',
+        'project.c.dependencies: two entries are named a; rename one with a map',
+        'project.fx: unknown key test; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
+        'project.fx.test.provides: project.fx is test code; give its modules dependencies',
+        'project.fx.test.exposes: project.fx is test code; what it exposes is for tests already',
       ],
     );
   });
@@ -534,7 +558,7 @@ archetypes:
   it("refuses an archetype's surfaces of the wrong shape, and a test input in production code", () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     c: { dir: c, archetype: card, dependencies: [g], test: { dependencies: [g] } }
     g: { dir: g }
@@ -565,7 +589,7 @@ archetypes:
 
   it('reads of on a test module as self, or any module named as in dependencies or by its dotted path', () => {
     const yaml = `
-root:
+project:
   modules:
     d:
       dir: d
@@ -578,7 +602,7 @@ root:
 `;
     const { archetypes } = load(yaml).config;
     assert.deepEqual(
-      archetypes['root.d']!.modules.find((module) => module.name === 'u')!,
+      archetypes['project.d']!.modules.find((module) => module.name === 'u')!,
       {
         kind: 'test',
         name: 'u',
@@ -591,34 +615,34 @@ root:
         using: [],
       },
     );
-    assert.deepEqual((archetypes.root!.modules.find((module) => module.name === 'flat') as { of: unknown }).of, [
+    assert.deepEqual((archetypes.project!.modules.find((module) => module.name === 'flat') as { of: unknown }).of, [
       { kind: 'module', ref: { kind: 'module', module: 'd' }, path: ['q', 'r'] },
       { kind: 'module', ref: { kind: 'module', module: 'e' }, path: [] },
     ]);
     assert.deepEqual(failures(yaml.replace('of: [d.q.r, e]', 'of: [g, npm:x]')), [
-      "root.flat.of: 'g': no module or input called g here; in scope: d, e, flat",
-      "root.flat.of: 'npm:x': of opens self or a module, named as in dependencies or by its dotted path",
+      "project.flat.of: 'g': no module or input called g here; in scope: d, e, flat",
+      "project.flat.of: 'npm:x': of opens self or a module, named as in dependencies or by its dotted path",
     ]);
     assert.deepEqual(failures(yaml.replace('of: [d.q.r, e]', 'of: [d.q.s]')), [
-      "root.flat.of: 'd.q.s': q declares no module s",
+      "project.flat.of: 'd.q.s': q declares no module s",
     ]);
-    assert.deepEqual(failures('root: { modules: { self: { files: a.ts } } }'), [
-      'root.self: self names the module that declares tests in of; give this module another name',
+    assert.deepEqual(failures('project: { modules: { self: { files: a.ts } } }'), [
+      'project.self: self names the module that declares tests in of; give this module another name',
     ]);
   });
 
   it('keeps a test module from sharing a name with a module beside it', () => {
     assert.deepEqual(
-      failures("root: { modules: { d: { dir: d } }, test: { modules: { d: { files: '*.test.ts' } } } }"),
-      ['root.test.modules.d: root has a module called d already; give one of them another name'],
+      failures("project: { modules: { d: { dir: d } }, test: { modules: { d: { files: '*.test.ts' } } } }"),
+      ['project.test.modules.d: project has a module called d already; give one of them another name'],
     );
   });
 
   it('keeps tests out of a files module, for the module beside it to declare', () => {
     assert.deepEqual(
-      failures("root: { modules: { f: { files: a.ts, test: { modules: { u: { files: '*.test.ts' } } } } } }"),
+      failures("project: { modules: { f: { files: a.ts, test: { modules: { u: { files: '*.test.ts' } } } } } }"),
       [
-        "root.f.test: a files module shares root's folder, so root declares its tests: move them to root.test.modules with of: [f]",
+        "project.f.test: a files module shares project's folder, so project declares its tests: move them to project.test.modules with of: [f]",
       ],
     );
   });
@@ -626,7 +650,7 @@ root:
   it('says what a referenced module exposes when a surface is missing, and keeps test surfaces for test code', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     flat: { files: 'a/*.ts' }
     ui: { dir: src/ui, archetype: ui }
@@ -657,30 +681,30 @@ archetypes:
       a: { files: '*.ts' }
 `),
       [
-        "root.main.dependencies: 'flat.x': flat exposes all its files, not named surfaces",
-        "root.main.dependencies: 'ui.driver': driver is a test surface of ui (ui), which only test code may name",
-        "root.main.dependencies: 'quiet': quiet (quiet) exposes nothing: list what it offers in its exposes, or drop the reference",
-        "root.e2e.dependencies: 'helpers.x': helpers exposes all its files, not named surfaces",
-        "root.e2e.dependencies: 'ui.nope': ui (ui) exposes render, driver",
-        "root.e2e.dependencies: 'quiet.nope': quiet (quiet) exposes driver",
-        "root.e2e.dependencies: 'kit.x': kit (kit) exposes all its files, not named surfaces",
+        "project.main.dependencies: 'flat.x': flat exposes all its files, not named surfaces",
+        "project.main.dependencies: 'ui.driver': driver is a test surface of ui (ui), which only test code may name",
+        "project.main.dependencies: 'quiet': quiet (quiet) exposes nothing: list what it offers in its exposes, or drop the reference",
+        "project.e2e.dependencies: 'helpers.x': helpers exposes all its files, not named surfaces",
+        "project.e2e.dependencies: 'ui.nope': ui (ui) exposes render, driver",
+        "project.e2e.dependencies: 'quiet.nope': quiet (quiet) exposes driver",
+        "project.e2e.dependencies: 'kit.x': kit (kit) exposes all its files, not named surfaces",
       ],
     );
   });
 
   it('defaults tsconfig to tsconfig.json, takes a list, and refuses anything else', () => {
-    const root = "root: { modules: { src: { files: '**' } } }\n";
+    const root = "project: { modules: { src: { files: '**' } } }\n";
     assert.deepEqual(load(root).config.tsconfig, ['tsconfig.json']);
     assert.deepEqual(load(`${root}tsconfig: [a.json, b.json]\n`).config.tsconfig, ['a.json', 'b.json']);
     assert.deepEqual(failures(`${root}tsconfig: []\n`), ['tsconfig: expected a path or a list of paths']);
-    assert.throws(() => load('[root]'), /warp\.yaml: expected a mapping, root: \{ modules: \.\.\. \}/);
+    assert.throws(() => load('[project]'), /warp\.yaml: expected a mapping, project: \{ modules: \.\.\. \}/);
   });
 
   it('checks rule ids against the registered rules, and each rule options with its own check', () => {
     assert.deepEqual(
       failures(
         `
-root:
+project:
   ruleset:
     extends: [shared]
     rules: { file-cycle: { types: count, depth: 1, width: 2 }, module-cycle: { types: ignore } }
@@ -697,9 +721,9 @@ rulesets:
       [
         'rulesets.shared.rules.import-outside-reach: unknown key strict',
         'rulesets.shared.rules.file-cohesion.maxLines: expected a whole number of at least 1',
-        'root.ruleset.rules.file-cycle: unknown key depth, width',
-        "root.src.ruleset.rules.module-cycle.types: expected 'count' or 'ignore'",
-        'root.test.ruleset.rules: no rule called no-such-rule',
+        'project.ruleset.rules.file-cycle: unknown key depth, width',
+        "project.src.ruleset.rules.module-cycle.types: expected 'count' or 'ignore'",
+        'project.test.ruleset.rules: no rule called no-such-rule',
       ],
     );
     const thrower = {
@@ -716,7 +740,7 @@ rulesets:
       },
     };
     assert.throws(
-      () => load('root: { modules: {}, ruleset: { rules: { file-cycle: { types: count } } } }\n', thrower),
+      () => load('project: { modules: {}, ruleset: { rules: { file-cycle: { types: count } } } }\n', thrower),
       TypeError,
     );
   });
@@ -732,20 +756,20 @@ rulesets:
     const plugins = { mine: { rules: [limit] } };
     const yaml = `
 plugins: { mine: ./rules/mine.ts }
-root: { modules: { src: { files: '**', ruleset: { rules: { mine/max-imports: { max: 0 }, max-imports: off } } } } }
+project: { modules: { src: { files: '**', ruleset: { rules: { mine/max-imports: { max: 0 }, max-imports: off } } } } }
 `;
     assert.deepEqual(failures(yaml, { builtins, plugins }), [
-      'root.src.ruleset.rules.mine/max-imports.max: expected a whole number of at least 1',
-      'root.src.ruleset.rules: no rule called max-imports',
+      'project.src.ruleset.rules.mine/max-imports.max: expected a whole number of at least 1',
+      'project.src.ruleset.rules: no rule called max-imports',
     ]);
     assert.deepEqual(
-      load("root: { modules: { src: { files: '**' } } }", { builtins, plugins }).rules.map((rule) => rule.id),
+      load("project: { modules: { src: { files: '**' } } }", { builtins, plugins }).rules.map((rule) => rule.id),
       ['file-cohesion', 'mine/max-imports'],
     );
     assert.deepEqual(failures(yaml.replace('mine/max-imports: { max: 0 }, max-imports: off', ''), { builtins }), [
       'plugins.mine: not loaded; warp loads each plugin from its path before reading the config',
     ]);
-    assert.deepEqual(failures('plugins: [./x.ts]\nroot: {}\n'), [
+    assert.deepEqual(failures('plugins: [./x.ts]\nproject: {}\n'), [
       'plugins: expected plugin paths by namespace, { wt: ./rules/wt.ts }',
     ]);
   });
@@ -755,9 +779,9 @@ root: { modules: { src: { files: '**', ruleset: { rules: { mine/max-imports: { m
     const plugins = { mine: { rules: [limit], rulesets: { strict: { rules: { 'mine/max-imports': 'on' } } } } };
     const yaml = `
 plugins: { mine: ./rules/mine.ts }
-root: { modules: {}, ruleset: { extends: [mine:strict] } }
+project: { modules: {}, ruleset: { extends: [mine:strict] } }
 `;
-    assert.deepEqual(load(yaml, { builtins: warp, plugins }).config.archetypes.root!.ruleset, [
+    assert.deepEqual(load(yaml, { builtins: warp, plugins }).config.archetypes.project!.ruleset, [
       { 'mine/max-imports': true },
     ]);
     for (const rulesets of [[], null, 'strict'])
@@ -765,30 +789,33 @@ root: { modules: {}, ruleset: { extends: [mine:strict] } }
         () => load(yaml, { plugins: { mine: { rules: [], rulesets } } }),
         /plugins\.mine: expected rulesets by name/,
       );
-    assert.throws(() => load('root: {}', { plugins: { warp: { rules: [] } } }), /plugins\.warp: warp is the namespace/);
+    assert.throws(
+      () => load('project: {}', { plugins: { warp: { rules: [] } } }),
+      /plugins\.warp: warp is the namespace/,
+    );
   });
 
   it('refuses rule settings of the wrong shape', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   ruleset: { rules: { '*': {}, file-cohesion: 3, cognitive-complexity: [x] } }
   modules: { src: { files: '**', ruleset: { rules: all } } }
   test: { ruleset: { rules: { '*': on } } }
 `),
       [
-        'root.ruleset.rules.*: expected off; turn rules on by name, or extend a ruleset such as warp:boundaries',
-        'root.ruleset.rules.file-cohesion: expected on, off or options',
-        'root.ruleset.rules.cognitive-complexity: expected on, off or options',
-        'root.test.ruleset.rules.*: expected off; turn rules on by name, or extend a ruleset such as warp:boundaries',
-        'root.src.ruleset.rules: expected off or rule settings by id',
+        'project.ruleset.rules.*: expected off; turn rules on by name, or extend a ruleset such as warp:boundaries',
+        'project.ruleset.rules.file-cohesion: expected on, off or options',
+        'project.ruleset.rules.cognitive-complexity: expected on, off or options',
+        'project.test.ruleset.rules.*: expected off; turn rules on by name, or extend a ruleset such as warp:boundaries',
+        'project.src.ruleset.rules: expected off or rule settings by id',
       ],
     );
   });
 
   it('reports a repeated mistake once', () => {
-    assert.deepEqual(failures("root: { modules: { src: { files: '**', dependencies: [icons, icons] } } }"), [
-      "root.src.dependencies: 'icons': no module or input called icons here; in scope: nothing. A package is npm:icons",
+    assert.deepEqual(failures("project: { modules: { src: { files: '**', dependencies: [icons, icons] } } }"), [
+      "project.src.dependencies: 'icons': no module or input called icons here; in scope: nothing. A package is npm:icons",
     ]);
   });
 });
@@ -800,21 +827,21 @@ describe('loadConfig', () => {
   });
 
   it('loads the config a source reads, with its lines and digest', async () => {
-    const loaded = await loadConfig(source("root: { modules: { src: { files: '**' } } }", { root: 1 }));
+    const loaded = await loadConfig(source("project: { modules: { src: { files: '**' } } }", { project: 1 }));
     const { root, archetypes } = loaded.config;
     assert.deepEqual(
       archetypes[root]?.modules.map((module) => module.name),
       ['src'],
     );
-    assert.deepEqual([...loaded.lines], [['root', 1]]);
+    assert.deepEqual([...loaded.lines], [['project', 1]]);
     assert.equal(loaded.digest, 'abc');
   });
 
   it("places a config error on the source's lines", async () => {
-    const yaml = 'root: { modules: { src: { files: x, dependencies: [icons] } } }';
-    await assert.rejects(loadConfig(source(yaml, { 'root.src.dependencies': 3 })), (error) => {
+    const yaml = 'project: { modules: { src: { files: x, dependencies: [icons] } } }';
+    await assert.rejects(loadConfig(source(yaml, { 'project.src.dependencies': 3 })), (error) => {
       assert.ok(error instanceof ConfigError);
-      assert.match(error.message, /^warp\.yaml:3: root\.src\.dependencies/);
+      assert.match(error.message, /^warp\.yaml:3: project\.src\.dependencies/);
       return true;
     });
   });

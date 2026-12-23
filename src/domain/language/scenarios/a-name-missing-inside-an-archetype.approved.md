@@ -1,7 +1,7 @@
 Rule: a name missing inside an archetype points at the archetype's requires.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

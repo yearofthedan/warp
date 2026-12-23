@@ -33,7 +33,7 @@ Two areas have lines of their own:
   granted by name, and granting `everyOtherArea` would let `billing` into `payroll` and `recruiting` too.
 
 ```yaml warp.yaml
-root:
+project:
   modules:
     areas:
       dir: src/areas
@@ -122,7 +122,7 @@ warp check
 ```
 
 ```text stdout
-src/areas/billing/index.ts:2 [import-outside-reach] src/areas/billing/index.ts (area src/areas/billing) imports src/areas/payroll/index.ts (area src/areas/payroll), which is outside billing's reach. Add everyOtherArea to root.areas.billing.dependencies (warp.yaml:6), or move the code. (+3 more in reach)
+src/areas/billing/index.ts:2 [import-outside-reach] src/areas/billing/index.ts (area src/areas/billing) imports src/areas/payroll/index.ts (area src/areas/payroll), which is outside billing's reach. Add everyOtherArea to project.areas.billing.dependencies (warp.yaml:6), or move the code. (+3 more in reach)
 
 By rule and module:
   import-outside-reach  src/areas/billing  1

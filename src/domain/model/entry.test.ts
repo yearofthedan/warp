@@ -29,7 +29,7 @@ const folders = (paths: readonly string[]): Folders => {
 
 const repoWithEntry = () => {
   const yaml = `
-root:
+project:
   modules:
     lib: { dir: src, archetype: lib }
     tooling: { files: 'scripts/*.ts', dependencies: [lib] }
@@ -99,14 +99,14 @@ describe('a module entry', () => {
       }
       assert.fail('expected a ConfigError');
     };
-    assert.deepEqual(failures('root: { modules: { x: { dir: x, exposes: [], entry: index.ts } } }'), [
-      "root.x.exposes: an entry is the module's whole surface; give it entry or exposes",
+    assert.deepEqual(failures('project: { modules: { x: { dir: x, exposes: [], entry: index.ts } } }'), [
+      "project.x.exposes: an entry is the module's whole surface; give it entry or exposes",
     ]);
-    assert.deepEqual(failures('root: { modules: { x: { files: x.ts, entry: x.ts } } }'), [
-      'root.x.entry: a files module has no modules; use dir for a folder of them',
+    assert.deepEqual(failures('project: { modules: { x: { files: x.ts, entry: x.ts } } }'), [
+      'project.x.entry: a files module has no modules; use dir for a folder of them',
     ]);
-    assert.deepEqual(failures('root: { test: { modules: { x: { files: x.test.ts, entry: x.ts } } } }'), [
-      'root.x: unknown key entry; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
+    assert.deepEqual(failures('project: { test: { modules: { x: { files: x.test.ts, entry: x.ts } } } }'), [
+      'project.x: unknown key entry; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
     ]);
   });
 });

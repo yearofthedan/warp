@@ -6,7 +6,7 @@
 The examples use this config, for the project in [getting-started.md](getting-started.md):
 
 ```yaml
-root:
+project:
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     utils: { dir: src/utils }
@@ -17,7 +17,7 @@ root:
   test:
     ruleset: [warp:test]
     modules:
-      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }
+      tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [npm:vitest] }
 ```
 
 ## Structure
@@ -27,11 +27,16 @@ root:
 The `warp.yaml` beside the project's tsconfig. It declares the modules, what each may use, and the rulesets that judge
 them. [config.md](config.md) is its reference.
 
+### Project
+
+What the config describes: the modules, the test code and the rulesets for all of them, declared under `project:`. It
+isn't a module itself, so `self` and `dependencies` don't apply to it. See [config.md](config.md).
+
 ### Module
 
 A boundary warp checks imports across, declared as a key under `modules:`. A **folder module** has `dir` and owns a
-folder, such as `api`. A **files module** has `files` and owns some of a folder's files, such as `main`. The **root
-module** is the config's own folder. See [config.md](config.md#modules).
+folder, such as `api`. A **files module** has `files` and owns some of a folder's files, such as `main`. See
+[config.md](config.md#modules).
 
 ### Archetype
 
@@ -40,8 +45,9 @@ A kind of module, such as a component or an adapter, declared once. Each module 
 
 ### Loose file
 
-A file in a folder that has modules, which none of them claims. Without the `lib` module, `src/lib/format.ts` would be
-loose, and [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) would report it.
+A file that no module claims, in the project or in a folder that has modules. Without the `lib` module,
+`src/lib/format.ts` would be loose, and [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) would report
+it.
 
 ### Model
 
@@ -98,12 +104,13 @@ A named list of modules and packages that several modules take together, declare
 ### Test module
 
 A module of test code, declared under `test: { modules }`: test files, and the drivers, fixtures and DSLs they share.
-Its `of` opens the modules it tests, and only test code may import it. See [config.md](config.md#tests).
+Its `of` opens the modules it tests, `self` being the module that declares it, and only test code may import it. See
+[config.md](config.md#tests).
 
 ### Inherited test module
 
-A test module with `inherited: true`. Each folder module, from the place it is declared downwards, gets its own copy.
-See [config.md](config.md#inherited-test-modules).
+A test module with `inherited: true`. Each folder module, from the place it is declared downwards, gets its own copy, in
+which `self` is that module. See [config.md](config.md#inherited-test-modules).
 
 ### Test surface
 

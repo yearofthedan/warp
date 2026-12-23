@@ -33,12 +33,12 @@ imports in the code: step 4 shows where the two differ. For this project:
 - `utils`, `lib` and `db` each do one job, and use nothing else in the project.
 - `api` uses all three, and zod to check its input.
 - `main` starts the app, so it uses `api`.
-- Tests may use what the project uses, and vitest.
+- Each module's tests may use what that module uses, and vitest.
 
 Put that in `warp.yaml`, next to the project's `tsconfig.json`:
 
 ```yaml
-root:
+project:
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     utils: { dir: src/utils }
@@ -49,20 +49,21 @@ root:
   test:
     ruleset: [warp:test]
     modules:
-      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }
+      tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [npm:vitest] }
 ```
 
-- `root` is the project's folder, and each key under its `modules` is a [module](concepts.md#module): a folder, with
-  `dir`, or some files, with `files`.
+- `project` describes the whole codebase, and each key under its `modules` is a [module](concepts.md#module): a folder,
+  with `dir`, or some files, with `files`.
 - `dependencies` is all a module may import from outside itself: other modules, and packages as `npm:` entries.
 - `public: true` marks a module [used from outside the project](concepts.md#public-module), here the file that starts
   the app.
 - `ruleset` turns on warp's three [classes of rules](config.md#rulesets).
-- The `test` block claims the test files. `of: [self]` lets them import whatever the project itself may, and `warp:test`
-  turns off the rules that misfire on test code.
+- The `test` block covers the test files. `inherited: true` gives each folder module its own copy of the `tests` line.
+  In a copy, `self` is the module that has it, so `of: [self]` lets the tests in `src/api` import what `api` holds and
+  what `api` may import. `warp:test` turns off the rules that misfire on test code.
 
-If your tsconfig has another name, add `tsconfig: [tsconfig.app.json]` beside `root`. Where many folders play the same
-part, such as one per feature, [one line covers them
+If your tsconfig has another name, add `tsconfig: [tsconfig.app.json]` beside `project`. Where many folders play the
+same part, such as one per feature, [one line covers them
 all](good-config.md#state-the-rule-for-a-kind-and-name-only-the-exceptions).
 
 ## 3. See how warp reads it
@@ -72,19 +73,19 @@ pnpm exec warp model
 ```
 
 ```text
-(root)  root: root
-  src/utils  utils: root.utils, 1 file
-  src/lib  lib: root.lib, 1 file
-  src/db  db: root.db, 1 file
-  src/api  api: root.api, 1 file
-  (root):main  1 file, public
-  (root):tests  1 test file
+project
+  src/utils  utils: project.utils, 1 file
+  src/lib  lib: project.lib, 1 file
+  src/db  db: project.db, 1 file
+  src/api  api: project.api, 1 file
+    src/api:tests  1 test file, from project.tests
+  (project):main  1 file, public
 
-7 modules, 5 files, 1 test file, 0 loose.
+6 modules, 5 files, 1 test file, 0 loose.
 ```
 
-Each line is a module and its files. A [loose](concepts.md#loose-file) file is one that no module holds. If you have
-some, decide which part of the design each belongs to, and have that part's module hold it.
+Each line under `project` is a module and its files. A [loose](concepts.md#loose-file) file is one that no module holds.
+If you have some, decide which part of the design each belongs to, and have that part's module hold it.
 
 ## 4. See where the code disagrees
 
@@ -93,7 +94,7 @@ pnpm exec warp check
 ```
 
 ```text
-src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. Add db to root.utils.dependencies (warp.yaml:4), or move the code.
+src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/utils) imports src/db/client.ts (project.db src/db), which is outside utils's reach. Add db to project.utils.dependencies (warp.yaml:4), or move the code.
 
 By rule and module:
   import-outside-reach  src/utils  1
@@ -141,7 +142,7 @@ pnpm exec warp diff HEAD
 ```
 
 ```text
-new: src/lib/format.ts:1 [import-outside-reach] src/lib/format.ts (root.lib src/lib) imports src/db/client.ts (root.db src/db), which is outside lib's reach. Add db to root.lib.dependencies (warp.yaml:5), or move the code.
+new: src/lib/format.ts:1 [import-outside-reach] src/lib/format.ts (project.lib src/lib) imports src/db/client.ts (project.db src/db), which is outside lib's reach. Add db to project.lib.dependencies (warp.yaml:5), or move the code.
 
 1 new finding, 0 worsened, 0 resolved.
 ```

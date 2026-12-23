@@ -9,7 +9,7 @@ counts the names they do import.
 ## Example
 
 ```yaml
-root:
+project:
   ruleset: { extends: [warp:coupling], rules: { export-surface: { max: 2 } } }
   modules:
     orders: { dir: src/orders }

@@ -16,7 +16,7 @@ const folders = (all: readonly string[]): Folders => {
 
 describe('unclaimed-file', () => {
   const yaml = `
-root:
+project:
   ruleset: { rules: { unclaimed-file: on } }
   modules:
     quiet: { dir: quiet, archetype: leaf, ruleset: { rules: { unclaimed-file: off } } }
@@ -37,8 +37,8 @@ archetypes:
           'unclaimed-file',
           'unclaimed-file:stray.ts',
           'stray.ts',
-          '(root)',
-          "stray.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.",
+          '(project)',
+          "stray.ts is in no module of the project, so nothing says what it may import. Add a files module to project that matches it, or move it into a module's folder.",
         ],
         [
           'unclaimed-file',
@@ -62,8 +62,8 @@ archetypes:
     assert.deepEqual(
       findings.map(({ message }) => message),
       [
-        "other.ts is in no module of the root, so nothing says what it may import. Add a files module to root that matches it, or move it into a module's folder.",
-        'stray.test.ts is in no module of the root, so nothing says what it may import. root.unit is inherited, so it covers only tests in the folders of the modules below the root. Move this test into the folder of the module it tests, or add a test module to root.test.modules that matches it and names what it tests in of.',
+        "other.ts is in no module of the project, so nothing says what it may import. Add a files module to project that matches it, or move it into a module's folder.",
+        'stray.test.ts is in no module of the project, so nothing says what it may import. project.unit is inherited, so it covers only tests in the folders of modules. Move this test into the folder of the module it tests, or add a test module to project.test.modules that matches it and names what it tests in of.',
       ],
     );
   });

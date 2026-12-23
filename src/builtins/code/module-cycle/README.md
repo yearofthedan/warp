@@ -8,7 +8,7 @@ themselves: `ui` and `application` loop when any file in each imports any file i
 ## Example
 
 ```yaml
-root:
+project:
   modules:
     domain: { dir: src/domain }
     infra: { dir: src/infra, dependencies: [domain] }
@@ -76,4 +76,4 @@ import by path, and [`diff`](../../../../docs/diff.md#new-and-worse) at the one 
 ## When not to use it
 
 For modules that are meant to use each other, such as plugins. Turn the rule off on the module that holds them:
-`on: { root.plugins: { module-cycle: off } }`.
+`on: { project.plugins: { module-cycle: off } }`.

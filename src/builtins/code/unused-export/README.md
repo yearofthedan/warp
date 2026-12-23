@@ -8,7 +8,7 @@ anyone deciding it. When no other module imports it, taking it off the entry lea
 ## Example
 
 ```yaml
-root:
+project:
   ruleset: [warp:boundaries]
   modules:
     app:
@@ -61,8 +61,8 @@ src/ui/page.ts                     imports refund    from outside, counts
 - A use is matched to the declaration, so a name re-exported under another name counts as used when either is imported.
 - A namespace import, `import * as billing from '../billing/index.ts'`, uses every name the file exports.
 - Type-only imports count. Tests don't, since a name only tests import is not part of the API.
-- What the project offers its own users isn't judged: the root's surface, the `entry` of a module directly below the
-  root, and the surface of a `public: true` module.
+- What the project offers its own users isn't judged: the `entry` of a module directly under `project`, and the surface
+  of a `public: true` module.
 - Names that a surface file passes on with `export * from` aren't judged.
 
 ## When not to use it

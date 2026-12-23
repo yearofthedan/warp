@@ -57,7 +57,7 @@ const facts = (path: string, imports: ImportEdge[] = [], exports: Export[] = [])
 });
 
 const yaml = (billing = '') => `
-root:
+project:
   ruleset: { rules: { unused-export: on } }
   modules:
     app:

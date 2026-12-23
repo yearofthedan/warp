@@ -60,7 +60,7 @@ const facts = (path: string, chains: Chain[] = []): FileFacts => ({
 });
 
 const yaml = (domain: string) => `
-root:
+project:
   ruleset: { rules: { export-consumers: { max: 2 } } }
   modules:
     domain: { dir: domain${domain} }

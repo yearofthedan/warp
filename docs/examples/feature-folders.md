@@ -31,7 +31,7 @@ three of `features`' children, so `features` ignores `api` for that rule alone, 
 features share.
 
 ```yaml warp.yaml
-root:
+project:
   modules:
     api: { files: src/api.ts }
     features:

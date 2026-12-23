@@ -1,7 +1,7 @@
 Rule: an inherited test module opens each folder module to its own tests, and when a test imports more, the advice names that module's line and leaves the inherited one as it is.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: [warp:boundaries]
   modules:
     domain: { dir: src/domain }
@@ -60,7 +60,7 @@ warp check
 ```
 
 ```text stdout
-src/domain/order.test.ts:2 [import-outside-reach] src/domain/order.test.ts (test module unit of root.domain src/domain) imports src/db/db.ts (root.db src/db), which is outside unit's reach. Add db to root.domain.unit.dependencies (warp.yaml:4), or move the code. (+2 more in reach)
+src/domain/order.test.ts:2 [import-outside-reach] src/domain/order.test.ts (test module unit of project.domain src/domain) imports src/db/db.ts (project.db src/db), which is outside unit's reach. Add db to project.domain.unit.dependencies (warp.yaml:4), or move the code. (+2 more in reach)
 
 By rule and module:
   import-outside-reach  src/domain:unit  1

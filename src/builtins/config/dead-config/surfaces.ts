@@ -2,7 +2,8 @@ import { type ExposesData, isTestData } from '../../../domain/config/data.ts';
 import { exposesOf } from '../../../domain/surface/exposesOf.ts';
 import { isPublic, type ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding } from '../../../domain/rules/rule.ts';
-import { holdersOf, type Context, instancesOf, type Layer, named, unused, within } from './declarations.ts';
+import { titleOf } from '../../place.ts';
+import { holdersOf, type Context, instancesOf, type Layer, unused, within } from './declarations.ts';
 
 interface Declared {
   declaredIn: string;
@@ -42,7 +43,7 @@ export const unusedSurfaces = (context: Context): Finding[] => {
       return unused(
         context.config,
         `${declaredIn}:${exposes}`,
-        `${declaredIn} ${exposes}, but ${importers} ${holders.map(named).join(', ')} imports it. ${remedy}, or use the module where it is needed.`,
+        `${declaredIn} ${exposes}, but ${importers} ${holders.map(titleOf).join(', ')} imports it. ${remedy}, or use the module where it is needed.`,
         { kind: 'surface', declaredIn, layer, exposes, modules },
       );
     });

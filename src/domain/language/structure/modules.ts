@@ -1,4 +1,4 @@
-import type { Resolved, Scope } from '../names/scope.ts';
+import { type Resolved, projectName, type Scope } from '../names/scope.ts';
 import { moduleOrPackage, packageOf } from '../names/resolve.ts';
 import { bindings, references } from '../names/references.ts';
 import type { State } from './state.ts';
@@ -28,10 +28,18 @@ export const rulesetsAt = (
   return { ...(own ? { ruleset: own } : {}), ...(tests ? { testRuleset: tests } : {}) };
 };
 
+const self = (state: State, scope: Scope, where: string): OfData[] => {
+  if (scope.archetype === projectName && !scope.passes)
+    state.fail(
+      `${where}.of: 'self': the project is not a module, so it has no self. Name the modules these files test, or add inherited: true to give each module its own copy, with files relative to the module's folder`,
+    );
+  return [{ kind: 'self' }];
+};
+
 export const tests = (state: State, scope: Scope, where: string, value: unknown): OfData[] | undefined => {
   if (value === undefined) return undefined;
   return strings(state, `${where}.of`, value).flatMap((entry): OfData[] => {
-    if (entry === 'self') return [{ kind: 'self' }];
+    if (entry === 'self') return self(state, scope, where);
     const [head, ...rest] = entry.split('.');
     const top = head === 'top';
     const [first, ...path] = top ? rest : [head!, ...rest];

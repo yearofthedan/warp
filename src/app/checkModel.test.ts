@@ -64,7 +64,10 @@ const anyOptions = { ...warp, rules: warp.rules.map((rule) => ({ ...rule, parseO
 
 const modelOf = (structure: string, imports: Record<string, readonly Import[]>) => {
   const raw = parse(structure);
-  const { config } = loadConfigData({ ...raw, root: { ruleset: everyRule, ...raw.root } }, { builtins: anyOptions });
+  const { config } = loadConfigData(
+    { ...raw, project: { ruleset: everyRule, ...raw.project } },
+    { builtins: anyOptions },
+  );
   const paths = Object.keys(imports);
   return { config, model: resolveModel(config, folders(paths), paths), project: project(imports) };
 };
@@ -79,7 +82,7 @@ const keys = (findings: readonly { key: string }[]) => findings.map((finding) =>
 describe('rule settings', () => {
   const ruleTree = () => {
     const root = `
-root:
+project:
   ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { file-cycle: { types: count, z: 3 }, module-cycle: off } }
   modules:
     mid: { dir: mid, archetype: mid, ruleset: { rules: { import-outside-reach: { y: 2 } } } }
@@ -116,7 +119,7 @@ archetypes:
     assert.equal(rules.atFile('mid/a/loud.ts', 'import-outside-reach').on, false);
   });
 
-  it('cascades from the root down: each module takes its archetype, then its own ruleset, onto what is above', () => {
+  it('cascades from the project down: each module takes its archetype, then its own ruleset, onto what is above', () => {
     const { rules } = ruleTree();
     assert.equal(rules.atFile('mid/a/rest.ts', 'file-cycle').on, false);
     assert.deepEqual(rules.atFile('mid/a/rest.ts', 'import-outside-reach'), { on: true, options: { x: 1, y: 2 } });
@@ -127,7 +130,7 @@ archetypes:
   it("resets nothing: off and '*': off are settings, and a module below turns a rule back on with its options", () => {
     const { config, model } = modelOf(
       `
-root:
+project:
   ruleset: { rules: { file-cycle: { types: count }, file-cohesion: { maxLines: 50 } } }
   modules:
     legacy:
@@ -184,7 +187,7 @@ root:
   it('silences the findings located where a rule is off', () => {
     const findings = check(
       `
-root:
+project:
   modules:
     domain: { dir: domain }
     generated: { dir: generated, ruleset: { rules: off } }
@@ -208,7 +211,7 @@ describe('placing findings', () => {
   it("names the module of each finding's file, a test module's for a test, and no module for the config", () => {
     const { config } = loadConfigData(
       parse(`
-root:
+project:
   modules:
     domain: { dir: domain, test: { modules: { tests: { files: '*.test.ts' } } } }
     infra: { dir: infra, dependencies: [domain] }
@@ -227,7 +230,7 @@ root:
     assert.deepEqual(
       checkModel(config, model, facts, builtinRules).map((finding) => [finding.file, finding.module]),
       [
-        ['loose.ts', '(root)'],
+        ['loose.ts', '(project)'],
         ['domain/order.ts', 'domain'],
         ['domain/order.test.ts', 'domain:tests'],
         ['warp.yaml', undefined],
@@ -262,7 +265,7 @@ describe('code measures', () => {
   });
   const measuredApp = () => {
     const app = `
-root:
+project:
   ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { cognitive-complexity: { max: 20 } } }
   modules:
     scripts: { files: 'scripts/*.ts', exposes: [], ruleset: { rules: { cognitive-complexity: off } } }
@@ -284,7 +287,7 @@ root:
   });
 
   it("falls back to the rule's defaults", () => {
-    const plain = "root: { modules: { src: { files: '*.ts', exposes: [] } } }";
+    const plain = "project: { modules: { src: { files: '*.ts', exposes: [] } } }";
     const measured = [complex('a.ts', 16), complex('b.ts', 15)];
     const { config, model } = modelOf(plain, Object.fromEntries(measured.map((file) => [file.path, []])));
     assert.deepEqual(keys(checkModel(config, model, { files: measured }, builtinRules)), [
@@ -296,7 +299,7 @@ root:
 describe('cycles', () => {
   const loopingApp = () => {
     const app = `
-root:
+project:
   modules:
     domain: { dir: domain }
     infra: { dir: infra, dependencies: [domain] }
@@ -337,7 +340,7 @@ archetypes:
   const cycles = (rules = '') => {
     const { app } = loopingApp();
     const ruleset = `\n  ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { ${rules} } }`;
-    return check(app.replace('root:', `root:${ruleset}`), imports).filter(
+    return check(app.replace('project:', `project:${ruleset}`), imports).filter(
       (finding) => finding.rule !== 'import-outside-reach',
     );
   };
@@ -398,13 +401,18 @@ archetypes:
     assert.deepEqual(others, []);
     assert.deepEqual(
       [loop!.key, loop!.file, loop!.line, loop!.value],
-      ['module-cycle:(root):main+domain+infra', 'domain/m.ts', 2, 9],
+      ['module-cycle:(project):main+domain+infra', 'domain/m.ts', 2, 9],
     );
     assert.equal(
       loop!.message,
-      '(root):main, domain and infra import each other in a loop: (root):main -> domain (main.ts:2 imports domain/u.ts), domain -> (root):main (domain/u.ts:2 imports main.ts), domain -> infra (domain/x.ts:2 imports infra/y.ts, and 3 other imports), infra -> domain (infra/y.ts:2 imports domain/x.ts, and 2 other imports). Break it at one of these imports: move what both sides need into a module they both use, or turn module-cycle off on the module that holds them if they are meant to use each other.',
+      '(project):main, domain and infra import each other in a loop: (project):main -> domain (main.ts:2 imports domain/u.ts), domain -> (project):main (domain/u.ts:2 imports main.ts), domain -> infra (domain/x.ts:2 imports infra/y.ts, and 3 other imports), infra -> domain (infra/y.ts:2 imports domain/x.ts, and 2 other imports). Break it at one of these imports: move what both sides need into a module they both use, or turn module-cycle off on the module that holds them if they are meant to use each other.',
     );
-    assert.deepEqual(loop!.parts, ['(root):main->domain', 'domain->(root):main', 'domain->infra', 'infra->domain']);
+    assert.deepEqual(loop!.parts, [
+      '(project):main->domain',
+      'domain->(project):main',
+      'domain->infra',
+      'infra->domain',
+    ]);
     assert.deepEqual(
       loop!.sites!.map(({ file, line }) => `${file}:${line}`),
       [
@@ -430,8 +438,8 @@ archetypes:
     assert.deepEqual(
       [module, modules, crossing.map(({ from, to, edges }) => [from, to, edges.length])],
       [
-        '(root)',
-        ['(root):main', 'domain', 'infra'],
+        '(project)',
+        ['(project):main', 'domain', 'infra'],
         [
           ['main.ts', 'domain/u.ts', 1],
           ['domain/u.ts', 'main.ts', 1],
@@ -449,7 +457,7 @@ archetypes:
 
   it('leaves out the imports of a file where file-cycle is off, and the loop when all of them are', () => {
     const app = (rules: string, a = '') => `
-root:
+project:
   ruleset: { rules: { ${rules} } }
   modules: { a: { dir: a${a} }, b: { dir: b } }
 `;
@@ -464,7 +472,7 @@ root:
 
   it('leaves out the imports of a module where the rule is off, and the loop when all of them are', () => {
     const off = 'ruleset: { rules: { module-cycle: off } }';
-    const app = (a: string, root = '') => `root: { ${root}modules: { a: { dir: a${a} }, b: { dir: b } } }`;
+    const app = (a: string, root = '') => `project: { ${root}modules: { a: { dir: a${a} }, b: { dir: b } } }`;
     const looping = { 'a/a.ts': ['b/b.ts'], 'b/b.ts': ['a/a.ts'] };
     const moduleCycles = (yaml: string) => check(yaml, looping).filter((finding) => finding.rule === 'module-cycle');
     const [loop] = moduleCycles(app(`, ${off}`));
@@ -483,7 +491,7 @@ root:
   it("leaves type-only imports out where types is 'ignore'", () => {
     const ignored = cycles('file-cycle: { types: ignore }, module-cycle: { types: ignore }');
     assert.ok(!keys(ignored).includes('file-cycle:domain/t.ts+infra/z.ts'));
-    const loop = ignored.find((finding) => finding.key === 'module-cycle:(root):main+domain+infra')!;
+    const loop = ignored.find((finding) => finding.key === 'module-cycle:(project):main+domain+infra')!;
     assert.equal(loop.value, 8);
   });
 

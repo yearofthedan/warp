@@ -58,11 +58,11 @@ const paths = [
 
 const load = (yaml: string) => {
   const raw = parse(yaml);
-  return compileConfig({ ...raw, root: { ruleset: { rules: { 'function-cohesion': 'on' } }, ...raw.root } });
+  return compileConfig({ ...raw, project: { ruleset: { rules: { 'function-cohesion': 'on' } }, ...raw.project } });
 };
 
 const shopYaml = `
-root:
+project:
   modules:
     domain:
       dir: src/domain
@@ -111,7 +111,7 @@ describe('test modules', () => {
     assert.deepEqual(Object.fromEntries(paths.map((file) => [file, owner(file)])), {
       'e2e/flow.test.ts': 'test e2e',
       'e2e/steps.ts': 'test e2e',
-      'src/main.ts': 'code (root):main',
+      'src/main.ts': 'code (project):main',
       'src/domain/order.ts': 'code src/domain',
       'src/domain/order.test.ts': 'test src/domain:tests',
       'src/seed/orders.ts': 'test src/seed',
@@ -133,7 +133,7 @@ describe('test modules', () => {
     assert.equal(verdict('src/a/a.test.ts', 'src/a/a.ts'), 'allowed: src/a uses src/a:logic');
     assert.equal(verdict('src/a/a.test.ts', 'src/a/b/b.dom.ts'), 'allowed: src/a uses src/a/b');
     assert.equal(verdict('src/a/a.test.ts', 'src/a/b/b.ts'), 'private to src/a/b');
-    assert.equal(verdict('src/a/a.test.ts', 'src/domain/order.ts'), 'allowed: root.cards uses domain');
+    assert.equal(verdict('src/a/a.test.ts', 'src/domain/order.ts'), 'allowed: project.cards uses domain');
   });
 
   it('reach a test module only where their dependencies name it, or a group they name holds it', () => {
@@ -144,7 +144,7 @@ describe('test modules', () => {
     assert.equal(verdict('src/a/a.dsl.ts', 'src/a/a.test.ts'), 'not-in-dependencies');
     assert.equal(
       verdict('src/a/b/b.test.ts', 'src/seed/orders.ts'),
-      'allowed: tests uses testing (input of src/a/b = root.test.provides.testing)',
+      'allowed: tests uses testing (input of src/a/b = project.test.provides.testing)',
     );
     assert.equal(verdict('src/domain/order.test.ts', 'src/seed/orders.ts'), 'allowed: tests uses seed');
     assert.equal(verdict('src/a/a.dsl.ts', 'src/seed/orders.ts'), 'not-in-dependencies');
@@ -153,7 +153,7 @@ describe('test modules', () => {
   it('open the module that declares them only when of names self, and otherwise reach as any module does', () => {
     const { verdict } = shop();
     assert.equal(verdict('src/a/a.test.ts', 'src/a/a.ts'), 'allowed: src/a uses src/a:logic');
-    assert.equal(verdict('src/seed/orders.ts', 'src/domain/order.ts'), 'allowed: root.seed uses domain');
+    assert.equal(verdict('src/seed/orders.ts', 'src/domain/order.ts'), 'allowed: project.seed uses domain');
     assert.equal(verdict('src/seed/orders.ts', 'src/a/a.dom.ts'), 'not-in-dependencies');
     const plain = shop(shopYaml.replace("tests: { files: '*.test.ts', of: [self], ", "tests: { files: '*.test.ts', "));
     assert.equal(plain.verdict('src/a/a.test.ts', 'src/a/a.ts'), 'not-in-dependencies');
@@ -169,8 +169,8 @@ describe('test modules', () => {
 
   it("let a test reach another module's test code through a test surface, which production code never may", () => {
     const { verdict } = shop();
-    assert.equal(verdict('e2e/flow.test.ts', 'src/a/a.dsl.ts'), 'allowed: root.e2e uses cards');
-    assert.equal(verdict('e2e/flow.test.ts', 'src/a/a.dom.ts'), 'allowed: root.e2e uses cards');
+    assert.equal(verdict('e2e/flow.test.ts', 'src/a/a.dsl.ts'), 'allowed: project.e2e uses cards');
+    assert.equal(verdict('e2e/flow.test.ts', 'src/a/a.dom.ts'), 'allowed: project.e2e uses cards');
     assert.equal(verdict('src/main.ts', 'src/a/a.dom.ts'), 'allowed: main uses cards.render');
     assert.equal(verdict('src/main.ts', 'src/a/a.dsl.ts'), 'test');
     assert.equal(verdict('src/a/a.ts', 'src/a/a.test.ts'), 'test');
@@ -180,7 +180,7 @@ describe('test modules', () => {
     const files_ = ['src/ui/card/card.ts', 'src/ui/card/card.dsl.ts', 'e2e/flow.test.ts'];
     const judge = (ui: string) => {
       const config = load(`
-root:
+project:
   modules:
     ui: { dir: src/ui, archetype: ui }
   test: { modules: { e2e: { dir: e2e, dependencies: [ui] } } }
@@ -220,7 +220,7 @@ ${ui}`);
   });
 
   it('leave a file no test module claims to production, loose where no files module matches it', () => {
-    const config = load('root: { modules: { main: { files: main.ts } } }');
+    const config = load('project: { modules: { main: { files: main.ts } } }');
     const all = ['main.ts', 'main.test.ts'];
     const model = resolveModel(config, folders(all), all);
     assert.equal(model.isTest('main.test.ts'), false);
@@ -229,7 +229,7 @@ ${ui}`);
 
   it("give a file several test modules claim to the longer literal ending, refuse ties, and leave a dir test module's folder to it", () => {
     const config = load(`
-root:
+project:
   test:
     modules:
       e2e: { dir: e2e }
@@ -242,12 +242,12 @@ root:
     const model = resolveModel(config, folders(claimed), claimed);
     assert.deepEqual(
       claimed.map((file) => model.moduleOf(file)!.id),
-      ['(root):journeys', '(root):helpers', 'e2e'],
+      ['(project):journeys', '(project):helpers', 'e2e'],
     );
     assert.deepEqual(
       failures(() => resolveModel(config, folders(['b.test.ts']), ['b.test.ts'])),
       [
-        "b.test.ts: claimed by root's test modules unit and specs, which are equally specific; narrow one of their patterns",
+        "b.test.ts: claimed by project's test modules unit and specs, which are equally specific; narrow one of their patterns",
       ],
     );
   });
@@ -282,7 +282,7 @@ root:
     assert.deepEqual(
       failures(() =>
         load(`
-root:
+project:
   modules:
     five: { dir: five, archetype: shared }
     odd: { dir: odd, archetype: odd }
@@ -312,7 +312,7 @@ archetypes:
     assert.deepEqual(
       failures(() =>
         load(`
-root:
+project:
   modules:
     parts: { dir: '*', archetype: part }
     main: { files: main.ts, dependencies: [parts.dsl] }
@@ -333,7 +333,7 @@ archetypes:
       ),
       [
         "part.exposes: 'kit': kit is a test module, and exposes is production code: name it in test.exposes",
-        "root.main.dependencies: 'parts.dsl': dsl is a test surface of parts (part), which only test code may name",
+        "project.main.dependencies: 'parts.dsl': dsl is a test surface of parts (part), which only test code may name",
       ],
     );
   });
@@ -356,7 +356,7 @@ describe('test modules with modules inside', () => {
   const site = (edit = (yaml: string) => yaml) => {
     const config = load(
       edit(`
-root:
+project:
   modules:
     domain: { dir: src/domain }
     main: { files: src/main.ts, dependencies: [domain] }
@@ -388,9 +388,9 @@ archetypes:
   it('hold the files their own test modules leave, which no test module above them claims', () => {
     const { model } = site();
     assert.deepEqual(Object.fromEntries(tree.map((file) => [file, model.moduleOf(file)!.id])), {
-      'src/main.ts': '(root):main',
+      'src/main.ts': '(project):main',
       'src/domain/order.ts': 'src/domain',
-      'src/domain/order.test.ts': '(root):tests',
+      'src/domain/order.test.ts': '(project):tests',
       'test-helpers/setup.ts': 'test-helpers',
       'test-helpers/setup.test.ts': 'test-helpers',
       'test-helpers/order.fixture.ts': 'test-helpers:fixtures',
@@ -413,7 +413,7 @@ archetypes:
       verdict('test-helpers/order.fixture.ts', 'test-helpers/drivers/order.driver.ts'),
       'not-in-dependencies',
     );
-    assert.equal(verdict('test-helpers/setup.ts', 'src/domain/order.ts'), 'allowed: root.helpers uses domain');
+    assert.equal(verdict('test-helpers/setup.ts', 'src/domain/order.ts'), 'allowed: project.helpers uses domain');
     assert.equal(
       verdict('test-helpers/setup.ts', 'test-helpers/drivers/order.driver.ts'),
       'allowed: test-helpers uses test-helpers/drivers',
@@ -425,7 +425,7 @@ archetypes:
     const { verdict } = site((yaml) =>
       yaml.replace('dependencies: [testing], modules', 'dependencies: [testing, domain], modules'),
     );
-    assert.equal(verdict('e2e/checkout.test.ts', 'src/domain/order.ts'), 'allowed: root.e2e uses domain');
+    assert.equal(verdict('e2e/checkout.test.ts', 'src/domain/order.ts'), 'allowed: project.e2e uses domain');
     assert.equal(verdict('e2e/checkout.dsl.ts', 'src/domain/order.ts'), 'not-in-dependencies');
     assert.equal(verdict('test-helpers/order.fixture.ts', 'src/domain/order.ts'), 'not-in-dependencies');
   });

@@ -27,8 +27,8 @@ describe('check', () => {
     assert.deepEqual(findings.map((finding) => finding.key).sort(), [
       'cognitive-complexity:src/app/handle.ts:grade',
       'cross-module-reexport:src/app/index.ts->src/domain/order.ts',
-      'dead-config:grant:root.adapters.dependencies->app',
-      'dead-config:unimported:root.app',
+      'dead-config:grant:project.adapters.dependencies->app',
+      'dead-config:unimported:project.app',
       'file-cohesion:src/app/handle.ts',
       'file-cohesion:src/domain/pricing.ts',
       'file-cycle:src/adapters/db/orderRepo.ts+src/adapters/index.ts+src/domain/order.ts',

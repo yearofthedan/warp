@@ -68,7 +68,7 @@ const ui = `
         tests: { files: '*.test.ts' }`;
 
 const app = ({ extra = '', archetype = ui } = {}) => `
-root:
+project:
   modules:
     domain: { dir: domain }
     ports: { dir: ports, dependencies: [domain] }
@@ -99,7 +99,7 @@ const check = (
   const all = options.files ?? paths;
   const raw = parse(structure);
   const ruleset = { rules: { 'dead-config': 'on', ...options.rules } };
-  const { config } = loadConfigData({ ...raw, root: { ruleset, ...raw.root } });
+  const { config } = loadConfigData({ ...raw, project: { ruleset, ...raw.project } });
   const project = {
     files: [...analyzed, ...all.filter((file) => !analyzed.some((f) => f.path === file)).map((file) => facts(file))],
   };
@@ -124,14 +124,14 @@ describe(rule, () => {
       [
         {
           rule,
-          key: `${rule}:grant:root.ports.dependencies->domain`,
+          key: `${rule}:grant:project.ports.dependencies->domain`,
           file: 'warp.yaml',
           line: 1,
           value: 1,
-          message: 'root.ports.dependencies names domain, but nothing in ports imports through it. Remove it.',
+          message: 'project.ports.dependencies names domain, but nothing in ports imports through it. Remove it.',
           details: {
             kind: 'grant',
-            declaredIn: 'root.ports.dependencies',
+            declaredIn: 'project.ports.dependencies',
             layer: 'production',
             using: 'domain',
             modules: ['ports'],
@@ -143,7 +143,7 @@ describe(rule, () => {
 
   it('reports a fence entry that nothing inside imports through, and counts one a module inside imports through', () => {
     const structure = `
-root:
+project:
   modules:
     domain: { dir: domain }
     adapters:
@@ -163,15 +163,15 @@ root:
     assert.deepEqual(
       check(structure, analyzed, { files }).map((finding) => finding.message),
       [
-        'root.adapters.dependencies names npm:yaml, but nothing in adapters imports through it. Remove it.',
-        'root.adapters.test.dependencies names npm:vitest, but nothing in adapters imports through it. Remove it.',
+        'project.adapters.dependencies names npm:yaml, but nothing in adapters imports through it. Remove it.',
+        'project.adapters.test.dependencies names npm:vitest, but nothing in adapters imports through it. Remove it.',
       ],
     );
   });
 
   it("counts a fence's test entries by the test code inside, and moves a production entry only test code imports through", () => {
     const structure = `
-root:
+project:
   modules:
     domain: { dir: domain }
     ports: { dir: ports }
@@ -200,16 +200,16 @@ root:
     assert.deepEqual(
       check(structure, analyzed, { files }).map((finding) => finding.message),
       [
-        'root.adapters.dependencies names npm:yaml, but only test code in adapters imports through it. Move it to root.adapters.test.dependencies.',
-        'root.adapters.dependencies names ports, but only test code in adapters imports through it. Move it to root.adapters.test.dependencies.',
-        'root.adapters.test.dependencies names npm:vitest, but nothing in adapters imports through it. Remove it.',
+        'project.adapters.dependencies names npm:yaml, but only test code in adapters imports through it. Move it to project.adapters.test.dependencies.',
+        'project.adapters.dependencies names ports, but only test code in adapters imports through it. Move it to project.adapters.test.dependencies.',
+        'project.adapters.test.dependencies names npm:vitest, but nothing in adapters imports through it. Remove it.',
       ],
     );
   });
 
   it('judges the entries of a fence around test code by that test code', () => {
     const structure = `
-root:
+project:
   modules:
     domain: { dir: domain }
   test:
@@ -226,15 +226,15 @@ root:
         (finding) => finding.message,
       ),
       [
-        'root.helpers.dependencies names npm:yaml, but nothing in helpers imports through it. Remove it.',
-        'root.helpers.seeds.dependencies names npm:yaml, but nothing in helpers/seeds imports through it. Remove it.',
+        'project.helpers.dependencies names npm:yaml, but nothing in helpers imports through it. Remove it.',
+        'project.helpers.seeds.dependencies names npm:yaml, but nothing in helpers/seeds imports through it. Remove it.',
       ],
     );
   });
 
   it('counts a fence entry used once a module inside imports through it, an input bound to a package included', () => {
     const structure = `
-root:
+project:
   modules:
     ui: { dir: ui, archetype: feature, dependencies: { lib: 'node:*' } }
 archetypes:
@@ -256,7 +256,7 @@ archetypes:
   it('counts a package using once any file it covers imports the package', () => {
     const main = facts('main.ts', ['ui/card/card.ts', 'ui/list/list.ts', 'ui/view.ts', 'ports/store.ts']);
     assert.deepEqual(keys(check(app(), [...without('main.ts'), main])), [
-      `${rule}:grant:root.main.dependencies->npm:react`,
+      `${rule}:grant:project.main.dependencies->npm:react`,
     ]);
   });
 
@@ -285,8 +285,8 @@ archetypes:
       check(app(), [...without('main.test.ts'), test]).map((finding) => [finding.key, finding.message]),
       [
         [
-          `${rule}:grant:root.test.provides.testing->npm:vitest`,
-          'root.test.provides.testing names npm:vitest, but nothing in the modules that take testing imports through it. Remove it.',
+          `${rule}:grant:project.test.provides.testing->npm:vitest`,
+          'project.test.provides.testing names npm:vitest, but nothing in the modules that take testing imports through it. Remove it.',
         ],
       ],
     );
@@ -294,7 +294,7 @@ archetypes:
 
   it('flags only the entries of a group that nothing imports through', () => {
     const grouped = app().replace('testing: [npm:vitest]', 'testing: [npm:vitest, npm:chai]');
-    assert.deepEqual(keys(check(grouped, used)), [`${rule}:grant:root.test.provides.testing->npm:chai`]);
+    assert.deepEqual(keys(check(grouped, used)), [`${rule}:grant:project.test.provides.testing->npm:chai`]);
   });
 
   it('counts a require filled by a group named like it as used once an instance imports through the group', () => {
@@ -334,8 +334,8 @@ archetypes:
       check(extra, used).map((finding) => [finding.key, finding.message]),
       [
         [
-          `${rule}:grant:root.ui.test.dependencies->domain`,
-          'root.ui.test.dependencies names domain, but nothing in ui imports through it. Remove it.',
+          `${rule}:grant:project.ui.test.dependencies->domain`,
+          'project.ui.test.dependencies names domain, but nothing in ui imports through it. Remove it.',
         ],
       ],
     );
@@ -362,12 +362,12 @@ archetypes:
       findings.map((finding) => [finding.key, finding.message]),
       [
         [
-          `${rule}:grant:root.ports.dependencies->domain`,
-          'root.ports.dependencies names domain, but nothing in ports imports through it. Remove it.',
+          `${rule}:grant:project.ports.dependencies->domain`,
+          'project.ports.dependencies names domain, but nothing in ports imports through it. Remove it.',
         ],
         [
-          `${rule}:surface:root.domain:exposes: { files: [order.ts] }`,
-          'root.domain exposes: { files: [order.ts] }, but nothing outside domain imports it. Write exposes: [] in its place, or use the module where it is needed.',
+          `${rule}:surface:project.domain:exposes: { files: [order.ts] }`,
+          'project.domain exposes: { files: [order.ts] }, but nothing outside domain imports it. Write exposes: [] in its place, or use the module where it is needed.',
         ],
       ],
     );
@@ -375,7 +375,7 @@ archetypes:
 
   it('flags exposes: all as the default, whether or not anything imports the module', () => {
     const structure = `
-root:
+project:
   modules:
     domain: { dir: domain, exposes: all }
     main: { files: main.ts, dependencies: [domain], exposes: all }
@@ -386,36 +386,38 @@ root:
     assert.deepEqual(
       findings.map((finding) => finding.key),
       [
-        `${rule}:default:root.domain:exposes: all`,
-        `${rule}:default:root.main:exposes: all`,
-        `${rule}:default:root.tests:exposes: all`,
-        `${rule}:unimported:root.main`,
+        `${rule}:default:project.domain:exposes: all`,
+        `${rule}:default:project.main:exposes: all`,
+        `${rule}:default:project.tests:exposes: all`,
+        `${rule}:unimported:project.main`,
       ].toSorted((one, other) => keys(findings).indexOf(one) - keys(findings).indexOf(other)),
     );
-    const main = findings.find((finding) => finding.key.includes('root.main'))!;
+    const main = findings.find((finding) => finding.key.includes('project.main'))!;
     assert.equal(
       main.message,
-      'root.main exposes: all, which is what a module does without exposes. Remove it, or list what other modules may import.',
+      'project.main exposes: all, which is what a module does without exposes. Remove it, or list what other modules may import.',
     );
     assert.deepEqual(main.details, {
       kind: 'default',
-      declaredIn: 'root.main',
+      declaredIn: 'project.main',
       layer: 'production',
       exposes: 'exposes: all',
-      modules: ['(root):main'],
+      modules: ['(project):main'],
     });
     const off = structure.replace(
       'exposes: all }\n    main',
       `exposes: all, ruleset: { rules: { ${rule}: off } } }\n    main`,
     );
     assert.ok(
-      !keys(check(off, [facts('main.ts', ['domain/order.ts'])], { files })).some((key) => key.includes('root.domain')),
+      !keys(check(off, [facts('main.ts', ['domain/order.ts'])], { files })).some((key) =>
+        key.includes('project.domain'),
+      ),
     );
   });
 
   it('leaves exposes: all on test code whose test surfaces would otherwise be all it offers', () => {
     const structure = `
-root:
+project:
   test: { modules: { helpers: { dir: helpers, archetype: kit } } }
 archetypes:
   kit:
@@ -478,12 +480,12 @@ archetypes:
           "ui.driver matches no files: files: '*.driver.ts' finds nothing in ui. Fix the pattern, or remove the module.",
         ],
         [
-          `${rule}:empty:root.legacy`,
-          'root.legacy matches no files: dir: legacy finds nothing in the root. Fix the pattern, or remove the module.',
+          `${rule}:empty:project.legacy`,
+          'project.legacy matches no files: dir: legacy finds nothing in the project. Fix the pattern, or remove the module.',
         ],
         [
-          `${rule}:empty:root.styles`,
-          "root.styles matches no files: files: '*.css' finds nothing in the root. Fix the pattern, or remove the module.",
+          `${rule}:empty:project.styles`,
+          "project.styles matches no files: files: '*.css' finds nothing in the project. Fix the pattern, or remove the module.",
         ],
       ],
     );
@@ -493,7 +495,9 @@ archetypes:
     const test = facts('main.test.ts', ['ui/view.driver.ts'], ['vitest']);
     assert.deepEqual(
       check(app(), [...without('main.test.ts'), test]).map((finding) => finding.message),
-      ['root.mainTests.dependencies names npm:jsdom, but nothing in (root):mainTests imports through it. Remove it.'],
+      [
+        'project.mainTests.dependencies names npm:jsdom, but nothing in (project):mainTests imports through it. Remove it.',
+      ],
     );
   });
 
@@ -501,7 +505,7 @@ archetypes:
     const store = facts('ports/store.ts');
     store.imports = [{ ...facts('x', ['domain/order.ts']).imports[0]!, from: 'ports/store.ts', via: 'ui/view.ts' }];
     assert.deepEqual(keys(check(app(), [...without('ports/store.ts'), store])), [
-      `${rule}:grant:root.ports.dependencies->domain`,
+      `${rule}:grant:project.ports.dependencies->domain`,
     ]);
   });
 
@@ -549,7 +553,7 @@ archetypes:
 
   it("counts a top-level module's entry as used, since the package's users import it", () => {
     const root = `
-root:
+project:
   modules:
     package: { dir: src, archetype: package }
 archetypes:
@@ -567,7 +571,7 @@ archetypes:
 
   it('judges an entry below the top level, shown as written', () => {
     const root = `
-root:
+project:
   modules:
     package: { dir: src, archetype: package }
 archetypes:
@@ -585,7 +589,7 @@ archetypes:
   describe('with inherited test modules', () => {
     const files = ['domain/order.ts', 'domain/order.test.ts', 'ports/store.ts', 'ports/store.test.ts', 'kit/seed.ts'];
     const defaulted = ({ names = 'testing', more = '', ports = '' } = {}) => `
-root:
+project:
   modules:
     domain: { dir: domain, public: true }
     ports: { dir: ports, public: true${ports} }
@@ -607,7 +611,7 @@ root:
     it('passes a module named directly, wherever it is inherited', () => {
       assert.deepEqual(
         check(defaulted({ names: 'kit, npm:vitest' }), tests, { files }).map((finding) => finding.key),
-        [`${rule}:grant:root.test.provides.testing->kit`, `${rule}:grant:root.test.provides.testing->npm:vitest`],
+        [`${rule}:grant:project.test.provides.testing->kit`, `${rule}:grant:project.test.provides.testing->npm:vitest`],
       );
     });
 
@@ -617,8 +621,8 @@ root:
         findings.map((finding) => [finding.key, finding.message]),
         [
           [
-            `${rule}:grant:root.tests.dependencies->npm:jsdom`,
-            'root.tests.dependencies names npm:jsdom, but nothing in domain:tests, ports:tests imports through it. Remove it.',
+            `${rule}:grant:project.tests.dependencies->npm:jsdom`,
+            'project.tests.dependencies names npm:jsdom, but nothing in domain:tests, ports:tests imports through it. Remove it.',
           ],
         ],
       );
@@ -627,7 +631,7 @@ root:
     it("flags what a module's own line adds and nothing uses, at that line", () => {
       const ports = ', test: { modules: { tests: { dependencies: [domain] } } }';
       assert.deepEqual(keys(check(defaulted({ ports }), tests, { files })), [
-        `${rule}:grant:root.ports.tests.dependencies->domain`,
+        `${rule}:grant:project.ports.tests.dependencies->domain`,
       ]);
     });
 
@@ -639,11 +643,11 @@ root:
       assert.deepEqual(
         findings.map((finding) => finding.message),
         [
-          "root.slow matches no files: files: '**/*.slow.ts' finds nothing in any module that inherits it from the root. Fix the pattern, or remove the module.",
-          "root.ports.tests adds to the inherited tests, but files: '**/*.test.ts' finds nothing in ports. Remove it.",
+          "project.slow matches no files: files: '**/*.slow.ts' finds nothing in any module that inherits it from the project. Fix the pattern, or remove the module.",
+          "project.ports.tests adds to the inherited tests, but files: '**/*.test.ts' finds nothing in ports. Remove it.",
         ],
       );
-      const off = defaulted({ more }).replace('root:\n', 'root:\n  ruleset: { rules: { dead-config: off } }\n');
+      const off = defaulted({ more }).replace('project:\n', 'project:\n  ruleset: { rules: { dead-config: off } }\n');
       assert.deepEqual(check(off, tests, { files }), []);
     });
 
@@ -661,10 +665,10 @@ root:
     const extra = `
     styles: { files: ['*.css', '*.scss'] }`;
     const findings = check(app({ extra }), used);
-    assert.deepEqual(keys(findings), [`${rule}:empty:root.styles`]);
+    assert.deepEqual(keys(findings), [`${rule}:empty:project.styles`]);
     assert.equal(
       findings[0]!.message,
-      "root.styles matches no files: files: ['*.css', '*.scss'] finds nothing in the root. Fix the pattern, or remove the module.",
+      "project.styles matches no files: files: ['*.css', '*.scss'] finds nothing in the project. Fix the pattern, or remove the module.",
     );
     assert.deepEqual(check(app({ extra }), used, { rules: { [rule]: 'off' } }), []);
   });
@@ -687,7 +691,7 @@ root:
         .map((finding) => [finding.key, finding.message]);
 
     const pair = (domain = '', extra = '') => `
-root:
+project:
   modules:
     domain: { dir: domain${domain} }
     main: { files: main.ts, dependencies: [${domain === '' ? 'domain' : ''}], exposes: [] }${extra}
@@ -697,14 +701,14 @@ root:
 
     it('is reported when only its own files import it', () => {
       const findings = check(pair(), [inside], { files });
-      const finding = findings.find((candidate) => candidate.key === `${rule}:unimported:root.domain`)!;
+      const finding = findings.find((candidate) => candidate.key === `${rule}:unimported:project.domain`)!;
       assert.equal(
         finding.message,
-        'root.domain is open, but nothing outside domain imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.',
+        'project.domain is open, but nothing outside domain imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.',
       );
       assert.deepEqual(finding.details, {
         kind: 'unimported',
-        declaredIn: 'root.domain',
+        declaredIn: 'project.domain',
         layer: 'production',
         modules: ['domain'],
       });
@@ -732,13 +736,21 @@ root:
     });
 
     it('counts a test that names it in dependencies, and not one that opens it with of', () => {
-      const tested = (tests: string) => pair('', `\n  test: { modules: { tests: { files: '*.test.ts', ${tests} } } }`);
-      const analyzed = [facts('main.test.ts', ['domain/order.ts'])];
-      const all = [...files, 'main.test.ts'];
+      const tested = (tests: string) => `
+project:
+  modules:
+    app:
+      dir: app
+      exposes: []
+      modules: { domain: { dir: domain }, main: { files: main.ts, dependencies: [domain], exposes: [] } }
+      test: { modules: { tests: { files: '*.test.ts', ${tests} } } }
+`;
+      const analyzed = [facts('app/main.test.ts', ['app/domain/order.ts'])];
+      const all = ['app/domain/order.ts', 'app/main.ts', 'app/main.test.ts'];
       assert.deepEqual(unimported(tested('dependencies: [domain]'), analyzed, all), []);
       assert.deepEqual(
         unimported(tested('of: [self]'), analyzed, all).map(([key]) => key),
-        [`${rule}:unimported:root.domain`],
+        [`${rule}:unimported:project.app.domain`],
       );
     });
 
@@ -750,7 +762,7 @@ root:
 
     it('is reported only at the outermost module, or at the inner one when a sibling inside is imported', () => {
       const nested = `
-root:
+project:
   modules:
     adapters: { dir: adapters, modules: { db: { dir: db }, git: { dir: git } } }
     main: { files: main.ts, dependencies: [adapters], exposes: [] }
@@ -758,31 +770,33 @@ root:
       const all = ['adapters/index.ts', 'adapters/db/db.ts', 'adapters/git/git.ts', 'main.ts'];
       const reported = (analyzed: FileFacts[]) => unimported(nested, analyzed, all).map(([key]) => key);
       assert.deepEqual(reported([facts('adapters/index.ts', ['adapters/db/db.ts'])]), [
-        `${rule}:unimported:root.adapters`,
+        `${rule}:unimported:project.adapters`,
       ]);
-      assert.deepEqual(reported([facts('main.ts', ['adapters/db/db.ts'])]), [`${rule}:unimported:root.adapters.git`]);
+      assert.deepEqual(reported([facts('main.ts', ['adapters/db/db.ts'])]), [
+        `${rule}:unimported:project.adapters.git`,
+      ]);
     });
 
     it('passes a public module and the modules around it, and judges those inside that it does not list', () => {
       const outer = (own: string, inner = '') => `
-root:
+project:
   modules:
     adapters: { dir: adapters${own}, modules: { cli: { files: 'cli.ts'${inner} }, db: { dir: db } } }
 `;
       const all = ['adapters/cli.ts', 'adapters/db/db.ts'];
       const reported = (structure: string) => unimported(structure, [], all).map(([key]) => key);
-      assert.deepEqual(reported(outer('')), [`${rule}:unimported:root.adapters`]);
-      assert.deepEqual(reported(outer('', ', public: true')), [`${rule}:unimported:root.adapters.db`]);
+      assert.deepEqual(reported(outer('')), [`${rule}:unimported:project.adapters`]);
+      assert.deepEqual(reported(outer('', ', public: true')), [`${rule}:unimported:project.adapters.db`]);
       assert.deepEqual(reported(outer(', public: true')), [
-        `${rule}:unimported:root.adapters.cli`,
-        `${rule}:unimported:root.adapters.db`,
+        `${rule}:unimported:project.adapters.cli`,
+        `${rule}:unimported:project.adapters.db`,
       ]);
-      assert.deepEqual(reported(outer(', public: true, exposes: [cli]')), [`${rule}:unimported:root.adapters.db`]);
+      assert.deepEqual(reported(outer(', public: true, exposes: [cli]')), [`${rule}:unimported:project.adapters.db`]);
     });
 
     it('counts what a public module lists as used, whichever instance of an archetype is public', () => {
       const structure = (mark: string) => `
-root:
+project:
   modules:
     domain: { dir: domain, exposes: { files: order.ts }${mark} }
     ports: { dir: ports, archetype: port${mark} }
@@ -793,14 +807,14 @@ archetypes:
       const all = ['domain/order.ts', 'ports/store.ts', 'ui/view.ts'];
       assert.deepEqual(keys(check(structure(''), [], { files: all })).sort(), [
         `${rule}:surface:port:exposes: { files: [*.ts] }`,
-        `${rule}:surface:root.domain:exposes: { files: [order.ts] }`,
+        `${rule}:surface:project.domain:exposes: { files: [order.ts] }`,
       ]);
       assert.deepEqual(check(structure(', public: true'), [], { files: all }), []);
     });
 
     it('takes public on an archetype for each of its instances', () => {
       const structure = `
-root:
+project:
   modules: { features: { dir: '*', archetype: feature } }
 archetypes:
   feature: { public: true }
@@ -810,7 +824,7 @@ archetypes:
     });
 
     const folder = (kind = '', ruleset = '') => `
-root:
+project:
   modules:
     features: { dir: '*'${kind} }
     main: { files: main.ts, dependencies: [features], exposes: [] }
@@ -821,13 +835,13 @@ archetypes:
 
     it('is named as one folder of a declaration whose other folders are imported', () => {
       const message =
-        'root.features holds refunds, but nothing outside refunds imports it. Remove refunds, or import it where it is needed.';
-      const expected = [[`${rule}:unimported:root.features:refunds`, message]];
+        'project.features holds refunds, but nothing outside refunds imports it. Remove refunds, or import it where it is needed.';
+      const expected = [[`${rule}:unimported:project.features:refunds`, message]];
       const analyzed = [facts('main.ts', ['orders/a.ts'])];
       assert.deepEqual(unimported(folder(), analyzed, features), expected);
       assert.deepEqual(check(folder(), analyzed, { files: features })[0]!.details, {
         kind: 'unimported',
-        declaredIn: 'root.features',
+        declaredIn: 'project.features',
         layer: 'production',
         modules: ['refunds'],
       });
@@ -838,7 +852,7 @@ archetypes:
       const message = (site: string) =>
         `${site} is open, but nothing outside orders, refunds imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.`;
       assert.deepEqual(unimported(folder(), [], features), [
-        [`${rule}:unimported:root.features`, message('root.features')],
+        [`${rule}:unimported:project.features`, message('project.features')],
       ]);
       assert.deepEqual(unimported(folder(', archetype: feature'), [], features), [
         [`${rule}:unimported:feature`, message('feature')],
@@ -854,7 +868,7 @@ archetypes:
 
   describe('requires', () => {
     const nested = `
-root:
+project:
   modules:
     log: { dir: log }
     ui: { dir: ui, archetype: ui, dependencies: [log] }
@@ -902,7 +916,7 @@ archetypes:
         .replace('    log: { dir: log }', '    log: { dir: log }\n    other: { dir: other }');
       const findings = check(extra, [facts('ui/a/a.ts', ['log/log.ts'])], { files: [...files, 'other/o.ts'] });
       assert.deepEqual(keys(findings.filter((finding) => finding.key.includes(':grant:'))), [
-        `${rule}:grant:root.ui.dependencies->other`,
+        `${rule}:grant:project.ui.dependencies->other`,
       ]);
     });
 

@@ -1,7 +1,7 @@
 Rule: {name} inside an inline module of an archetype is the instance's folder name.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
@@ -30,11 +30,11 @@ warp model
 ```
 
 ```text stdout
-(root)  root: root
+project
   src/cart  feats: feat {name=cart}
     src/cart/sub  sub: feat.sub {name=cart}
       src/cart/sub:entry  1 file
       src/cart/sub:rest  1 file
 
-5 modules, 2 files, 0 loose.
+4 modules, 2 files, 0 loose.
 ```

@@ -48,7 +48,7 @@ const paths = [
 ];
 
 const yaml = `
-root:
+project:
   modules:
     helpers: { files: 'src/help/*.ts', exposes: { files: src/help/a.ts } }
     domain: { dir: src/domain, exposes: { files: order.ts } }
@@ -92,24 +92,24 @@ const advice = (from: string, to: string, files = paths, text = yaml): string =>
 
 describe('fixes for an import outside reach', () => {
   it('names the dependencies, nearest first, whose module can name the target', () => {
-    assert.equal(advice('src/main.ts', 'src/domain/order.ts'), 'add domain to root.main.dependencies');
+    assert.equal(advice('src/main.ts', 'src/domain/order.ts'), 'add domain to project.main.dependencies');
   });
 
   it('opens the module that keeps the file private, then names the dependencies to extend', () => {
     assert.equal(
       advice('src/main.ts', 'src/domain/price.ts'),
-      "add 'price.ts' to the files of root.domain.exposes and add domain to root.main.dependencies",
+      "add 'price.ts' to the files of project.domain.exposes and add domain to project.main.dependencies",
     );
     assert.equal(
       advice('src/main.ts', 'src/help/b.ts'),
-      "add 'src/help/b.ts' to the files of root.helpers.exposes and add helpers to root.main.dependencies",
+      "add 'src/help/b.ts' to the files of project.helpers.exposes and add helpers to project.main.dependencies",
     );
   });
 
   it('opens what an empty list closes: a file of the module, or the module inside that holds it', () => {
     const files = ['src/main.ts', 'src/domain/order.ts', 'src/ui/shared.ts', 'src/help/a.ts'];
     const closed = `
-root:
+project:
   modules:
     domain: { dir: src/domain, exposes: [] }
     ui: { dir: src/ui, exposes: [], modules: { shared: { files: shared.ts } } }
@@ -118,15 +118,15 @@ root:
 `;
     assert.equal(
       advice('src/main.ts', 'src/domain/order.ts', files, closed),
-      "add 'order.ts' to the files of root.domain.exposes and add domain to root.main.dependencies",
+      "add 'order.ts' to the files of project.domain.exposes and add domain to project.main.dependencies",
     );
     assert.equal(
       advice('src/main.ts', 'src/ui/shared.ts', files, closed),
-      'add shared to root.ui.exposes and add ui.shared to root.main.dependencies',
+      'add shared to project.ui.exposes and add ui.shared to project.main.dependencies',
     );
     assert.equal(
       advice('src/main.ts', 'src/help/a.ts', files, closed),
-      "add 'src/help/a.ts' to the files of root.help.exposes and add help to root.main.dependencies",
+      "add 'src/help/a.ts' to the files of project.help.exposes and add help to project.main.dependencies",
     );
   });
 
@@ -153,13 +153,13 @@ root:
   it('requires what sits beside an archetype further out, through each archetype between', () => {
     assert.equal(
       advice('src/ui/a/a.dom.ts', 'src/domain/order.ts'),
-      'add domain to card.requires, bound in the dependencies of card.sub and ui.cards, add domain to ui.requires, bound in the dependencies of root.ui and add domain to card.render.dependencies',
+      'add domain to card.requires, bound in the dependencies of card.sub and ui.cards, add domain to ui.requires, bound in the dependencies of project.ui and add domain to card.render.dependencies',
     );
   });
 
   it('adds what a module inside a fence needs to the fence and to the module, its tests to test.dependencies', () => {
     const fenced = `
-root:
+project:
   modules:
     domain: { dir: src/domain }
     log: { dir: src/log }
@@ -174,15 +174,15 @@ root:
     const files = ['src/domain/order.ts', 'src/log/log.ts', 'src/help/a.ts', 'src/help/b.ts', 'src/help/b.test.ts'];
     assert.equal(
       advice('src/help/a.ts', 'src/domain/order.ts', files, fenced),
-      'add domain to root.help.dependencies and add domain to root.help.a.dependencies',
+      'add domain to project.help.dependencies and add domain to project.help.a.dependencies',
     );
     assert.equal(
       advice('src/help/b.test.ts', 'src/domain/order.ts', files, fenced),
-      'add domain to root.help.test.dependencies and add domain to root.help.tests.dependencies',
+      'add domain to project.help.test.dependencies and add domain to project.help.tests.dependencies',
     );
     assert.equal(
       advice('src/help/b.test.ts', 'src/log/log.ts', files, fenced),
-      'add log to root.help.tests.dependencies',
+      'add log to project.help.tests.dependencies',
     );
   });
 
@@ -195,20 +195,23 @@ root:
         plain,
         yaml.replace("'*.test.ts', of: [self] }", "'*.test.ts' }"),
       ),
-      'add self to root.log.tests.of',
+      'add self to project.log.tests.of',
     );
   });
 
   it('opens the module above a nested test module with of on that test module, since a test module holding it passes none of its grants down', () => {
     const nested = `
-root:
+project:
   modules:
     log:
       dir: src/log
       test: { modules: { kit: { dir: kit, modules: { steps: { files: '*.steps.ts' } } } } }
 `;
     const files = ['src/log/log.ts', 'src/log/kit/a.steps.ts'];
-    assert.equal(advice('src/log/kit/a.steps.ts', 'src/log/log.ts', files, nested), 'add log to root.log.kit.steps.of');
+    assert.equal(
+      advice('src/log/kit/a.steps.ts', 'src/log/log.ts', files, nested),
+      'add log to project.log.kit.steps.of',
+    );
   });
 
   it('opens a part of the module a test sits in with of, where the part keeps the file to itself', () => {
@@ -221,7 +224,7 @@ root:
   });
 
   it('names a module beside a holder inside the same archetype', () => {
-    assert.equal(advice('src/log/log.test.ts', 'src/ui/shared.ts'), 'add ui to root.log.tests.dependencies');
+    assert.equal(advice('src/log/log.test.ts', 'src/ui/shared.ts'), 'add ui to project.log.tests.dependencies');
   });
 
   it('offers no fix that would make the two modules use each other', () => {
@@ -245,7 +248,7 @@ root:
     const files = ['src/domain/order.ts', 'src/adapters/db/db.ts', 'src/adapters/db/db.test.ts'];
     const { config } = loadConfigData(
       parse(`
-root:
+project:
   modules:
     domain: { dir: src/domain }
     adapters:
@@ -258,8 +261,8 @@ root:
     );
     const model = resolveModel(config, folders(files), files);
     const fixed = (from: string) => sentence(fixSteps(model, fixesFor(config, model, from, 'src/domain/order.ts')!));
-    assert.equal(fixed('src/adapters/db/db.ts'), 'add domain to root.adapters.db.dependencies');
-    assert.equal(fixed('src/adapters/db/db.test.ts'), 'add domain to root.adapters.db.tests.dependencies');
+    assert.equal(fixed('src/adapters/db/db.ts'), 'add domain to project.adapters.db.dependencies');
+    assert.equal(fixed('src/adapters/db/db.test.ts'), 'add domain to project.adapters.db.tests.dependencies');
   });
 
   it('offers a group in place of the names it holds, only where the module already reaches the rest of it', () => {
@@ -272,7 +275,7 @@ root:
     ];
     const { config } = loadConfigData(
       parse(`
-root:
+project:
   provides: { known: [domain], base: [domain, project] }
   modules:
     domain: { dir: src/domain }
@@ -291,9 +294,9 @@ root:
     const fixed = (from: string) => sentence(fixSteps(model, fixesFor(config, model, from, 'src/project/project.ts')!));
     assert.equal(
       fixed('src/engine/imports/imports.ts'),
-      'add base to root.engine.imports.dependencies in place of domain',
+      'add base to project.engine.imports.dependencies in place of domain',
     );
-    assert.equal(fixed('src/engine/rename/rename.ts'), 'add project to root.engine.rename.dependencies');
+    assert.equal(fixed('src/engine/rename/rename.ts'), 'add project to project.engine.rename.dependencies');
   });
 
   it('offers a group of the one name alone, and never where a nearer module shadows a name the group holds', () => {
@@ -305,7 +308,7 @@ root:
     ];
     const { config } = loadConfigData(
       parse(`
-root:
+project:
   provides: { base: [domain, project], tools: [project] }
   modules:
     domain: { dir: src/domain }
@@ -320,13 +323,13 @@ root:
     const model = resolveModel(config, folders(files), files);
     assert.equal(
       sentence(fixSteps(model, fixesFor(config, model, 'src/engine/imports/i.ts', 'src/project/project.ts')!)),
-      'add tools to root.engine.imports.dependencies',
+      'add tools to project.engine.imports.dependencies',
     );
   });
 
   it('requires a module from above an inline module that holds the archetype', () => {
     const nested = `
-root:
+project:
   modules:
     domain: { dir: src/domain }
     area:
@@ -341,7 +344,7 @@ archetypes:
     const files = ['src/domain/order.ts', 'src/area/a/a.ts'];
     assert.equal(
       advice('src/area/a/a.ts', 'src/domain/order.ts', files, nested),
-      'add domain to comp.requires, bound in the dependencies of root.area.comps and add domain to comp.logic.dependencies',
+      'add domain to comp.requires, bound in the dependencies of project.area.comps and add domain to comp.logic.dependencies',
     );
   });
 
@@ -353,7 +356,7 @@ archetypes:
       'src/tools/rename/rename.test.ts',
     ];
     const tools = (move: string, tests = '') => `
-root:
+project:
   modules:
     ports: { dir: src/ports }
     clock: { dir: src/clock }
@@ -370,19 +373,19 @@ archetypes:
     const fixed = (text: string, to = 'src/ports/fs.ts') => advice('src/tools/move/move.test.ts', to, files, text);
 
     it('extends the test.dependencies of that use alone', () => {
-      assert.equal(fixed(tools('')), 'add ports to root.move.test.dependencies');
+      assert.equal(fixed(tools('')), 'add ports to project.move.test.dependencies');
     });
 
     it('offers a group in place of what the use already names for its tests', () => {
       assert.equal(
         fixed(tools(', test: { dependencies: [clock] }')),
-        'add outside to root.move.test.dependencies in place of clock',
+        'add outside to project.move.test.dependencies in place of clock',
       );
     });
 
     it('keeps an entry that fills a slot out of the group it offers', () => {
       const slotted = tools(', test: { dependencies: [ports] }', 'requires: [ports]');
-      assert.equal(fixed(slotted, 'src/clock/clock.ts'), 'add clock to root.move.test.dependencies');
+      assert.equal(fixed(slotted, 'src/clock/clock.ts'), 'add clock to project.move.test.dependencies');
     });
 
     it('offers nothing where the name already fills a slot with another module', () => {
@@ -392,7 +395,7 @@ archetypes:
 
     it('requires it only in the archetypes that hold the use', () => {
       const nested = `
-root:
+project:
   modules:
     ports: { dir: src/ports }
     tools: { dir: src/tools, archetype: tools }
@@ -406,14 +409,14 @@ archetypes:
 `;
       assert.equal(
         fixed(nested),
-        'add ports to tools.test.requires, bound in the test.dependencies of root.tools and add ports to tools.move.test.dependencies',
+        'add ports to tools.test.requires, bound in the test.dependencies of project.tools and add ports to tools.move.test.dependencies',
       );
     });
   });
 
   it('names a module that a nearer one shadows with top., and offers no name where top. cannot reach', () => {
     const shadowed = `
-root:
+project:
   modules:
     core: { dir: src/core }
     feat:
@@ -429,7 +432,7 @@ root:
     const files = ['src/core/a.ts', 'src/feat/core/b.ts', 'src/feat/sub/core/c.ts', 'src/feat/sub/leaf.ts'];
     assert.equal(
       advice('src/feat/sub/leaf.ts', 'src/core/a.ts', files, shadowed),
-      'add top.core to root.feat.sub.leaf.dependencies',
+      'add top.core to project.feat.sub.leaf.dependencies',
     );
     assert.equal(advice('src/feat/sub/leaf.ts', 'src/feat/core/b.ts', files, shadowed), 'no declared path');
   });
@@ -438,7 +441,7 @@ root:
     const files = ['src/main.ts', 'src/ui/view.tsx'];
     const { config } = loadConfigData(
       parse(`
-root:
+project:
   modules:
     ui: { dir: src/ui, archetype: ui }
     main: { files: src/main.ts }
@@ -452,7 +455,7 @@ archetypes:
     const model = resolveModel(config, folders(files), files);
     assert.equal(
       sentence(fixSteps(model, fixesFor(config, model, 'src/main.ts', 'src/ui/view.tsx')!)),
-      'add ui.render to root.main.dependencies',
+      'add ui.render to project.main.dependencies',
     );
   });
 
@@ -461,7 +464,7 @@ archetypes:
     const labels = (file: string) => sitesOf(config, model, file).map((site) => site.label);
     assert.deepEqual(labels('src/ui/a/a.ts'), ['card.logic.dependencies']);
     assert.deepEqual(labels('src/ui/a/a.page.ts'), ['card.pages.dependencies']);
-    assert.deepEqual(labels('e2e/flow.test.ts'), ['root.e2e.dependencies']);
+    assert.deepEqual(labels('e2e/flow.test.ts'), ['project.e2e.dependencies']);
     assert.deepEqual(labels('src/ui/notes.md'), []);
   });
 

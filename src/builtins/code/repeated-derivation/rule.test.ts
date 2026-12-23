@@ -51,7 +51,7 @@ const facts = (path: string, joins: Join[] = [], imports: string[] = []): FileFa
 });
 
 const yaml = (orders = '') => `
-root:
+project:
   ruleset: { rules: { repeated-derivation: on } }
   modules:
     domain: { dir: domain }

@@ -1,7 +1,7 @@
 Rule: `import()`, `require()` and `import x = require()` with a literal specifier are judged like a static import; a computed specifier is not followed.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries]
   modules:
@@ -46,9 +46,9 @@ warp check
 ```
 
 ```text stdout
-src/api/orders.ts:1 [import-outside-reach] src/api/orders.ts (root.api src/api) imports src/db/orders.ts (root.db src/db), which is outside api's reach. Add db to root.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
-src/api/orders.ts:7 [import-outside-reach] src/api/orders.ts (root.api src/api) imports src/db/schema.ts (root.db src/db), which is outside api's reach. Add db to root.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
-src/api/orders.ts:8 [import-outside-reach] src/api/orders.ts (root.api src/api) imports src/db/audit.ts (root.db src/db), which is outside api's reach. Add db to root.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
+src/api/orders.ts:1 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/orders.ts (project.db src/db), which is outside api's reach. Add db to project.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
+src/api/orders.ts:7 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/schema.ts (project.db src/db), which is outside api's reach. Add db to project.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
+src/api/orders.ts:8 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/audit.ts (project.db src/db), which is outside api's reach. Add db to project.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
 
 By rule and module:
   import-outside-reach  src/api  3

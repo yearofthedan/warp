@@ -1,7 +1,7 @@
 Rule: a bare npm:* or node:* in production dependencies is reported with the packages imported through it; a scoped glob and test grants pass.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: [warp:boundaries]
   modules:
     store: { dir: src/store, dependencies: ['node:*'], exposes: [] }
@@ -33,7 +33,7 @@ warp check
 ```
 
 ```text stdout
-warp.yaml:4 [package-glob] root.store.dependencies names node:*, which grants any Node.js built-in. Name the ones its files import instead: node:fs, node:path.
+warp.yaml:4 [package-glob] project.store.dependencies names node:*, which grants any Node.js built-in. Name the ones its files import instead: node:fs, node:path.
 
 By rule and module:
   package-glob  warp.yaml  1

@@ -23,7 +23,7 @@ warp --help                # the usage, with every flag
 | `--fail` | Exit 1 when there are findings (`check`) or new or worse ones (`diff`). [Loosened](diff.md#loosened-settings) findings don't count. |
 | `--since-last-run` | With `diff` and no head, compare the working tree with its findings at the last run with this flag. See [diff.md](diff.md#since-the-last-run). |
 | `--rules` | With `model`, list the rule settings each module changes. |
-| `--json` | With `model`, print the model as JSON, with every module's resolved rule settings. |
+| `--json` | With `model`, print the project and its modules as JSON, each with its resolved rule settings. |
 
 ## Reporters
 

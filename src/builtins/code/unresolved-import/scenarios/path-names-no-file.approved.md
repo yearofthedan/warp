@@ -1,7 +1,7 @@
 Rule: a relative import that resolves to no file is reported.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries]
   modules:

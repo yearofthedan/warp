@@ -1,7 +1,7 @@
 Rule: model prints each module's description under it, and each archetype's description once, after the modules.
 
 ```yaml warp.yaml
-root:
+project:
   description: An order app
   modules:
     domain: { dir: src/domain, description: The model of an order }
@@ -31,11 +31,11 @@ warp model
 ```
 
 ```text stdout
-(root)  root: root
+project
   An order app
-  src/domain  domain: root.domain, 1 file
+  src/domain  domain: project.domain, 1 file
     The model of an order
-  src/ui  ui: root.ui
+  src/ui  ui: project.ui
     The pages a customer sees.
     Each folder is one view.
     src/ui/basket  views: view {name=basket}, 1 file
@@ -44,5 +44,5 @@ Archetypes:
   view
     A page and the logic behind it
 
-4 modules, 2 files, 0 loose.
+3 modules, 2 files, 0 loose.
 ```

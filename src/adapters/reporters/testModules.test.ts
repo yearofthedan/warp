@@ -51,7 +51,7 @@ const load = (yaml: string) => {
 };
 
 const shopYaml = `
-root:
+project:
   modules:
     domain:
       dir: src/domain
@@ -98,8 +98,8 @@ describe('test modules', () => {
     assert.equal(
       modelText(model),
       [
-        '(root)  root: root',
-        '  src/domain  domain: root.domain, 1 file',
+        'project',
+        '  src/domain  domain: project.domain, 1 file',
         '    src/domain:tests  1 test file',
         '  src/a  cards: card {name=a}',
         '    src/a/b  sub: card {name=b}',
@@ -112,11 +112,11 @@ describe('test modules', () => {
         '    src/a:render  1 file',
         '    src/a:dsl  1 test file',
         '    src/a:tests  1 test file',
-        '  (root):main  1 file',
-        '  src/seed  seed: root.seed, 1 test file',
-        '  e2e  e2e: root.e2e, 2 test files',
+        '  (project):main  1 file',
+        '  src/seed  seed: project.seed, 1 test file',
+        '  e2e  e2e: project.e2e, 2 test files',
         '',
-        '17 modules, 6 files, 9 test files, 0 loose.',
+        '16 modules, 6 files, 9 test files, 0 loose.',
       ].join('\n'),
     );
   });
@@ -139,7 +139,7 @@ describe('test modules with modules inside', () => {
   const site = () => {
     const config = load(
       `
-root:
+project:
   modules:
     domain: { dir: src/domain }
     main: { files: src/main.ts, dependencies: [domain] }
@@ -173,18 +173,18 @@ archetypes:
     assert.equal(
       modelText(model),
       [
-        '(root)  root: root',
-        '  src/domain  domain: root.domain, 1 file',
-        '  (root):main  1 file',
+        'project',
+        '  src/domain  domain: project.domain, 1 file',
+        '  (project):main  1 file',
         '  test-helpers  helpers: kit {name=test-helpers}, 2 test files',
         '    test-helpers:fixtures  1 test file',
         '    test-helpers:clock  1 test file',
         '    test-helpers/drivers  drivers: kit.drivers {name=test-helpers}, 1 test file',
-        '  e2e  e2e: root.e2e, 1 test file',
+        '  e2e  e2e: project.e2e, 1 test file',
         '    e2e:journeys  1 test file',
-        '  (root):tests  1 test file',
+        '  (project):tests  1 test file',
         '',
-        '10 modules, 2 files, 8 test files, 0 loose.',
+        '9 modules, 2 files, 8 test files, 0 loose.',
       ].join('\n'),
     );
   });
@@ -192,7 +192,7 @@ archetypes:
   it('names the lines an inherited test module comes from', () => {
     const files = ['a/a.test.ts', 'b/b.test.ts', 'c/c.test.ts'];
     const config = load(`
-root:
+project:
   modules:
     a: { dir: a }
     b: { dir: b, test: { modules: { unit: { dependencies: [npm:pg] } } } }
@@ -206,16 +206,16 @@ root:
         .filter((line) => line.includes(':unit'))
         .map((line) => line.trim()),
       [
-        'a:unit  1 test file, from root.unit',
-        'b:unit  1 test file, from root.unit + root.b.unit',
+        'a:unit  1 test file, from project.unit',
+        'b:unit  1 test file, from project.unit + project.b.unit',
         'c:unit  1 test file',
       ],
     );
     const { modules } = JSON.parse(modelJson(model));
     const inheritedBy = (id: string) => modules.find((module: { id: string }) => module.id === id).inherited;
     assert.deepEqual(['a:unit', 'b:unit', 'c:unit'].map(inheritedBy), [
-      ['root.unit'],
-      ['root.unit', 'root.b.unit'],
+      ['project.unit'],
+      ['project.unit', 'project.b.unit'],
       undefined,
     ]);
   });

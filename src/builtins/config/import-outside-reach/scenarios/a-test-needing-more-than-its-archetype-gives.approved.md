@@ -1,7 +1,7 @@
 Rule: when one use of an archetype has a test that imports more than the archetype's tests reach, the advice extends that use's test.dependencies.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries]
   modules:
@@ -36,7 +36,7 @@ warp check
 ```
 
 ```text stdout
-src/rename/rename.test.ts:1 [import-outside-reach] src/rename/rename.test.ts (test module tests of capability src/rename) imports src/ports/node-filesystem.ts (root.ports src/ports), which is outside tests's reach. Add ports to root.rename.test.dependencies (warp.yaml:7), or move the code.
+src/rename/rename.test.ts:1 [import-outside-reach] src/rename/rename.test.ts (test module tests of capability src/rename) imports src/ports/node-filesystem.ts (project.ports src/ports), which is outside tests's reach. Add ports to project.rename.test.dependencies (warp.yaml:7), or move the code.
 
 By rule and module:
   import-outside-reach  src/rename:tests  1

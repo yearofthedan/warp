@@ -1,7 +1,7 @@
 Rule: a type-only import closes a loop, unless the rule is set to ignore types.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries]
   modules:

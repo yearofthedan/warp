@@ -1,7 +1,7 @@
 Rule: a join on one module's data that two other modules each make is reported once, at the first module's first site; a single module's join and a join on a plain value pass.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: { rules: { repeated-derivation: on } }
   modules:
     domain: { dir: src/domain }

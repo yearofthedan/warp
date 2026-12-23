@@ -39,7 +39,7 @@ const tree = (model: Model): string[] =>
 describe('resolveModel', () => {
   it('gives each module the instance it belongs to: an inline archetype belongs to the module that holds it', () => {
     const model = resolve(
-      "root: { modules: { app: { dir: src, modules: { ui: { dir: ui, modules: { main: { files: '*.ts' } } } } } } }",
+      "project: { modules: { app: { dir: src, modules: { ui: { dir: ui, modules: { main: { files: '*.ts' } } } } } } }",
       ['src/ui/main.ts'],
     );
     const app = model.modules.find((module) => module.id === 'src')!;
@@ -53,7 +53,7 @@ describe('resolveModel', () => {
 
   it('makes a use of a named archetype its own instance, and the modules inside it belong to that use', () => {
     const model = resolve(
-      "root: { modules: { cart: { dir: src/cart, archetype: feature } } }\narchetypes: { feature: { modules: { main: { files: '*.ts' } } } }",
+      "project: { modules: { cart: { dir: src/cart, archetype: feature } } }\narchetypes: { feature: { modules: { main: { files: '*.ts' } } } }",
       ['src/cart/main.ts'],
     );
     const cart = model.modules.find((module) => module.id === 'src/cart')!;
@@ -62,23 +62,22 @@ describe('resolveModel', () => {
     assert.equal(main.instance, cart);
   });
 
-  it("makes each files module a module of its own inside the root, named by the root's folder and its name", () => {
-    const model = resolve("root: { modules: { main: { files: main.ts }, rest: { files: '**' } } }", [
+  it('makes each files module a module of its own inside the project, named after both', () => {
+    const model = resolve("project: { modules: { main: { files: main.ts }, rest: { files: '**' } } }", [
       'main.ts',
       'src/a.ts',
       'src/b/c.ts',
     ]);
-    assert.equal(model.root.id, '(root)');
+    assert.equal(model.root.id, '(project)');
     assert.equal(model.root.dir, '');
     assert.equal(model.root.kind, 'dir');
-    assert.equal(model.root.archetype, 'root');
+    assert.equal(model.root.archetype, 'project');
     assert.ok(!('name' in model.root));
     assert.ok(!('parent' in model.root));
     assert.deepEqual(model.root.captures, {});
     assert.deepEqual(tree(model), [
-      '(root) root: []',
-      '(root):main files: ["main.ts"]',
-      '(root):rest files: ["src/a.ts","src/b/c.ts"]',
+      '(project):main files: ["main.ts"]',
+      '(project):rest files: ["src/a.ts","src/b/c.ts"]',
     ]);
     const [main, rest] = model.root.children;
     assert.equal(main?.kind, 'files');
@@ -89,15 +88,14 @@ describe('resolveModel', () => {
   });
 
   it('finds a folder module for a dir module, holding everything under it when its archetype declares no modules', () => {
-    const model = resolve("root: { modules: { domain: { dir: src/domain }, rest: { files: '**' } } }", [
+    const model = resolve("project: { modules: { domain: { dir: src/domain }, rest: { files: '**' } } }", [
       'src/domain/order.ts',
       'src/domain/deep/price.ts',
       'src/main.ts',
     ]);
     assert.deepEqual(tree(model), [
-      '(root) root: []',
-      'src/domain root.domain: ["src/domain/deep/price.ts","src/domain/order.ts"]',
-      '(root):rest files: ["src/main.ts"]',
+      'src/domain project.domain: ["src/domain/deep/price.ts","src/domain/order.ts"]',
+      '(project):rest files: ["src/main.ts"]',
     ]);
     const [domain] = model.root.children;
     assert.equal(domain?.parent, model.root);
@@ -107,7 +105,7 @@ describe('resolveModel', () => {
   });
 
   it("lists a module's children in declaration order, a dir module's folders in path order", () => {
-    const model = resolve("root: { modules: { z: { files: z.ts }, features: { dir: '*' }, a: { files: a.ts } } }", [
+    const model = resolve("project: { modules: { z: { files: z.ts }, features: { dir: '*' }, a: { files: a.ts } } }", [
       'z.ts',
       'a.ts',
       'b/b.ts',
@@ -115,13 +113,13 @@ describe('resolveModel', () => {
     ]);
     assert.deepEqual(
       model.modules.map((module) => module.id),
-      ['(root)', '(root):z', 'a', 'b', '(root):a'],
+      ['(project):z', 'a', 'b', '(project):a'],
     );
   });
 
   it('finds the modules an inline contains declares, under an archetype named for where it sits', () => {
     const root = `
-root:
+project:
   modules:
     app:
       dir: src/app
@@ -129,17 +127,16 @@ root:
 `;
     const model = resolve(root, ['src/app/ports.ts', 'src/app/core/a.ts', 'src/app/stray.ts']);
     assert.deepEqual(tree(model), [
-      '(root) root: []',
-      'src/app root.app: ["src/app/stray.ts"]',
+      'src/app project.app: ["src/app/stray.ts"]',
       'src/app:ports files: ["src/app/ports.ts"]',
-      'src/app/core root.app.core: ["src/app/core/a.ts"]',
+      'src/app/core project.app.core: ["src/app/core/a.ts"]',
     ]);
     assert.deepEqual(model.moduleOf('src/app/stray.ts')?.looseFiles, ['src/app/stray.ts']);
   });
 
   it('finds a module per folder a placeholder matches, each with its own captures, down a recursive archetype', () => {
     const root = `
-root:
+project:
   modules:
     ui: { dir: src/ui, archetype: ui }
 archetypes:
@@ -165,7 +162,6 @@ archetypes:
       'src/ui/project/graph/card/card.dom.ts',
     ]);
     assert.deepEqual(tree(model), [
-      '(root) root: []',
       'src/ui ui: []',
       'src/ui/strings ui.strings: ["src/ui/strings/en.ts"]',
       'src/ui/project component: []',
@@ -188,7 +184,7 @@ archetypes:
 
   it('takes a folder only when it holds the marker, which may be outside the program', () => {
     const root = `
-root:
+project:
   modules:
     widgets: { dir: 'src/*', archetype: widget }
 archetypes:
@@ -200,14 +196,21 @@ archetypes:
     const model = resolve(root, ['src/a/a.ts', 'src/b/b.ts', 'src/c/c.ts'], ['src/a/a.json', 'src/c/a.json']);
     assert.deepEqual(
       model.modules.map((module) => module.id),
-      ['(root)', 'src/a', 'src/a:src'],
+      ['src/a', 'src/a:src'],
     );
     assert.deepEqual(model.root.looseFiles, ['src/b/b.ts', 'src/c/c.ts']);
   });
 
+  it('leaves every file loose in a project that declares no modules', () => {
+    const model = resolve('project: {}', ['main.ts', 'src/a.ts']);
+    assert.deepEqual(model.modules, []);
+    assert.deepEqual(model.places, [model.root]);
+    assert.deepEqual(model.root.looseFiles, ['main.ts', 'src/a.ts']);
+  });
+
   it('gives a folder to the most specific dir module: a literal segment beats a placeholder', () => {
     const root = `
-root:
+project:
   modules:
     anywhere: { dir: '*' }
     components: { dir: 'src/*' }
@@ -217,7 +220,6 @@ root:
     assert.deepEqual(
       model.modules.map((module) => [module.id, module.name]),
       [
-        ['(root)', undefined],
         ['lib', 'anywhere'],
         ['src', 'anywhere'],
         ['src/card', 'components'],
@@ -227,11 +229,10 @@ root:
   });
 
   it('lets one dir module match a folder through two of its paths', () => {
-    const root = "root: { modules: { code: { dir: [src/a, 'src/*'] } } }";
+    const root = "project: { modules: { code: { dir: [src/a, 'src/*'] } } }";
     assert.deepEqual(
       resolve(root, ['src/a/x.ts', 'src/b/y.ts']).modules.map((module) => [module.id, module.name, module.captures]),
       [
-        ['(root)', undefined, {}],
         ['src/a', 'code', {}],
         ['src/b', 'code', { name: 'b' }],
       ],
@@ -239,15 +240,15 @@ root:
   });
 
   it('refuses dir modules that claim a folder equally specifically', () => {
-    const root = "root: { modules: { a: { dir: 'src/*' }, b: { dir: [lib, 'src/*'] } } }";
+    const root = "project: { modules: { a: { dir: 'src/*' }, b: { dir: [lib, 'src/*'] } } }";
     assert.deepEqual(errors(root, ['src/x/x.ts', 'lib/y.ts']), [
-      "src/x: root's dir modules a ('src/*') and b ('src/*') are equally specific; narrow one of the paths",
+      "src/x: project's dir modules a ('src/*') and b ('src/*') are equally specific; narrow one of the paths",
     ]);
   });
 
   it('refuses a folder that two modules claim from different levels', () => {
     const root = `
-root:
+project:
   modules:
     outer: { dir: src, archetype: inner }
     direct: { dir: src/deep }
@@ -260,7 +261,7 @@ archetypes:
   });
 
   it('places a file in its deepest folder module, whichever module found it', () => {
-    const root = 'root: { modules: { src: { dir: src }, domain: { dir: src/domain } } }';
+    const root = 'project: { modules: { src: { dir: src }, domain: { dir: src/domain } } }';
     const model = resolve(root, ['src/a.ts', 'src/domain/b.ts']);
     assert.equal(model.moduleOf('src/a.ts')?.id, 'src');
     assert.equal(model.moduleOf('src/domain/b.ts')?.id, 'src/domain');
@@ -269,7 +270,7 @@ archetypes:
 
   it('gives a file to the most specific files module, whatever their order', () => {
     const root = `
-root:
+project:
   modules:
     rest: { files: '**' }
     code: { files: '*.ts' }
@@ -279,19 +280,19 @@ root:
     one: { files: src/one.ts }
 `;
     const model = resolve(root, ['main.ts', 'a.ts', 'a.test.ts', 'README.md', 'src/x.ts', 'src/one.ts']);
-    assert.deepEqual(tree(model).slice(1), [
-      '(root):rest files: ["README.md"]',
-      '(root):code files: ["a.ts"]',
-      '(root):specs files: ["a.test.ts"]',
-      '(root):nested files: ["src/x.ts"]',
-      '(root):main files: ["main.ts"]',
-      '(root):one files: ["src/one.ts"]',
+    assert.deepEqual(tree(model), [
+      '(project):rest files: ["README.md"]',
+      '(project):code files: ["a.ts"]',
+      '(project):specs files: ["a.test.ts"]',
+      '(project):nested files: ["src/x.ts"]',
+      '(project):main files: ["main.ts"]',
+      '(project):one files: ["src/one.ts"]',
     ]);
   });
 
   it("fills a files pattern's placeholders from the module's captures", () => {
     const root = `
-root:
+project:
   modules:
     components: { dir: '*', archetype: component }
 archetypes:
@@ -307,7 +308,7 @@ archetypes:
 
   it('fills a placeholder inside an inline module from the instance that holds it', () => {
     const root = `
-root:
+project:
   modules:
     feats: { dir: '*', archetype: feat }
 archetypes:
@@ -322,24 +323,25 @@ archetypes:
   });
 
   it('refuses files modules that match a file equally specifically, once per file', () => {
-    const root = "root: { modules: { a: { files: ['*.dsl.ts', x.ts] }, b: { files: 'card.*' } } }";
-    assert.deepEqual(tree(resolve(root, ['card.dsl.ts', 'card.ts'])).slice(1), [
-      '(root):a files: ["card.dsl.ts"]',
-      '(root):b files: ["card.ts"]',
+    const root = "project: { modules: { a: { files: ['*.dsl.ts', x.ts] }, b: { files: 'card.*' } } }";
+    assert.deepEqual(tree(resolve(root, ['card.dsl.ts', 'card.ts'])), [
+      '(project):a files: ["card.dsl.ts"]',
+      '(project):b files: ["card.ts"]',
     ]);
-    const tied = "root: { modules: { a: { files: '*.test.ts' }, b: { files: '**/*.test.ts' } } }";
+    const tied = "project: { modules: { a: { files: '*.test.ts' }, b: { files: '**/*.test.ts' } } }";
     assert.deepEqual(errors(tied, ['a.test.ts', 'src/b.test.ts']), [
-      "a.test.ts: root's files modules a ('*.test.ts') and b ('**/*.test.ts') are equally specific; narrow one of the patterns",
+      "a.test.ts: project's files modules a ('*.test.ts') and b ('**/*.test.ts') are equally specific; narrow one of the patterns",
     ]);
-    const folders = "root: { modules: { domain: { files: 'src/domain/**' }, refs: { files: 'src/domain/refs/**' } } }";
+    const folders =
+      "project: { modules: { domain: { files: 'src/domain/**' }, refs: { files: 'src/domain/refs/**' } } }";
     assert.deepEqual(errors(folders, ['src/domain/refs/a.ts']), [
-      "src/domain/refs/a.ts: root's files modules domain ('src/domain/**') and refs ('src/domain/refs/**') are equally specific; declare the folders with dir, where the deeper folder wins",
+      "src/domain/refs/a.ts: project's files modules domain ('src/domain/**') and refs ('src/domain/refs/**') are equally specific; declare the folders with dir, where the deeper folder wins",
     ]);
   });
 
   it('refuses a placeholder that the module does not capture, in a files pattern or a marker', () => {
     const root = `
-root:
+project:
   modules:
     dom: { files: '{name}.dom.ts' }
     c: { dir: '*', archetype: component }
@@ -351,13 +353,13 @@ archetypes:
 `;
     assert.deepEqual(errors(root, ['a.dom.ts', 'b.dom.ts', 'x/x.dom.ts']), [
       "x: component's marker '{id}.dom.ts' names {id}, which its dir path doesn't capture",
-      "root.dom.files: '{name}.dom.ts' names {name}, which (root) doesn't capture",
+      "project.dom.files: '{name}.dom.ts' names {name}, which (project) doesn't capture",
     ]);
   });
 
   it('names an instance by its folder, whether its dir names the folder or matches it with *', () => {
     const root = `
-root:
+project:
   modules:
     header: { dir: header, archetype: component }
     components: { dir: '*', archetype: component }
@@ -386,7 +388,7 @@ archetypes:
 
   it('keeps the files no module matches as loose in their folder module', () => {
     const root = `
-root:
+project:
   modules:
     quiet: { dir: quiet, archetype: quiet }
     strict: { dir: strict, archetype: strict }
@@ -398,18 +400,18 @@ archetypes:
     assert.deepEqual(
       model.modules.map((module) => [module.id, module.looseFiles]),
       [
-        ['(root)', ['stray.ts']],
         ['quiet', ['quiet/a.css']],
         ['quiet:src', []],
         ['strict', ['strict/b.css']],
       ],
     );
+    assert.deepEqual(model.root.looseFiles, ['stray.ts']);
     assert.deepEqual(model.moduleOf('quiet/a.css')?.files, ['quiet/a.css']);
   });
 
   it("resolves working title's shape: layers, plain folders, a provided runner and nested components", () => {
     const root = `
-root:
+project:
   modules:
     domain: { dir: src/domain, archetype: layer, dependencies: [testRunner] }
     ports: { dir: src/ports }
@@ -434,14 +436,13 @@ archetypes:
       'src/test-helpers/driver.ts',
     ]);
     assert.deepEqual(tree(model), [
-      '(root) root: []',
       'src/domain layer: []',
       'src/domain:src files: ["src/domain/project.ts"]',
       'src/domain:test files: ["src/domain/project.test.ts"]',
-      'src/ports root.ports: ["src/ports/store.ts"]',
+      'src/ports project.ports: ["src/ports/store.ts"]',
       'src/test-helpers test-runner: []',
       'src/test-helpers:runner files: ["src/test-helpers/driver.ts"]',
-      '(root):tooling files: ["scripts/build/run.ts","vite.config.ts"]',
+      '(project):tooling files: ["scripts/build/run.ts","vite.config.ts"]',
     ]);
   });
 });

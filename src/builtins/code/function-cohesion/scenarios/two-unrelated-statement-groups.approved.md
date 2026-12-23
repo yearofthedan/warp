@@ -1,7 +1,7 @@
 Rule: a function over the tripwire whose statements fall into groups that share no locals is reported.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:cohesion]
     rules:

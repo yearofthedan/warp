@@ -5,7 +5,7 @@ import {
   type ModuleData,
   type ModuleRefData,
 } from '../../config/data.ts';
-import { type PendingRef, rootName } from '../names/scope.ts';
+import { type PendingRef, projectName } from '../names/scope.ts';
 import type { Inheritance } from './inheritance.ts';
 import { type Fail, list } from '../shared/shared.ts';
 import { show } from '../../config/text.ts';
@@ -29,8 +29,8 @@ const refProblem = (archetypes: Record<string, ArchetypeData>, passing: Inherita
   if (ref.kind !== 'module') return undefined;
   const uses = passing.get(archetype) ?? [];
   const written = archetypes[archetype]?.modules.find((candidate) => candidate.name === ref.module);
-  if (written?.kind === 'test' && written.inherited && archetype === rootName && !ref.each)
-    return `${ref.module} is for the modules below the root, which has no ${ref.module} of its own`;
+  if (written?.kind === 'test' && written.inherited && archetype === projectName && !ref.each)
+    return `${ref.module} is inherited, so each module has its own and the project has none`;
   const module = written ?? uses[0]?.get(ref.module)?.module;
   if (archetypes[archetype]?.test && !module) return `${archetype} is test code, which inherits nothing`;
   if (!written && uses.some((above) => !above.has(ref.module)))

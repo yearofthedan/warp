@@ -41,7 +41,7 @@ const facts = (path: string, lines: number): FileFacts => ({
 });
 
 const yaml = `
-root:
+project:
   ruleset: { rules: { module-size: { max: 100 } } }
   modules:
     domain:
@@ -90,5 +90,12 @@ describe('module-size', () => {
         },
       },
     ]);
+  });
+
+  it('leaves out the files in no module, which are not a module of their own', () => {
+    const config = loadConfigData(parse(yaml)).config;
+    const files = [facts('stray.ts', 900), facts('domain/index.ts', 100)];
+    const paths = files.map((file) => file.path);
+    assert.deepEqual(checkModel(config, resolveModel(config, folders(paths), paths), { files }, [moduleSize]), []);
   });
 });

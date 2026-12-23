@@ -1,7 +1,7 @@
 Rule: each loop between sibling modules is reported once, at its first import.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries]
   modules:

@@ -42,7 +42,7 @@ const run = (yaml: string) => {
 };
 
 const config = (requires: string, testRequires = 'testing', uses = '[base]') => `
-root:
+project:
   ruleset: { rules: { blanket-requires: on } }
   provides: { base: [domain, project, npm:zod] }
   modules:
@@ -72,31 +72,31 @@ describe('blanket-requires', () => {
       run(config('[base]')).map(({ key, value, message, details }) => ({ key, value, message, details })),
       [
         {
-          key: 'blanket-requires:capability.requires->base<-root.provides.base',
+          key: 'blanket-requires:capability.requires->base<-project.provides.base',
           value: 3,
           message:
-            'capability.requires names base, which its uses fill with the group root.provides.base as a whole: ' +
+            'capability.requires names base, which its uses fill with the group project.provides.base as a whole: ' +
             'domain, project, npm:zod. Say what it needs instead: require [domain, project], ' +
             'and name npm:zod in the dependencies of the modules that use them.',
           details: {
             declaredIn: 'capability.requires',
             slot: 'base',
-            group: 'root.provides.base',
+            group: 'project.provides.base',
             modules: ['domain', 'project'],
             packages: ['npm:zod'],
           },
         },
         {
-          key: 'blanket-requires:capability.test.requires->testing<-root.test.provides.testing',
+          key: 'blanket-requires:capability.test.requires->testing<-project.test.provides.testing',
           value: 2,
           message:
-            'capability.test.requires names testing, which its uses fill with the group root.test.provides.testing ' +
+            'capability.test.requires names testing, which its uses fill with the group project.test.provides.testing ' +
             'as a whole: shared, npm:vitest. Say what it needs instead: require [shared], and name npm:vitest ' +
             'in the dependencies of the modules that use them.',
           details: {
             declaredIn: 'capability.test.requires',
             slot: 'testing',
-            group: 'root.test.provides.testing',
+            group: 'project.test.provides.testing',
             modules: ['shared'],
             packages: ['npm:vitest'],
           },
@@ -122,7 +122,7 @@ describe('blanket-requires', () => {
 
   it('passes a module that names a group in its own dependencies', () => {
     const yaml = `
-root:
+project:
   ruleset: { rules: { blanket-requires: on } }
   provides: { base: [domain, project] }
   modules:

@@ -25,9 +25,9 @@ export interface Loosened {
 
 export const loosenings = (head: Side, base: Side, rules: readonly RuleShape[]): Loosened => {
   const [now, then] = [settings(head.config, head.model), settings(base.config, base.model)];
-  const baseModules = new Map(base.model.modules.map((module) => [module.id, module]));
+  const baseModules = new Map(base.model.places.map((module) => [module.id, module]));
   const found = rules.flatMap(({ id, defaults, moduleOptions }) =>
-    head.model.modules.flatMap((module): Found[] => {
+    head.model.places.flatMap((module): Found[] => {
       const other = baseModules.get(module.id);
       if (!other) return [];
       const was = then.atModule(other, id, defaults, moduleOptions);

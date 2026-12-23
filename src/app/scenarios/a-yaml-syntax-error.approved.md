@@ -1,7 +1,7 @@
 Rule: a warp.yaml that is not YAML is refused with where it breaks.
 
 ```yaml warp.yaml
-root:
+project:
   modules:
     src: { dir: src
 ```

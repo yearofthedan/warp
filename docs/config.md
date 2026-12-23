@@ -8,7 +8,7 @@ offers, and which rules judge it. [good-config.md](good-config.md) says what to 
 [`warp.yaml`](../warp.yaml) is the config warp checks itself with.
 
 ```yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules: { cognitive-complexity: { max: 15 } }
@@ -25,7 +25,7 @@ The top level takes these keys:
 
 | Key | Takes | Default |
 | --- | --- | --- |
-| `root` | the repository: the module of the config's folder | required |
+| `project` | what the codebase is made of: its [modules](#modules), its [test code](#tests) and the [rulesets](#rulesets) for all of it | required |
 | `archetypes` | [archetypes](#archetypes) by name | none |
 | `rulesets` | named [rulesets](#rulesets) that other rulesets extend | none |
 | `plugins` | [custom rules](custom-rules.md)' files by namespace | none |
@@ -33,6 +33,8 @@ The top level takes these keys:
 
 warp reads every file of the programs its `tsconfig` files make, except declaration files. For a solution-style
 tsconfig, list each project config: `tsconfig: [tsconfig.app.json, tsconfig.node.json]`.
+
+`project` takes `description`, `modules`, `provides`, `test` and `ruleset`.
 
 The file is YAML 1.2, without anchors, aliases or merge keys. A misspelled key, name, rule or option stops the run with
 an error that names it.
@@ -57,7 +59,7 @@ Every boundary the config declares is a module, a key under some `modules:`. A m
 | `ruleset` | the [rules](#rulesets) for it and everything inside it |
 
 ```yaml
-root:
+project:
   modules:
     domain:
       description: The model of an order
@@ -77,11 +79,11 @@ root:
   they are written in.
 - When modules overlap, the most specific claims the file: the deepest `dir`, then the `files` pattern with the longest
   fixed ending, so `*.dom.ts` beats `*.ts`.
-- A file that sits in a module with `modules` and matches none of them is loose, and
+- A file in no module, or in a module with `modules` that matches none of them, is loose, and
   [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) reports it.
 - Each module names its own `dependencies`, whatever the module around it names. `db` above names `domain` itself.
-- [`warp model`](cli.md) shows how warp reads the config. It names a folder module by its folder, `(root)` for the root,
-  and a files module by its folder and name, `(root):main`.
+- [`warp model`](cli.md) shows how warp reads the config. It names a folder module by its folder, and a files module by
+  its folder and name, `src/api:main`. A files module directly under `project` is `(project):main`.
 
 ## Names
 
@@ -98,7 +100,7 @@ dependencies: [domain, ports.store, top.adapters, npm:zod, 'npm:@aws-sdk/*', 'no
   passes a [fence](#fences).
 
 ```yaml
-root:
+project:
   modules:
     core: { dir: src/core }
     feat:
@@ -120,7 +122,7 @@ A module that holds modules and names `dependencies` draws a fence: nothing insi
 those entries. Each module inside still names the ones it uses.
 
 ```yaml
-root:
+project:
   modules:
     domain:
       dir: src/domain
@@ -155,11 +157,11 @@ src/adapters/jobs/jobs.ts  src/adapters/jobs  reaches log; naming domain.model h
 ## Groups
 
 A group is a named list of modules and packages that several modules take together. `provides` declares groups on the
-root, a folder module or an archetype. A module takes a group by naming it in its `dependencies`, or through an
+project, a folder module or an archetype. A module takes a group by naming it in its `dependencies`, or through an
 archetype's `requires`. Being inside the module that provides it gives nothing.
 
 ```yaml
-root:
+project:
   modules:
     domain: { dir: src/domain }
     project: { dir: src/project }
@@ -194,7 +196,7 @@ An archetype is a kind of module, such as a component, an adapter or a rule. It 
 instance `requires` from outside, and what it exposes. Name it for the kind, such as `adapter`.
 
 ```yaml
-root:
+project:
   modules:
     strings: { dir: src/strings }
     ui:
@@ -274,10 +276,10 @@ inside it expose. To offer less:
 - `public: true` marks a module used from outside the project, such as a command or the file that starts an app. Its
   reach stays the same. It tells [`dead-config`](../src/builtins/config/dead-config/README.md) and
   [`unused-export`](../src/builtins/code/unused-export/README.md) that its surface has users they can't see. The `entry`
-  of a module directly below the root is public without the mark.
+  of a module directly under `project` is public without the mark.
 
 ```yaml
-root:
+project:
   modules:
     lib: { dir: src, archetype: lib }
     scripts: { files: 'scripts/*.ts', dependencies: [lib] }
@@ -303,8 +305,9 @@ project file is a package import, named by its package: `@aws-sdk/client-s3/comm
 
 ## Tests
 
-The root, a folder module and an archetype can each have a `test:` block for their test code. Tests of a files module
-are declared beside it, in the block of the module around it.
+The project, a folder module and an archetype can each have a `test:` block for their test code. On the project, the
+block takes only `modules`, `provides` and `ruleset`. Tests of a files module are declared beside it, in the block of
+the module around it.
 
 | Key | Takes |
 | --- | --- |
@@ -316,7 +319,7 @@ are declared beside it, in the block of the module around it.
 | `ruleset` | the [rules](#rulesets) for its test code |
 
 ```yaml
-root:
+project:
   modules:
     domain: { dir: src/domain }
     pages: { dir: 'src/*', archetype: page, dependencies: [domain], test: { dependencies: [testing] } }
@@ -365,6 +368,8 @@ A test module has `dependencies` like any other, and `of`, which opens the modul
 - `of: [self]` opens the module that declares the test block, and `of` can name any other module, as in `dependencies`
   or by its dotted path, such as `of: [pages.checkout]`. It gives the test every file directly in that module, and
   everything that module itself reaches.
+- The project isn't a module, so a test module in its `test:` block names the modules it tests, or is
+  [inherited](#inherited-test-modules).
 - Opening a module leaves the private parts of the modules inside it closed. `cart.test.ts` reaches `logic` and `render`
   because both are open. If `logic` had `exposes: []`, the test would need `of: [self, logic]`.
 - As in production, `dependencies` and `of` hold for the module that names them alone: `journeys` names `pages.driver`
@@ -401,7 +406,7 @@ Production code can't import test code. Test code reaches another module's code 
 usual test module is written once.
 
 ```yaml
-root:
+project:
   modules:
     domain: { dir: src/domain }
     billing: { dir: src/billing, dependencies: [domain] }
@@ -449,12 +454,12 @@ decide whether it adds or replaces, and how far the change goes:
   files in its own folder.
 - An inherited test module claims a test for the deepest folder module that holds it. A test module that is
   neither inherited nor named like an inherited one claims first, even from a module further up.
-- For tests in a separate `test/` folder, write a test module in the root's `test:` block whose `of` names what they
+- For tests in a separate `test/` folder, write a test module in the project's `test:` block whose `of` names what they
   test:
   `domainTests: { files: 'test/domain/**/*.test.ts', of: [domain] }`.
 - Tests of a files module belong to the folder module around it. To hold them to that files module, write a line in the
   folder module's `test:` block with `files` that match them and `of: [<the files module>]`.
-- `warp model` shows the lines each copy comes from: `src/db:testFiles  1 test file, from root.testFiles + root.db.testFiles`.
+- `warp model` shows the lines each copy comes from: `src/db:testFiles  1 test file, from project.testFiles + project.db.testFiles`.
 
 Give each kind of test its own module when their limits differ. Here only integration tests may start the database:
 
@@ -471,11 +476,11 @@ to `unit` applies to its unit tests alone.
 ## Rulesets
 
 A ruleset turns rules on or off and sets their options. No rule runs until a ruleset turns it on. `ruleset:` on the
-root, a module or an archetype applies to everything inside, and in a `test:` block to its test code. Each place inside
-adds its own on top, as nested ESLint configs do.
+project, a module or an archetype applies to everything inside, and in a `test:` block to its test code. Each place
+inside adds its own on top, as nested ESLint configs do.
 
 Three of warp's rulesets each turn on a class of built-in rules, listed in [rules.md](rules.md). Most projects start
-from all three on the root:
+from all three on the project:
 
 | Ruleset | Turns on the rules that check |
 | --- | --- |
@@ -494,7 +499,7 @@ The other three turn off the rules that misfire on one kind of code:
 `warp:test` turns off the function measures because a `describe` callback nests every test of a file in one function.
 
 ```yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules: { cognitive-complexity: { max: 15 } }
@@ -551,7 +556,7 @@ rulesets:
   lint-rules: [warp:boundaries, warp:cohesion, warp:coupling, shared:recommended]
   strict: { rules: { cognitive-complexity: { max: 8 }, file-cohesion: { maxLines: 150 } } }
 
-root:
+project:
   ruleset: [lint-rules]
   modules:
     domain: { dir: src/domain, ruleset: [strict] }
@@ -561,12 +566,12 @@ root:
 
 **Which setting wins**
 
-- warp lays the rulesets from the root down to the file's module, the archetype's before the one on the module that uses
-  it. The last to set a rule decides, and its options merge into the ones inherited.
+- warp lays the rulesets from the project down to the file's module, the archetype's before the one on the module that
+  uses it. The last to set a rule decides, and its options merge into the ones inherited.
 - A rule turned off keeps the options it inherited, so a module further in turns it back on with them:
 
 ```yaml
-root:
+project:
   ruleset: { extends: [warp:boundaries, warp:cohesion, warp:coupling], rules: { file-cohesion: { maxLines: 200 } } }
   modules:
     legacy:
@@ -581,9 +586,9 @@ src/legacy/old.ts           no rules
 src/legacy/billing/pay.ts   file-cohesion alone, maxLines 200
 ```
 
-- A test file takes every production ruleset from the root down to the module it tests, then every test block's from the
-  root down, then its test module's own. So `function-cohesion` stays off for `db.test.ts` above even if `adapters`
-  turned it on.
+- A test file takes every production ruleset from the project down to the module it tests, then every test block's from
+  the project down, then its test module's own. So `function-cohesion` stays off for `db.test.ts` above even if
+  `adapters` turned it on.
 - `warp model --rules` shows what each module changes, and `--json` every module's settings.
 
 ## Plugins
@@ -593,7 +598,7 @@ plugins:
   wt: ./rules/index.ts
   shared: npm:@acme/warp-rules
 
-root:
+project:
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling, shared:recommended]
   modules:
     src: { files: '**', ruleset: { rules: { wt/no-ports-through-application: on } } }

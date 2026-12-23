@@ -1,7 +1,7 @@
 Rule: a plugin path that names no file is refused at its line.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

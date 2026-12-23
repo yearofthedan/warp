@@ -1,4 +1,4 @@
-import { type Boundary, type Group, type PendingRef, rootName, type Scope } from '../names/scope.ts';
+import { type Boundary, type Group, type PendingRef, projectName, type Scope } from '../names/scope.ts';
 import { bindings, type Bound, references } from '../names/references.ts';
 import type { State } from './state.ts';
 import {
@@ -12,7 +12,8 @@ import {
   nameProblem,
   publicly,
   record,
-  rootKeys,
+  projectKeys,
+  projectTestKeys,
   strings,
   testBlock,
   testModuleKeys,
@@ -45,24 +46,24 @@ interface Options {
 }
 
 export const parseStructure = (
-  { root, archetypes }: Record<string, unknown>,
+  { project, archetypes }: Record<string, unknown>,
   fail: Fail,
   ruleset: ParseRuleset,
 ): Structure => {
   const defs = archetypes === undefined ? {} : isRecord(archetypes) ? archetypes : {};
   if (archetypes !== undefined && !isRecord(archetypes)) fail('archetypes: expected archetypes by name');
-  const passed = new Set([root, ...Object.values(defs)].flatMap(passedNames));
+  const passed = new Set([project, ...Object.values(defs)].flatMap(passedNames));
   const state: State = { passed, defs: { ...defs }, archetypes: {}, pending: [], fail, ruleset };
-  if (Object.hasOwn(defs, rootName))
-    fail(`archetypes.${rootName}: root is the repository; name the archetype otherwise`);
+  if (Object.hasOwn(defs, projectName))
+    fail(`archetypes.${projectName}: project is the name of the top-level key; give the archetype another name`);
   const kinds = new Map(Object.keys(defs).map((name) => [name, name]));
   for (const [name, def] of Object.entries(defs)) {
     if (!isName(name) || name.includes('.')) fail(`archetypes: a name has no dots, not '${name}'`);
     archetype(state, name, record(state, `archetypes.${name}`, def), { keys: archetypeKeys, kinds });
   }
-  if (!isRecord(root)) fail('root: expected the repository, root: { modules: ... }');
-  archetype(state, rootName, isRecord(root) ? root : {}, { keys: rootKeys, kinds });
-  return { root: rootName, archetypes: state.archetypes, pending: state.pending };
+  if (!isRecord(project)) fail('project: expected a mapping, project: { modules: ... }');
+  archetype(state, projectName, isRecord(project) ? project : {}, { keys: projectKeys, kinds });
+  return { root: projectName, archetypes: state.archetypes, pending: state.pending };
 };
 
 const archetype = (state: State, name: string, def: Record<string, unknown>, options: Options) => {
@@ -94,7 +95,7 @@ const archetype = (state: State, name: string, def: Record<string, unknown>, opt
 
 const inheritedNames = (state: State, name: string, data: ArchetypeData, { parent }: Options): string[] => {
   if (parent) return [...parent.inherited];
-  if (name === rootName) return [];
+  if (name === projectName) return [];
   const inputs = [...data.requires, ...(data.testRequires ?? [])];
   return [...state.passed].filter((passed) => !inputs.includes(passed));
 };
@@ -106,6 +107,7 @@ const header = (
   options: Options,
 ): Record<string, unknown> => {
   if (!options.parent) checkKeys(state, where, def, options.keys);
+  if (options.keys === projectKeys) return testBlock(state, where, def.test, projectTestKeys);
   const test = testBlock(state, where, def.test);
   if (!options.parent && test.dependencies !== undefined)
     state.fail(`${where}.test.dependencies: fills an archetype's test.requires, where a module uses one`);

@@ -463,7 +463,7 @@ const holderOfTests = (tests: ModuleView): ModuleView =>
   tests.parent!.test ? holderOfTests(tests.parent!) : tests.parent!;
 
 const openings = (config: ConfigData, holder: ModuleView, target: ModuleView): OfData[] => {
-  if (target === holder) return [{ kind: 'self' }];
+  if (target === holder) return holder.parent ? [{ kind: 'self' }] : [];
   const chain = lineage(target);
   const scopes = levels(config, holder);
   return scopes.flatMap((level, up) => {

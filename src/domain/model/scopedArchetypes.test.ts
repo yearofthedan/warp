@@ -40,7 +40,7 @@ const failures = (yaml: string): string[] => {
 const paths = ['src/strings/en.ts', 'src/ui/cart/cart.dom.ts', 'src/ui/cart/badge/badge.dom.ts', 'src/main.ts'];
 
 const uiYaml = (other = '') => `
-root:
+project:
   modules:
     strings: { dir: src/strings }
     ui:
@@ -66,32 +66,34 @@ describe('an archetype written under a module', () => {
     const config = compileConfig(parse(uiYaml()));
     const model = resolveModel(config, folders(paths), paths);
     assert.deepEqual(
-      model.modules.filter((module) => module.archetype === 'root.ui.archetypes.component').map((module) => module.id),
+      model.modules
+        .filter((module) => module.archetype === 'project.ui.archetypes.component')
+        .map((module) => module.id),
       ['src/ui/cart', 'src/ui/cart/badge'],
     );
     const found = verdicts(config, model).verdict('src/ui/cart/badge/badge.dom.ts', 'src/strings/en.ts')!;
     assert.ok(found.allowed);
-    assert.equal(grantText(found.grant), 'render uses strings (input of src/ui/cart/badge = strings in (root))');
+    assert.equal(grantText(found.grant), 'render uses strings (input of src/ui/cart/badge = strings in (project))');
   });
 
   it('is out of scope beside the module it is written under', () => {
     assert.deepEqual(
       failures(uiYaml('\n    other: { dir: src/other, archetype: component, dependencies: [strings] }')),
-      ['root.other.archetype: no archetype called component here; in scope: none'],
+      ['project.other.archetype: no archetype called component here; in scope: none'],
     );
   });
 
   it('names nothing of the module it is written under, so a name it uses comes through its requires', () => {
     assert.deepEqual(failures(uiYaml().replace('requires: [strings]', 'requires: []')), [
-      "root.ui.archetypes.component.provides.look: 'strings': no module or input called strings here; in scope: render, sub. A module outside root.ui.archetypes.component comes in through root.ui.archetypes.component.requires",
-      "root.ui.archetypes.component.render.dependencies: 'strings': no module or input called strings here; in scope: look, sub. A module outside root.ui.archetypes.component comes in through root.ui.archetypes.component.requires",
+      "project.ui.archetypes.component.provides.look: 'strings': no module or input called strings here; in scope: render, sub. A module outside project.ui.archetypes.component comes in through project.ui.archetypes.component.requires",
+      "project.ui.archetypes.component.render.dependencies: 'strings': no module or input called strings here; in scope: look, sub. A module outside project.ui.archetypes.component comes in through project.ui.archetypes.component.requires",
     ]);
   });
 
   it('refuses a name already in scope, a dotted name, and archetypes on a use', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     ui:
       dir: src/ui
@@ -102,9 +104,9 @@ archetypes:
   shell: {}
 `),
       [
-        'root.ui.archetypes.shell: shell is called shell already, and is in scope here; give one another name',
-        "root.ui.archetypes.a.b: an archetype's name has no dots, not 'a.b'",
-        'root.ui.one.archetypes: shell defines what is inside; declare archetypes there',
+        'project.ui.archetypes.shell: shell is called shell already, and is in scope here; give one another name',
+        "project.ui.archetypes.a.b: an archetype's name has no dots, not 'a.b'",
+        'project.ui.one.archetypes: shell defines what is inside; declare archetypes there',
       ],
     );
   });
@@ -112,7 +114,7 @@ archetypes:
   it('lists the archetypes in scope by name, and refuses test code a use or an archetype cannot declare', () => {
     assert.deepEqual(
       failures(`
-root:
+project:
   modules:
     one: { dir: one, archetype: nope }
     two: { dir: two, archetype: zeta, test: { modules: { t: { files: '*.test.ts' } }, ruleset: { rules: {} } } }
@@ -122,8 +124,8 @@ archetypes:
 `),
       [
         "zeta.test.dependencies: fills an archetype's test.requires, where a module uses one",
-        'root.one.archetype: no archetype called nope here; in scope: alpha, zeta',
-        'root.two.test.modules: zeta defines its test code; declare modules there',
+        'project.one.archetype: no archetype called nope here; in scope: alpha, zeta',
+        'project.two.test.modules: zeta defines its test code; declare modules there',
       ],
     );
   });
@@ -131,7 +133,7 @@ archetypes:
   it('may be written under another archetype, for its modules alone', () => {
     const config = compileConfig(
       parse(`
-root:
+project:
   modules:
     ui: { dir: src/ui, archetype: shell }
 archetypes:
@@ -141,6 +143,6 @@ archetypes:
       cart: { dir: cart, archetype: panel }
 `),
     );
-    assert.deepEqual(Object.keys(config.archetypes).sort(), ['root', 'shell', 'shell.archetypes.panel']);
+    assert.deepEqual(Object.keys(config.archetypes).sort(), ['project', 'shell', 'shell.archetypes.panel']);
   });
 });

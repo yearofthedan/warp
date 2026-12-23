@@ -21,10 +21,11 @@ pnpm add -D @yearofthedan/warp
 ```
 
 Put a `warp.yaml` next to the project's `tsconfig.json`. This one makes each part of the project a module, says what
-each may import, and claims the test files. [Getting started](docs/getting-started.md) builds it step by step.
+each may import, and lets each module's tests import what that module may, and vitest. [Getting
+started](docs/getting-started.md) builds it step by step.
 
 ```yaml
-root:
+project:
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     utils: { dir: src/utils }
@@ -35,7 +36,7 @@ root:
   test:
     ruleset: [warp:test]
     modules:
-      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [npm:vitest] }
+      tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [npm:vitest] }
 ```
 
 Then check it, and after an edit, see what the edit broke:
@@ -46,7 +47,7 @@ pnpm exec warp diff HEAD  # only what changed since the last commit made new or 
 ```
 
 ```text
-new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (root.utils src/utils) imports src/db/client.ts (root.db src/db), which is outside utils's reach. Add db to root.utils.dependencies (warp.yaml:4), or move the code.
+new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/utils) imports src/db/client.ts (project.db src/db), which is outside utils's reach. Add db to project.utils.dependencies (warp.yaml:4), or move the code.
 ```
 
 ## Read next

@@ -1,7 +1,7 @@
 Rule: a module named like one of its archetype's inputs shadows it, and is refused.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

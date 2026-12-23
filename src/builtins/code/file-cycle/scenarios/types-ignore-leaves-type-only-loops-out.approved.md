@@ -1,7 +1,7 @@
 Rule: with types: ignore, a loop closed only by type-only imports is not reported.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries]
     rules:

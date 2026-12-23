@@ -56,7 +56,7 @@ const load = (yaml: string): ConfigData => {
 };
 
 const structure = `
-root:
+project:
   modules:
     strings: { dir: src/strings }
     runner: { dir: src/runner, archetype: runner }
@@ -145,7 +145,7 @@ describe('verdicts', () => {
     assert.equal(verdict('src/ui/a/a.ts', 'src/strings/root.ts'), 'not-in-dependencies');
     assert.equal(
       verdict('src/ui/a/a.test.ts', 'src/runner/contract.ts'),
-      'allowed: spec uses runner.contract (input of src/ui/a = runner.contract in (root))',
+      'allowed: spec uses runner.contract (input of src/ui/a = runner.contract in (project))',
     );
     assert.equal(verdict('src/ui/a/a.test.ts', 'src/runner/driver.ts'), 'not-in-dependencies');
   });
@@ -153,7 +153,7 @@ describe('verdicts', () => {
   it("grants a dir module's using to its folder's files and files modules, and to nothing nested in folders below", () => {
     assert.equal(
       verdict('src/ui/shared.ts', 'src/domain/order.ts'),
-      'allowed: shared uses domain (input of src/ui = domain in (root))',
+      'allowed: shared uses domain (input of src/ui = domain in (project))',
     );
     assert.equal(verdict('src/ui/a/a.ts', 'src/domain/order.ts'), 'not-in-dependencies');
   });
@@ -184,7 +184,7 @@ describe('verdicts', () => {
         ['own module src/ui/a:spec', ['src/ui/a/a.test.ts']],
         ['spec uses logic', ['src/ui/a/a.ts']],
         ['spec uses page', ['src/ui/a/a.page.ts']],
-        ['spec uses runner.contract (input of src/ui/a = runner.contract in (root))', ['src/runner/contract.ts']],
+        ['spec uses runner.contract (input of src/ui/a = runner.contract in (project))', ['src/runner/contract.ts']],
         ['spec uses npm:vitest', []],
       ],
     );
@@ -195,7 +195,7 @@ describe('verdicts', () => {
     assert.deepEqual(judge().reach('src/ui/shared.ts')!.map(grantText), [
       'own module src/ui:shared',
       'shared uses strings',
-      'shared uses domain (input of src/ui = domain in (root))',
+      'shared uses domain (input of src/ui = domain in (project))',
     ]);
   });
 
@@ -221,7 +221,7 @@ describe('verdicts', () => {
 describe('exposes', () => {
   const shopFixture = () => {
     const shop = `
-root:
+project:
   modules:
     app: { dir: app, exposes: { files: [check.ts, 'ports/*.ts'] } }
     widgets: { dir: 'widgets/*', archetype: widget }
@@ -278,11 +278,11 @@ archetypes:
 
   it('closes a module with an empty list', () => {
     const { data, shopModel, shopVerdict } = shopFixture();
-    assert.equal(shopVerdict('main.ts', 'closed.ts'), 'private to (root):closed');
+    assert.equal(shopVerdict('main.ts', 'closed.ts'), 'private to (project):closed');
     assert.deepEqual([...verdicts(data, shopModel).surface(shopModel.moduleOf('closed.ts')!)], []);
   });
 
-  it('gives the root no surface, since nothing is outside it', () => {
+  it('gives the project no surface, since nothing is outside it', () => {
     const { data, shopModel } = shopFixture();
     assert.deepEqual([...verdicts(data, shopModel).surface(shopModel.root)], []);
   });
@@ -302,7 +302,7 @@ describe('inputs and test code', () => {
     'e2e/flow.test.ts',
   ];
   const yaml = `
-root:
+project:
   modules:
     log: { dir: src/log }
     ui: { dir: src/ui, archetype: ui, dependencies: { logger: log, react: npm:react }, test: { dependencies: [kit] } }
@@ -351,7 +351,7 @@ archetypes:
     const { judged } = setupInputs();
     const found = judged.verdict('src/ui/a/a.ts', 'src/log/log.ts');
     assert.ok(found?.allowed);
-    assert.equal(grantText(found.grant), 'logic uses logger (input of src/ui/a = log in (root))');
+    assert.equal(grantText(found.grant), 'logic uses logger (input of src/ui/a = log in (project))');
     assert.deepEqual(found.grant.via, [
       { kind: 'required', name: 'logger' },
       { kind: 'module', module: 'log' },
@@ -363,15 +363,15 @@ archetypes:
       [
         ['own module src/ui/a:render', ['src/ui/a/a.dom.ts'], undefined, undefined],
         ['render uses logic', ['src/ui/a/a.ts'], undefined, undefined],
-        ['render uses react (input of src/ui/a = npm:react in (root))', [], 'react', 2],
+        ['render uses react (input of src/ui/a = npm:react in (project))', [], 'react', 2],
       ],
     );
   });
 
   it('binds a test input for test code alone, and lets only test code reach a test surface', () => {
-    assert.equal(said('src/ui/a/a.test.ts', 'src/kit/kit.ts'), 'spec uses kit (input of src/ui/a = kit in (root))');
+    assert.equal(said('src/ui/a/a.test.ts', 'src/kit/kit.ts'), 'spec uses kit (input of src/ui/a = kit in (project))');
     assert.equal(said('src/ui/a/a.ts', 'src/kit/kit.ts'), 'test');
-    assert.equal(said('e2e/flow.test.ts', 'src/ui/a/a.driver.ts'), 'root.e2e uses ui');
+    assert.equal(said('e2e/flow.test.ts', 'src/ui/a/a.driver.ts'), 'project.e2e uses ui');
     assert.equal(said('src/log/log.ts', 'src/ui/a/a.driver.ts'), 'test');
     const { judged, at } = setupInputs();
     assert.deepEqual([...judged.surface(at('src/ui'), 'driver', 'test')], ['src/ui/a/a.driver.ts']);

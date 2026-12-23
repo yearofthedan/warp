@@ -18,7 +18,7 @@ const paths = [
 const resolved = () => {
   const config = compileConfig(
     parse(`
-root:
+project:
   ruleset: { rules: { file-cycle: on, max-lines: { max: 200 } } }
   modules:
     strings: { dir: src/strings }
@@ -51,17 +51,17 @@ describe('modelText', () => {
     assert.equal(
       modelText(model),
       [
-        '(root)  root: root',
+        'project',
         '  loose: src/stray.ts',
-        '  src/strings  strings: root.strings, 1 file',
-        '  lib/orders/list  features: root.features {name=list}, 1 file',
+        '  src/strings  strings: project.strings, 1 file',
+        '  lib/orders/list  features: project.features {name=list}, 1 file',
         '  src/card  components: component {name=card}',
         '    src/card:logic  1 file',
         '    src/card:dom  1 file',
         '  src/empty  components: component {name=empty}',
-        '  (root):main  1 file',
+        '  (project):main  1 file',
         '',
-        '8 modules, 6 files, 1 loose.',
+        '7 modules, 6 files, 1 loose.',
       ].join('\n'),
     );
   });
@@ -70,7 +70,7 @@ describe('modelText', () => {
 const described = () => {
   const config = compileConfig(
     parse(`
-root:
+project:
   description: An order app
   modules:
     domain: { dir: src/domain, description: The model of an order }
@@ -102,14 +102,14 @@ describe('modelText with descriptions', () => {
     assert.equal(
       modelText(described()),
       [
-        '(root)  root: root',
+        'project',
         '  An order app',
-        '  src/domain  domain: root.domain, 1 file',
+        '  src/domain  domain: project.domain, 1 file',
         '    The model of an order',
         '  src/card  components: component {name=card}',
         '    src/card:dom  1 file',
         '      Draws it',
-        '  (root):main  1 file, public',
+        '  (project):main  1 file, public',
         '    Starts the app.',
         '    Wires the adapters.',
         '',
@@ -117,7 +117,7 @@ describe('modelText with descriptions', () => {
         '  component',
         '    A view the page shows',
         '',
-        '5 modules, 3 files, 0 loose.',
+        '4 modules, 3 files, 0 loose.',
       ].join('\n'),
     );
   });
@@ -130,11 +130,11 @@ describe('modelText with rules', () => {
     assert.equal(
       modelText(model, rules),
       [
-        '(root)  root: root',
+        'project',
         '  rules: max-lines {"max":200}',
         '  loose: src/stray.ts',
-        '  src/strings  strings: root.strings, 1 file',
-        '  lib/orders/list  features: root.features {name=list}, 1 file',
+        '  src/strings  strings: project.strings, 1 file',
+        '  lib/orders/list  features: project.features {name=list}, 1 file',
         '  src/card  components: component {name=card}',
         '    rules: max-lines {"max":300}',
         '    src/card:logic  1 file',
@@ -142,9 +142,9 @@ describe('modelText with rules', () => {
         '      rules: file-cycle off',
         '  src/empty  components: component {name=empty}',
         '    rules: max-lines {"max":300}',
-        '  (root):main  1 file',
+        '  (project):main  1 file',
         '',
-        '8 modules, 6 files, 1 loose.',
+        '7 modules, 6 files, 1 loose.',
       ].join('\n'),
     );
   });
@@ -152,9 +152,9 @@ describe('modelText with rules', () => {
 
 describe('modelJson', () => {
   it('gives each described module its description, and the archetypes by name', () => {
-    const { modules, archetypes } = JSON.parse(modelJson(described()));
+    const { project, modules, archetypes } = JSON.parse(modelJson(described()));
     const descriptionOf = (id: string) => modules.find((module: { id: string }) => module.id === id).description;
-    assert.equal(descriptionOf('(root)'), 'An order app');
+    assert.equal(project.description, 'An order app');
     assert.equal(descriptionOf('src/card:dom'), 'Draws it');
     assert.equal(descriptionOf('src/card'), undefined);
     assert.deepEqual(archetypes, { component: 'A view the page shows' });
@@ -163,25 +163,21 @@ describe('modelJson', () => {
   it("gives each module's resolved rules when asked", () => {
     const { config, model } = resolved();
     const rules = rulesOf(config, model, [{ id: 'file-cycle' }]);
-    const { modules } = JSON.parse(modelJson(model, rules));
+    const { project, modules } = JSON.parse(modelJson(model, rules));
     const rulesOfModule = (id: string) => modules.find((module: { id: string }) => module.id === id).rules;
+    assert.deepEqual(project.rules, { 'file-cycle': {} });
     assert.deepEqual(rulesOfModule('src/card'), { 'file-cycle': {} });
     assert.deepEqual(rulesOfModule('src/card:dom'), { 'file-cycle': false });
   });
 
-  it('lists every module with its kind, parent and children by id', () => {
+  it("lists the project's children and loose files, then every module with its kind, parent and children by id", () => {
     const { model } = resolved();
-    const { modules } = JSON.parse(modelJson(model));
-    assert.deepEqual(modules[0], {
-      id: '(root)',
-      kind: 'dir',
-      archetype: 'root',
-      captures: {},
-      children: ['src/strings', 'lib/orders/list', 'src/card', 'src/empty', '(root):main'],
-      files: ['src/stray.ts'],
+    const { project, modules } = JSON.parse(modelJson(model));
+    assert.deepEqual(project, {
+      children: ['src/strings', 'lib/orders/list', 'src/card', 'src/empty', '(project):main'],
       looseFiles: ['src/stray.ts'],
     });
-    assert.deepEqual(modules[5], {
+    assert.deepEqual(modules[4], {
       id: 'src/card:dom',
       name: 'dom',
       kind: 'files',

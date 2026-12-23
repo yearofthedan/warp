@@ -1,7 +1,7 @@
 Rule: a module's declaration looked up by name in two other modules is reported, whichever side of the comparison each field is on, including a field of a union of the owner's types.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: { rules: { repeated-derivation: on } }
   modules:
     config: { dir: src/config }

@@ -60,7 +60,7 @@ const project = [
 ];
 
 const config = (extra = '') => `
-root:
+project:
   ruleset: { rules: { package-glob: on } }
   modules:
     store:
@@ -94,36 +94,36 @@ describe('package-glob', () => {
       run().map(({ key, value, message, details }) => ({ key, value, message, details })),
       [
         {
-          key: 'package-glob:root.store.dependencies->node:*',
+          key: 'package-glob:project.store.dependencies->node:*',
           value: 2,
           message:
-            'root.store.dependencies names node:*, which grants any Node.js built-in. ' +
+            'project.store.dependencies names node:*, which grants any Node.js built-in. ' +
             'Name the ones its files import instead: node:fs, node:path.',
-          details: { declaredIn: 'root.store.dependencies', glob: 'node:*', packages: ['node:fs', 'node:path'] },
+          details: { declaredIn: 'project.store.dependencies', glob: 'node:*', packages: ['node:fs', 'node:path'] },
         },
         {
-          key: 'package-glob:root.ui.dependencies->npm:*',
+          key: 'package-glob:project.ui.dependencies->npm:*',
           value: 2,
           message:
-            'root.ui.dependencies names npm:*, which grants any npm package. ' +
+            'project.ui.dependencies names npm:*, which grants any npm package. ' +
             'Name the ones its files import instead: npm:react, npm:react-dom.',
-          details: { declaredIn: 'root.ui.dependencies', glob: 'npm:*', packages: ['npm:react', 'npm:react-dom'] },
+          details: { declaredIn: 'project.ui.dependencies', glob: 'npm:*', packages: ['npm:react', 'npm:react-dom'] },
         },
         {
-          key: 'package-glob:root.plugins.dependencies->node:*',
+          key: 'package-glob:project.plugins.dependencies->node:*',
           value: 2,
           message:
-            'root.plugins.dependencies names node:*, which grants any Node.js built-in. ' +
+            'project.plugins.dependencies names node:*, which grants any Node.js built-in. ' +
             'Name the ones its files import instead: node:fs, node:url.',
-          details: { declaredIn: 'root.plugins.dependencies', glob: 'node:*', packages: ['node:fs', 'node:url'] },
+          details: { declaredIn: 'project.plugins.dependencies', glob: 'node:*', packages: ['node:fs', 'node:url'] },
         },
         {
-          key: 'package-glob:root.aws.store.dependencies->node:*',
+          key: 'package-glob:project.aws.store.dependencies->node:*',
           value: 1,
           message:
-            'root.aws.store.dependencies names node:*, which grants any Node.js built-in. ' +
+            'project.aws.store.dependencies names node:*, which grants any Node.js built-in. ' +
             'Name the ones its files import instead: node:fs.',
-          details: { declaredIn: 'root.aws.store.dependencies', glob: 'node:*', packages: ['node:fs'] },
+          details: { declaredIn: 'project.aws.store.dependencies', glob: 'node:*', packages: ['node:fs'] },
         },
       ],
     );
@@ -131,7 +131,7 @@ describe('package-glob', () => {
 
   it('reports a glob in a production group once, at the group, with what the modules that take it import', () => {
     const yaml = `
-root:
+project:
   ruleset: { rules: { package-glob: on } }
   provides: { platform: ['node:*', npm:yaml] }
   modules:
@@ -146,9 +146,9 @@ root:
       run(yaml).map(({ key, details }) => ({ key, details })),
       [
         {
-          key: 'package-glob:root.provides.platform->node:*',
+          key: 'package-glob:project.provides.platform->node:*',
           details: {
-            declaredIn: 'root.provides.platform',
+            declaredIn: 'project.provides.platform',
             glob: 'node:*',
             packages: ['node:fs', 'node:os', 'node:path'],
           },
@@ -159,7 +159,7 @@ root:
 
   it('passes a glob in a group where every module that takes it turns the rule off', () => {
     const yaml = `
-root:
+project:
   ruleset: { rules: { package-glob: on } }
   provides: { platform: ['node:*'] }
   modules:
@@ -178,16 +178,16 @@ root:
         .map(({ key }) => key)
         .sort(),
       [
-        'package-glob:root.aws.store.dependencies->node:*',
-        'package-glob:root.plugins.dependencies->node:*',
-        'package-glob:root.ui.dependencies->npm:*',
+        'package-glob:project.aws.store.dependencies->node:*',
+        'package-glob:project.plugins.dependencies->node:*',
+        'package-glob:project.ui.dependencies->npm:*',
       ],
     );
   });
 
   it("reports an archetype's glob while any of its instances has the rule on", () => {
     const yaml = `
-root:
+project:
   ruleset: { rules: { package-glob: on } }
   modules:
     one: { dir: one, archetype: feature }

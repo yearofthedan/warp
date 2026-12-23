@@ -1,7 +1,7 @@
 Rule: a named ruleset applies only through an extends, so one that nothing extends is refused at its line.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

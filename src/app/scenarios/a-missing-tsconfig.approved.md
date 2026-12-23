@@ -3,7 +3,7 @@ Rule: a tsconfig the config names but the project lacks is refused at its line.
 ```yaml warp.yaml
 tsconfig: [tsconfig.app.json]
 
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:

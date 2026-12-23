@@ -1,7 +1,7 @@
 Rule: {name} outside an archetype is refused at the pattern's line, since nothing captures it.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
@@ -17,7 +17,7 @@ warp check
 ```
 
 ```text stderr
-warp config: warp.yaml:5: root.main.files: 'src/{name}.ts' names {name}, which (root) doesn't capture
+warp config: warp.yaml:5: project.main.files: 'src/{name}.ts' names {name}, which (project) doesn't capture
 ```
 
 ```text exit

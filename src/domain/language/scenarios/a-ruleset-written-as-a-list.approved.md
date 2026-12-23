@@ -1,7 +1,7 @@
 Rule: a ruleset written as a list extends the rulesets it names, with no rules of its own, at a module or under `rulesets:`; `ruleset: off` turns every rule off.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: [lint]
   modules:
     domain: { dir: src/domain }
@@ -46,7 +46,7 @@ warp check
 ```
 
 ```text stdout
-src/domain/order.ts:1 [import-outside-reach] src/domain/order.ts (root.domain src/domain) imports src/adapters/db.ts (root.adapters src/adapters), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.
+src/domain/order.ts:1 [import-outside-reach] src/domain/order.ts (project.domain src/domain) imports src/adapters/db.ts (project.adapters src/adapters), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.
 src/adapters/db.ts:1 [file-cycle] src/adapters/db.ts and src/domain/order.ts import each other in a loop: src/adapters/db.ts:1 imports src/domain/order.ts, src/domain/order.ts:1 imports src/adapters/db.ts. Break it at one of these imports: move what both need into a file they both import, or invert one import.
 src/adapters/db.ts:1 [module-cycle] src/adapters and src/domain import each other in a loop: src/adapters -> src/domain (src/adapters/db.ts:1 imports src/domain/order.ts), src/domain -> src/adapters (src/domain/order.ts:1 imports src/adapters/db.ts). Break it at one of these imports: move what both sides need into a module they both use, or turn module-cycle off on the module that holds them if they are meant to use each other.
 

@@ -24,14 +24,12 @@ export const holding = ({ model, project }: Omit<Context, 'held'>): ReadonlySet<
 };
 
 export const instancesOf = ({ model, held }: Context, archetype: string): ModuleView[] =>
-  model.modules.filter((module) => module.archetype === archetype && held.has(module));
+  model.places.filter((module) => module.archetype === archetype && held.has(module));
 
 export const holdersOf = ({ config, model, held }: Context, line: ModuleData): ModuleView[] =>
-  model.modules
+  model.places
     .flatMap((module) => module.children)
     .filter((module) => held.has(module) && isWrittenAs(config, module, line));
-
-export const named = (module: ModuleView): string => (module.parent === undefined ? 'the root' : module.id);
 
 export const within = (module: ModuleView | undefined, holder: ModuleView): boolean => {
   for (let at = module; at; at = at.parent) if (at === holder) return true;

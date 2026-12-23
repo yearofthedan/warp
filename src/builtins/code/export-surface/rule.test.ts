@@ -58,7 +58,7 @@ const facts = (path: string, imports: ImportEdge[] = [], chains: Chain[] = []): 
 });
 
 const yaml = (model: string) => `
-root:
+project:
   ruleset: { rules: { export-surface: { max: 2 } } }
   modules:
     domain:

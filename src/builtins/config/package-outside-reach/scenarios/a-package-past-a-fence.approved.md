@@ -1,7 +1,7 @@
 Rule: a package import from inside a fence names each fence that keeps the package out, as well as the module's own dependencies.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries]
   modules:
@@ -29,7 +29,7 @@ warp check
 ```
 
 ```text stdout
-src/adapters/queue/queue.ts:1 [package-outside-reach] src/adapters/queue/queue.ts (root.adapters.queue src/adapters/queue) imports bullmq, a package outside queue's reach. Add npm:bullmq to root.adapters.dependencies (warp.yaml:8) and root.adapters.queue.dependencies (warp.yaml:11), or move the code.
+src/adapters/queue/queue.ts:1 [package-outside-reach] src/adapters/queue/queue.ts (project.adapters.queue src/adapters/queue) imports bullmq, a package outside queue's reach. Add npm:bullmq to project.adapters.dependencies (warp.yaml:8) and project.adapters.queue.dependencies (warp.yaml:11), or move the code.
 
 By rule and module:
   package-outside-reach  src/adapters/queue  1

@@ -50,7 +50,7 @@ const paths = [
 ];
 
 const appYaml = (fence: string, more = '') => `
-root:
+project:
   modules:
     domain:
       dir: src/domain
@@ -87,13 +87,13 @@ describe('a fence', () => {
     const verdict = judge(fenced);
     assert.equal(
       verdict('src/app/core/core.ts', 'src/domain/rules/rule.ts'),
-      'allowed: root.app.core uses rules (input of src/app = domain.rules in (root))',
+      'allowed: project.app.core uses rules (input of src/app = domain.rules in (project))',
     );
     assert.equal(
       verdict('src/app/core/core.ts', 'src/log/log.ts'),
-      'allowed: root.app.core uses log (input of src/app = log in (root))',
+      'allowed: project.app.core uses log (input of src/app = log in (project))',
     );
-    assert.equal(verdict('src/app/core/core.ts', 'src/app/tools/tools.ts'), 'allowed: root.app.core uses tools');
+    assert.equal(verdict('src/app/core/core.ts', 'src/app/tools/tools.ts'), 'allowed: project.app.core uses tools');
     const listed = judge(
       appYaml('[domain.rules, log]', '\n      test: { dependencies: [testing] }').replace(
         '[tools, rules, log]',
@@ -102,13 +102,13 @@ describe('a fence', () => {
     );
     assert.equal(
       listed('src/app/core/core.ts', 'src/domain/rules/rule.ts'),
-      'allowed: root.app.core uses domain.rules (input of src/app = domain.rules in (root))',
+      'allowed: project.app.core uses domain.rules (input of src/app = domain.rules in (project))',
     );
   });
 
   it("gives the fenced module's own files every entry, and its tests what test.dependencies adds", () => {
     const verdict = judge(fenced);
-    assert.equal(verdict('src/app/app.ts', 'src/log/log.ts'), 'allowed: root.app uses log');
+    assert.equal(verdict('src/app/app.ts', 'src/log/log.ts'), 'allowed: project.app uses log');
     assert.equal(verdict('src/app/app.ts', 'src/domain/model/model.ts'), 'not-in-dependencies');
     assert.equal(
       verdict('src/app/core/core.test.ts', 'src/app/core/core.ts'),
@@ -116,14 +116,14 @@ describe('a fence', () => {
     );
     assert.equal(
       verdict('src/app/core/core.test.ts', 'src/log/log.ts'),
-      'allowed: root.app.core uses log (input of src/app = log in (root))',
+      'allowed: project.app.core uses log (input of src/app = log in (project))',
     );
   });
 
   it('refuses a name inside that the fence does not let out, a package included, and test code past test.dependencies', () => {
     assert.deepEqual(failures(appYaml('[log]')), [
-      "root.app.core.tests.dependencies: 'testing': no module or input called testing here; in scope: core, log, tools. A module outside root.app comes in through root.app.dependencies",
-      "root.app.core.dependencies: 'rules': no module or input called rules here; in scope: log, tools. A module outside root.app comes in through root.app.dependencies",
+      "project.app.core.tests.dependencies: 'testing': no module or input called testing here; in scope: core, log, tools. A module outside project.app comes in through project.app.dependencies",
+      "project.app.core.dependencies: 'rules': no module or input called rules here; in scope: log, tools. A module outside project.app comes in through project.app.dependencies",
     ]);
     assert.deepEqual(
       failures(
@@ -133,9 +133,9 @@ describe('a fence', () => {
         ),
       ),
       [
-        "root.app.core.dependencies: 'node:fs': outside the fence of root.app; add it to root.app.dependencies",
-        "root.app.core.dependencies: 'npm:vitest': outside the fence of root.app; add it to root.app.dependencies",
-        "root.app.core.dependencies: 'domain.model': no module or input called domain here; in scope: log, rules, tools. A module outside root.app comes in through root.app.dependencies",
+        "project.app.core.dependencies: 'node:fs': outside the fence of project.app; add it to project.app.dependencies",
+        "project.app.core.dependencies: 'npm:vitest': outside the fence of project.app; add it to project.app.dependencies",
+        "project.app.core.dependencies: 'domain.model': no module or input called domain here; in scope: log, rules, tools. A module outside project.app comes in through project.app.dependencies",
       ],
     );
   });
@@ -148,14 +148,14 @@ describe('a fence', () => {
     assert.doesNotThrow(() => compileConfig(parse(globbed.replace('[testing]', '[]'))));
     assert.deepEqual(
       failures(appYaml('[]').replace('[tools, rules, log]', '[tools, npm:x]').replace('[testing]', '[]')),
-      ["root.app.core.dependencies: 'npm:x': outside the fence of root.app; add it to root.app.dependencies"],
+      ["project.app.core.dependencies: 'npm:x': outside the fence of project.app; add it to project.app.dependencies"],
     );
   });
 
   it('leaves a module with modules and no dependencies unfenced', () => {
     const open = appYaml('[]').replace('      dependencies: []\n', '');
     const verdict = judge(open.replace('[tools, rules, log]', '[tools, domain.rules, log]'));
-    assert.equal(verdict('src/app/core/core.ts', 'src/log/log.ts'), 'allowed: root.app.core uses log');
+    assert.equal(verdict('src/app/core/core.ts', 'src/log/log.ts'), 'allowed: project.app.core uses log');
   });
 
   it('keeps an entry inside a nested fence to what the fence around it lets out', () => {
@@ -166,13 +166,13 @@ describe('a fence', () => {
     const verdict = judge(nested);
     assert.equal(
       verdict('src/app/core/deep/deep.ts', 'src/log/log.ts'),
-      'allowed: root.app.core.deep uses log (input of src/app/core = log in (root))',
+      'allowed: project.app.core.deep uses log (input of src/app/core = log in (project))',
     );
     assert.deepEqual(failures(nested.replace('dependencies: [log] }', 'dependencies: [testing] }')), [
-      "root.app.core.deep.dependencies: 'testing': no module or input called testing here; testing is a test input, which only test code may name; in scope: log, rules, tests, tools",
+      "project.app.core.deep.dependencies: 'testing': no module or input called testing here; testing is a test input, which only test code may name; in scope: log, rules, tests, tools",
     ]);
     assert.deepEqual(failures(nested.replace('dependencies: [log] }', 'dependencies: [app] }')), [
-      "root.app.core.deep.dependencies: 'app': no module or input called app here; in scope: log, rules, tests, tools. A module outside root.app.core comes in through root.app.core.dependencies",
+      "project.app.core.deep.dependencies: 'app': no module or input called app here; in scope: log, rules, tests, tools. A module outside project.app.core comes in through project.app.core.dependencies",
     ]);
   });
 
@@ -196,10 +196,10 @@ describe('a fence', () => {
     );
     assert.equal(
       judge(whole)('src/app/core/core.ts', 'src/domain/rules/rule.ts'),
-      'allowed: root.app.core uses domain.rules (input of src/app = domain.rules in (root))',
+      'allowed: project.app.core uses domain.rules (input of src/app = domain.rules in (project))',
     );
     assert.deepEqual(failures(whole.replace('domain.rules, log]', 'domain.nope, log]')), [
-      "root.app.core.dependencies: 'domain.nope': root.app binds domain to domain; domain exposes rules, model",
+      "project.app.core.dependencies: 'domain.nope': project.app binds domain to domain; domain exposes rules, model",
     ]);
   });
 
@@ -208,7 +208,7 @@ describe('a fence', () => {
       failures(
         fenced.replace('tools: { dir: tools }', 'log: { dir: tools }').replace('[tools, rules, log]', '[rules]'),
       ),
-      ['root.app.log shadows the input log; rename one'],
+      ['project.app.log shadows the input log; rename one'],
     );
   });
 
@@ -217,7 +217,7 @@ describe('a fence', () => {
       failures(
         fenced.replace('          dependencies: [tools, rules, log]\n', '          modules: { log: { dir: deep } }\n'),
       ),
-      ['root.app.core.log shadows the input log; rename one'],
+      ['project.app.core.log shadows the input log; rename one'],
     );
   });
 
@@ -229,17 +229,19 @@ describe('a fence', () => {
     );
     assert.deepEqual(
       failures(named('{ rules: domain.rules, log: log, get: npm:lodash.get }', '[rules, npm:lodashXget]')),
-      ["root.app.core.dependencies: 'npm:lodashXget': outside the fence of root.app; add it to root.app.dependencies"],
+      [
+        "project.app.core.dependencies: 'npm:lodashXget': outside the fence of project.app; add it to project.app.dependencies",
+      ],
     );
     assert.deepEqual(failures(named('{ rules: domain.rules, log: log }', '[rules, npm:@vitest/expect]')), [
-      "root.app.core.dependencies: 'npm:@vitest/expect': outside the fence of root.app; add it to root.app.dependencies",
+      "project.app.core.dependencies: 'npm:@vitest/expect': outside the fence of project.app; add it to project.app.dependencies",
     ]);
     const tested = named('{ rules: domain.rules, log: log }', '[rules]').replace(
       'dependencies: [testing] } } }',
       'dependencies: [testing, npm:@vitest/expect, npm:other] } } }',
     );
     assert.deepEqual(failures(tested), [
-      "root.app.core.tests.dependencies: 'npm:other': outside the fence of root.app; add it to root.app.test.dependencies",
+      "project.app.core.tests.dependencies: 'npm:other': outside the fence of project.app; add it to project.app.test.dependencies",
     ]);
   });
 
@@ -251,7 +253,7 @@ describe('a fence', () => {
           "      provides: { kit: [tools, 'node:fs'] }\n      modules:\n        tools:",
         ),
       ),
-      ["root.app.provides.kit: 'node:fs': outside the fence of root.app; add it to root.app.dependencies"],
+      ["project.app.provides.kit: 'node:fs': outside the fence of project.app; add it to project.app.dependencies"],
     );
   });
 
@@ -259,23 +261,23 @@ describe('a fence', () => {
     const topped = fenced.replace('[tools, rules, log]', '[top.tools, rules, log]');
     assert.equal(
       judge(topped)('src/app/core/core.ts', 'src/app/tools/tools.ts'),
-      'allowed: root.app.core uses top.tools',
+      'allowed: project.app.core uses top.tools',
     );
     assert.deepEqual(failures(fenced.replace('[tools, rules, log]', '[tools, rules, top.log]')), [
-      "root.app.core.dependencies: 'top.log': no module or input called log here; in scope: tools",
+      "project.app.core.dependencies: 'top.log': no module or input called log here; in scope: tools",
     ]);
   });
 
   it('refuses test.dependencies on a module with no fence', () => {
     const open = appYaml('[]').replace('      dependencies: []\n', '      test: { dependencies: [testing] }\n');
     assert.deepEqual(failures(open.replace('[tools, rules, log]', '[tools, log]')), [
-      "root.app.test.dependencies: adds to the fence that dependencies draws around a module's modules; root.app has no fence",
+      "project.app.test.dependencies: adds to the fence that dependencies draws around a module's modules; project.app has no fence",
     ]);
   });
 
   it('fences a test module that holds modules, on the same terms as a production module', () => {
     const helpers = (fence: string, inner: string) => `
-root:
+project:
   modules:
     domain: { dir: src/domain, modules: { rules: { dir: rules } } }
     log: { dir: src/log }
@@ -290,8 +292,8 @@ root:
 `;
     assert.doesNotThrow(() => compileConfig(parse(helpers('[domain, testing]', '[domain, testing]'))));
     assert.deepEqual(failures(helpers('[domain, testing]', '[log, npm:pg]')), [
-      "root.helpers.seeds.dependencies: 'log': no module or input called log here; in scope: domain, testing. A module outside root.helpers comes in through root.helpers.dependencies",
-      "root.helpers.seeds.dependencies: 'npm:pg': outside the fence of root.helpers; add it to root.helpers.dependencies",
+      "project.helpers.seeds.dependencies: 'log': no module or input called log here; in scope: domain, testing. A module outside project.helpers comes in through project.helpers.dependencies",
+      "project.helpers.seeds.dependencies: 'npm:pg': outside the fence of project.helpers; add it to project.helpers.dependencies",
     ]);
     assert.deepEqual(
       failures(
@@ -301,7 +303,7 @@ root:
         ),
       ),
       [
-        'root.helpers: unknown key test; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
+        'project.helpers: unknown key test; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
       ],
     );
   });

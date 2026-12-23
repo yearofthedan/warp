@@ -1,7 +1,7 @@
 Rule: a file over the tripwire whose code falls into groups that share nothing is reported, naming each group.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:cohesion]
     rules:

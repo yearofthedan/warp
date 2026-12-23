@@ -12,7 +12,7 @@ const rulesOffUnder = (preset: string, place: 'module' | 'test') => {
   const ruleset = `ruleset: [${preset}]`;
   const { config } = loadConfigData(
     parse(`
-root:
+project:
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     strings: { dir: strings${place === 'module' ? `, ${ruleset}` : ''} }

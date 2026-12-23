@@ -1,7 +1,7 @@
 Rule: a test module opens each module its of names, by dotted path from anywhere, and self opens the module that declares it, nested test modules included.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     rules: { import-outside-reach: on }
   modules:
@@ -56,7 +56,7 @@ warp check
 ```
 
 ```text stdout
-src/tests/contract/pricing.test.ts:2 [import-outside-reach] src/tests/contract/pricing.test.ts (root.contract src/tests/contract) imports src/orders/pricing/rates.ts (root.orders.pricing src/orders/pricing), which src/orders/pricing keeps private (it exposes { files: [index.ts] }). Import what src/orders/pricing exposes instead. Or, if src/orders/pricing/rates.ts should be public, add 'rates.ts' to the files of root.orders.pricing.exposes (warp.yaml:9). Or, to test inside src/orders/pricing, add orders.pricing to root.contract.of.
+src/tests/contract/pricing.test.ts:2 [import-outside-reach] src/tests/contract/pricing.test.ts (project.contract src/tests/contract) imports src/orders/pricing/rates.ts (project.orders.pricing src/orders/pricing), which src/orders/pricing keeps private (it exposes { files: [index.ts] }). Import what src/orders/pricing exposes instead. Or, if src/orders/pricing/rates.ts should be public, add 'rates.ts' to the files of project.orders.pricing.exposes (warp.yaml:9). Or, to test inside src/orders/pricing, add orders.pricing to project.contract.of.
 
 By rule and module:
   import-outside-reach  src/tests/contract  1

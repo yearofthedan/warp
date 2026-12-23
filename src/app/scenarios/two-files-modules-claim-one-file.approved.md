@@ -1,7 +1,7 @@
 Rule: a file two files modules claim equally is refused, naming both patterns.
 
 ```yaml warp.yaml
-root:
+project:
   modules:
     a: { files: 'src/*.ts' }
     b: { files: '**/*.ts' }
@@ -16,7 +16,7 @@ warp model
 ```
 
 ```text stderr
-warp config: src/main.ts: root's files modules a ('src/*.ts') and b ('**/*.ts') are equally specific; narrow one of the patterns
+warp config: src/main.ts: project's files modules a ('src/*.ts') and b ('**/*.ts') are equally specific; narrow one of the patterns
 ```
 
 ```text exit

@@ -38,7 +38,7 @@ const examplesIn = (text: string): Example[] =>
 
 const configsIn = (text: string): { line: number; code: string }[] =>
   blocksIn(text)
-    .filter((block) => block.info === 'yaml' && /^root:/m.test(block.code))
+    .filter((block) => block.info === 'yaml' && /^project:/m.test(block.code))
     .map(({ line, code }) => ({ line, code }));
 
 const valueExports = (indexSource: string): string[] =>
@@ -179,9 +179,9 @@ describe('reading the docs', () => {
     ]);
   });
 
-  it('finds each yaml block that declares a root, leaving out a fragment and other yaml', () => {
-    const text = '# A\n\n```yaml\nroot: {}\n```\n\n```yaml fragment\nroot: {}\n```\n\n```yaml\non: push\n```\n';
-    assert.deepEqual(configsIn(text), [{ line: 4, code: 'root: {}' }]);
+  it('finds each yaml block that declares a project, leaving out a fragment and other yaml', () => {
+    const text = '# A\n\n```yaml\nproject: {}\n```\n\n```yaml fragment\nproject: {}\n```\n\n```yaml\non: push\n```\n';
+    assert.deepEqual(configsIn(text), [{ line: 4, code: 'project: {}' }]);
   });
 
   it('writes each example at the file it names, and a second one with that name apart', () => {

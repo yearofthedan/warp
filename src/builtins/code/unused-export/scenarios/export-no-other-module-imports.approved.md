@@ -1,7 +1,7 @@
 Rule: a name a module's entry exports is reported when no other module imports it.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: [warp:boundaries]
   modules:
     app:

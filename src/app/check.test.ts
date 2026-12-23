@@ -26,7 +26,7 @@ const analyzed = (paths: readonly string[]) => ({
 
 describe('modelProject', () => {
   it("leaves warp's own config file out of the project and the model", () => {
-    const { config } = loadConfigData(parse("root: { modules: { code: { files: '*.ts' } } }"));
+    const { config } = loadConfigData(parse("project: { modules: { code: { files: '*.ts' } } }"));
     const { model, project } = modelProject(analyzed(['warp.yaml', 'main.ts']), '.', config);
     assert.deepEqual(
       project.files.map((file) => file.path),

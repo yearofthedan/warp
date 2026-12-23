@@ -11,7 +11,7 @@ which.
 With this config:
 
 ```yaml
-root:
+project:
   modules:
     domain: { dir: src/domain, exposes: all }
     ports: { dir: src/ports, exposes: { files: [store.ts] }, dependencies: [domain, npm:zod] }
@@ -31,11 +31,11 @@ src/ports/store.ts     imports ../domain/order.ts
 the rule reports:
 
 ```text
-warp.yaml:4 [dead-config] root.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
-warp.yaml:4 [dead-config] root.ports exposes: { files: [store.ts] }, but nothing outside src/ports imports it. Write exposes: [] in its place, or use the module where it is needed.
-warp.yaml:3 [dead-config] root.domain exposes: all, which is what a module does without exposes. Remove it, or list what other modules may import.
-warp.yaml:5 [dead-config] root.legacy is open, but nothing outside src/legacy imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.
-warp.yaml:6 [dead-config] root.styles matches no files: files: 'src/*.css' finds nothing in the root. Fix the pattern, or remove the module.
+warp.yaml:4 [dead-config] project.ports.dependencies names npm:zod, but nothing in src/ports imports through it. Remove it.
+warp.yaml:4 [dead-config] project.ports exposes: { files: [store.ts] }, but nothing outside src/ports imports it. Write exposes: [] in its place, or use the module where it is needed.
+warp.yaml:3 [dead-config] project.domain exposes: all, which is what a module does without exposes. Remove it, or list what other modules may import.
+warp.yaml:5 [dead-config] project.legacy is open, but nothing outside src/legacy imports it. Remove the module, write public: true on it if something outside the project uses it, or write exposes: [] if nothing is meant to import it.
+warp.yaml:6 [dead-config] project.styles matches no files: files: 'src/*.css' finds nothing in the project. Fix the pattern, or remove the module.
 ```
 
 ## How to fix
@@ -57,9 +57,9 @@ warp.yaml:6 [dead-config] root.styles matches no files: files: 'src/*.css' finds
   [fence](../../../../docs/config.md#fences) entry counts when anything inside does. An entry of an
   [inherited test module](../../../../docs/config.md#inherited-test-modules) counts when the tests of any module that
   inherits it import through it, and an unused one is reported once, where it is written.
-- **Surfaces from outside.** The root's surface, the surface of a `public: true` module, and the `entry` of a module
-  directly below the root always count. The modules that contain a public module count as used, and so do those inside
-  it that its `exposes` lists.
+- **Surfaces from outside.** The surface of a `public: true` module, and the `entry` of a module directly under
+  `project`, always count. The modules that contain a public module count as used, and so do those inside it that its
+  `exposes` lists.
 - **Imports from tests.** An import counts when the test names the module in its `dependencies`, as for a shared helper.
   A test that opens the module with `of` is testing it, so its import doesn't.
 - **Repeated modules.** Modules that share an archetype or a `dir: '*'` are reported once when none is imported, and

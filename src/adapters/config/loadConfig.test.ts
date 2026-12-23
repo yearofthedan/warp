@@ -3,7 +3,7 @@ import { describe, it } from 'vite-plus/test';
 import { ConfigError } from '../../domain/errors/configError.ts';
 import { findConfig, parseConfig } from './loadConfig.ts';
 
-const text = `root:
+const text = `project:
   modules:
     adapters:
       dir: src/adapters
@@ -28,16 +28,16 @@ describe('parseConfig', () => {
     const { lines } = parseConfig(text, 'warp.yaml');
     assert.deepEqual(
       [
-        'root.modules',
-        'root.adapters',
-        'root.adapters.dir',
-        'root.adapters.modules',
-        'root.adapters.db',
-        'root.adapters.db.dependencies',
-        'root.test',
-        'root.test.provides',
-        'root.test.modules',
-        'root.tests',
+        'project.modules',
+        'project.adapters',
+        'project.adapters.dir',
+        'project.adapters.modules',
+        'project.adapters.db',
+        'project.adapters.db.dependencies',
+        'project.test',
+        'project.test.provides',
+        'project.test.modules',
+        'project.tests',
         'card',
         'card.requires',
         'card.archetypes',
@@ -51,16 +51,16 @@ describe('parseConfig', () => {
 
   it('refuses anchors, aliases and repeated keys, at their lines', () => {
     assert.throws(
-      () => parseConfig('root:\n  modules: &m {}\nother: *m\n', 'warp.yaml'),
+      () => parseConfig('project:\n  modules: &m {}\nother: *m\n', 'warp.yaml'),
       (error) =>
         error instanceof ConfigError &&
         error.message ===
           'warp.yaml:2: anchors and aliases are not part of warp.yaml; write it out\nwarp.yaml:3: anchors and aliases are not part of warp.yaml; write it out',
     );
-    assert.throws(() => parseConfig('root: {}\nroot: {}\n', 'warp.yaml'), {
-      message: 'warp.yaml:2: Map keys must be unique (root)',
+    assert.throws(() => parseConfig('project: {}\nproject: {}\n', 'warp.yaml'), {
+      message: 'warp.yaml:2: Map keys must be unique (project)',
     });
-    assert.throws(() => parseConfig('root:\n  dir: *\n', 'warp.yaml'), {
+    assert.throws(() => parseConfig('project:\n  dir: *\n', 'warp.yaml'), {
       message: "warp.yaml:2: a value that starts with * is quoted, '*'",
     });
   });

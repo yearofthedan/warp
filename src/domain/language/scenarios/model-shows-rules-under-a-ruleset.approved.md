@@ -1,7 +1,7 @@
 Rule: warp model --rules shows what each module's ruleset changes from the module above it.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules:
@@ -113,13 +113,13 @@ warp model --rules
 ```
 
 ```text stdout
-(root)  root: root
+project
   rules: function-cohesion {"maxLines":6}, cognitive-complexity {"max":4}, file-cohesion {"maxLines":15}
   loose: src/stray.ts
-  src/domain  domain: root.domain, 2 files
-  src/app  app: root.app, 2 files
+  src/domain  domain: project.domain, 2 files
+  src/app  app: project.app, 2 files
     rules: function-cohesion off, cognitive-complexity {"max":2}, file-cohesion {"maxLines":10}
-  src/adapters  adapters: root.adapters, 2 files
+  src/adapters  adapters: project.adapters, 2 files
 
-4 modules, 7 files, 1 loose.
+3 modules, 7 files, 1 loose.
 ```

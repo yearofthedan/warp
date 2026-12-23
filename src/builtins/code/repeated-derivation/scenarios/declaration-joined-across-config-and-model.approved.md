@@ -1,7 +1,7 @@
 Rule: a join of fields from two modules is reported when two other modules make it, and the module that already imports the other is named to offer it.
 
 ```yaml warp.yaml
-root:
+project:
   ruleset: { rules: { repeated-derivation: on } }
   modules:
     config: { dir: src/config }

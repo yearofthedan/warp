@@ -26,7 +26,7 @@ The fake implements the port, so it sits beside the port as a test module of `ap
 would have the use case's tests importing an adapter.
 
 ```yaml warp.yaml
-root:
+project:
   modules:
     domain: { dir: src/domain, exposes: { files: [order.ts] } }
     application:
@@ -143,7 +143,7 @@ warp check
 ```
 
 ```text stdout
-src/application/cancelOrder.ts:2 [import-outside-reach] src/application/cancelOrder.ts (root.application src/application) imports src/adapters/memoryOrders.ts (root.adapters src/adapters), which is outside application's reach. No declared path allows this: either the import or the structure is wrong.
+src/application/cancelOrder.ts:2 [import-outside-reach] src/application/cancelOrder.ts (project.application src/application) imports src/adapters/memoryOrders.ts (project.adapters src/adapters), which is outside application's reach. No declared path allows this: either the import or the structure is wrong.
 src/adapters/memoryOrders.ts:2 [module-cycle] src/adapters and src/application import each other in a loop: src/adapters -> src/application (src/adapters/pgOrders.ts:2 imports src/application/orders.ts, and 1 other import), src/application -> src/adapters (src/application/cancelOrder.ts:2 imports src/adapters/memoryOrders.ts). Break it at one of these imports: move what both sides need into a module they both use, or turn module-cycle off on the module that holds them if they are meant to use each other.
 
 By rule and module:
