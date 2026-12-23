@@ -88,51 +88,17 @@ describe('dead-method', () => {
     ]);
   });
 
-  it('reports a method only its own class calls, to make private', () => {
-    for (const line of [10, 20]) {
-      const [found] = run({ [order]: { ...code, mentions: [at(line)] } });
-      assert.equal(
-        found?.message,
-        'Order.total in orders/order.ts is public, but only Order itself calls it. Make it private.',
-      );
-    }
-    assert.deepEqual(calledBy({ [order]: { ...code, mentions: [at(12)] } }), ['own-class']);
+  it('leaves a method only its own class calls to overexposed-method', () => {
+    for (const line of [10, 12, 20]) assert.deepEqual(run({ [order]: { ...code, mentions: [at(line)] } }), []);
   });
 
-  describe('when a class in the project overrides the method', () => {
-    const special = (member = 'total', file = order): Code => ({
-      classes: [
-        {
-          ...orderClass({ ...total, declaredBy: 'project', overrides: { file, name: 'Order', member } }),
-          name: 'SpecialOrder',
-        },
-      ],
+  it('reports a method and its override when nothing calls either', () => {
+    const special = orderClass({
+      ...total,
+      declaredBy: 'project',
+      overrides: { file: order, name: 'Order', member: 'total' },
     });
-    const advice = (files: Record<string, Code>) => run(files).map(({ message }) => message);
-    const calledInside = { ...code, mentions: [at(15)] };
-
-    it('says to make it protected when only its own class calls it', () => {
-      assert.deepEqual(advice({ [order]: calledInside, [page]: special() }), [
-        'Order.total in orders/order.ts is public, but only Order itself calls it, and a subclass overrides it. Make it protected.',
-      ]);
-    });
-
-    it('says to take it off the type its class extends too', () => {
-      const middle: Code = { classes: [orderClass({ ...total, declaredBy: 'project' })], mentions: [at(15)] };
-      assert.match(
-        advice({ [order]: middle, [page]: special() })[0]!,
-        /Make it protected, and take it off the type Order extends or implements\.$/,
-      );
-    });
-
-    it('says to make it private when the override is of another method or class', () => {
-      for (const other of [special('cancel'), special('total', page)])
-        assert.match(advice({ [order]: calledInside, [page]: other })[0]!, /Make it private\.$/);
-    });
-
-    it('reports it and its override when nothing calls either', () => {
-      assert.deepEqual(calledBy({ [order]: code, [page]: special() }), ['nothing', 'nothing']);
-    });
+    assert.deepEqual(calledBy({ [order]: code, [page]: { classes: [special] } }), ['nothing', 'nothing']);
   });
 
   it('reports a production method only tests call, to delete with its tests', () => {

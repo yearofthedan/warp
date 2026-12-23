@@ -114,7 +114,7 @@ warp model --rules
 
 ```text stdout
 project
-  rules: unrelated-statements {"maxLines":6}, complex-function {"max":4}, unrelated-file-parts {"maxLines":15}, dead-export off, dead-method off
+  rules: unrelated-statements {"maxLines":6}, complex-function {"max":4}, unrelated-file-parts {"maxLines":15}, dead-export off, dead-method off, overexposed-export off, overexposed-method off
   loose: src/stray.ts
   src/domain  domain: project.domain, 2 files
   src/app  app: project.app, 2 files
