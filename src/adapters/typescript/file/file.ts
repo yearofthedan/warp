@@ -2,15 +2,15 @@ import { existsSync } from 'node:fs';
 import type { SourceFile } from 'typescript/ast';
 import { type API, ModuleKind } from 'typescript/sync';
 import type { FileFacts } from '../../../domain/facts/facts.ts';
-import { fileChains } from './declarations/chains.ts';
+import { fileChains } from './uses/chains.ts';
 import { classFacts } from './declarations/classes.ts';
 import { fileExports } from './declarations/exports.ts';
-import { fileJoins } from './declarations/joins.ts';
+import { fileJoins } from './uses/joins.ts';
 import { fileMembers, functionFacts } from './declarations/members.ts';
-import { fileMentions } from './declarations/mentions.ts';
+import { fileMentions } from './uses/mentions.ts';
 import { fileEdges } from './imports/imports.ts';
 import { moduleSpecifiers } from './imports/specifiers.ts';
-import { fileRoutes } from './routes/routes.ts';
+import { fileRoutes } from './uses/routes.ts';
 import { countLines, readSource, type Resolver } from './source/source.ts';
 
 interface ReadFile {

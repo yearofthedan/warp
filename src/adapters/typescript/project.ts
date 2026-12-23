@@ -4,7 +4,7 @@ import { join, relative, sep } from 'node:path';
 import { API } from 'typescript/sync';
 import { freshFacts } from './freshFacts.ts';
 import type { Analyzer, CachedFile } from '../../app/ports.ts';
-import { fileReader } from './fileReader/fileReader.ts';
+import { fileReader } from './file/file.ts';
 
 type Snapshot = ReturnType<API['createSnapshot']>;
 type Configured = NonNullable<ReturnType<Snapshot['getConfiguredProject']>>;

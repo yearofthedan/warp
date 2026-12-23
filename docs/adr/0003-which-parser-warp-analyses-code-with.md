@@ -33,16 +33,16 @@ the JavaScript API.
 ## Consequences
 
 warp resolves imports and names exactly as the project's compiler does, and its analysis runs at the native
-compiler's speed. Each TypeScript upgrade can change the API under the analysis adapter.
+compiler's speed. Each TypeScript upgrade can change the API under the TypeScript adapter.
 `typescript` is warp's largest runtime dependency. Tools that still read TypeScript through the JavaScript API, such as
 Stryker, need a TypeScript of their own ([Dependencies](../../CONTRIBUTING.md#dependencies)).
 
 ## Holds while
 
 - Checked: rules read checker symbols with aliases resolved
-  ([exports.ts](../../src/adapters/analysis/fileReader/declarations/exports.ts)). Wrong if every rule's facts could
+  ([exports.ts](../../src/adapters/typescript/file/declarations/exports.ts)). Wrong if every rule's facts could
   come from syntax and resolution alone, which brings oxc back.
-- Assumed: the 7.1 API stays close enough between versions that an upgrade touches only the analysis adapter. Wrong if
+- Assumed: the 7.1 API stays close enough between versions that an upgrade touches only the TypeScript adapter. Wrong if
   an upgrade breaks the analysis in ways the adapter cannot absorb.
 - Decided: `warp diff` runs after each edit ([vision](../vision.md#what-warp-is-for)). Wrong if the vision moves
   checking out of the edit loop.
