@@ -2,7 +2,7 @@ Rule: a public method is reported when nothing calls it or only tests do, and on
 
 ```yaml warp.yaml
 project:
-  ruleset: [warp:dead-code]
+  ruleset: [warp:exposure]
   modules:
     orders: { dir: src/orders }
     app: { files: src/main.ts, dependencies: [orders], public: true }

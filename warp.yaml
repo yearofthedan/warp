@@ -3,7 +3,7 @@ tsconfig: tsconfig.warp.json
 project:
   description: 'warp: checks a TypeScript codebase against a declared model of its modules'
   ruleset:
-    extends: [warp:boundaries, warp:cohesion, warp:coupling]
+    extends: [warp:boundaries, warp:cohesion, warp:cohesion:opinionated, warp:coupling, warp:exposure]
     rules: { unrelated-statements: { maxLines: 20 } }
   modules:
     package:
@@ -100,13 +100,19 @@ project:
           dependencies: [adapters, app, domain, builtins, 'node:fs', 'node:path', 'node:util']
       test:
         modules:
-          appTests: { files: 'app/*.test.ts', of: [app], dependencies: [builtins, testing] }
+          appTests: { files: 'app/*.test.ts', of: [app], dependencies: [builtins, testing, grants] }
   test:
     ruleset: [warp:test]
     provides: { testing: [npm:vite-plus/test, npm:yaml, 'node:*'] }
     modules:
       testFiles:
-        { inherited: true, files: ['**/*.test.ts', '**/*.integration.test.ts'], of: [self], dependencies: [testing] }
+        {
+          inherited: true,
+          files: ['**/*.test.ts', '**/*.integration.test.ts'],
+          of: [self],
+          dependencies: [testing, grants],
+        }
+      grants: { files: 'src/testing/*.ts', of: [package.domain] }
       e2e: { files: 'e2e/*.ts', dependencies: [testing] }
 
 archetypes:

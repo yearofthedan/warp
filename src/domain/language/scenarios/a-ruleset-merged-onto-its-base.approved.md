@@ -116,8 +116,6 @@ warp check
 src/stray.ts:1 [unclaimed-file] src/stray.ts is in no module of the project, so nothing says what it may import. Add a files module to project that matches it, or move it into a module's folder.
 src/domain/order.ts:1 [import-outside-reach] src/domain/order.ts (project.domain src/domain) imports src/adapters/index.ts (project.adapters src/adapters), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.
 src/domain/pricing.ts:1 [import-outside-reach] src/domain/pricing.ts (project.domain src/domain) imports types from src/adapters/db/orderRepo.ts (project.adapters src/adapters), which is outside domain's reach. No declared path allows this: either the import or the structure is wrong.
-src/adapters/index.ts:1 [duplicate-exposure] src/adapters/index.ts (project.adapters src/adapters) re-exports src/adapters/db/orderRepo.ts (project.adapters src/adapters), and src/adapters exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/adapters exposes to one of them.
-src/app/index.ts:1 [duplicate-exposure] src/app/index.ts (project.app src/app) re-exports src/app/handle.ts (project.app src/app), and src/app exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/app exposes to one of them.
 src/app/index.ts:2 [cross-module-reexport] src/app/index.ts (project.app src/app) re-exports Order from src/domain/order.ts (project.domain src/domain), so its importers reach src/domain through src/app. Have importers that need it use src/domain directly, give src/app its own type that hides it, or move it into src/app if src/app owns it.
 src/adapters/db/orderRepo.ts:1 [file-cycle] src/adapters/db/orderRepo.ts, src/adapters/index.ts and src/domain/order.ts import each other in a loop: src/adapters/db/orderRepo.ts:1 imports src/domain/order.ts, src/adapters/index.ts:1 imports src/adapters/db/orderRepo.ts, src/domain/order.ts:1 imports src/adapters/index.ts. Break it at one of these imports: move what both need into a file they both import, or invert one import.
 src/adapters/db/orderRepo.ts:1 [module-cycle] src/adapters and src/domain import each other in a loop: src/adapters -> src/domain (src/adapters/db/orderRepo.ts:1 imports src/domain/order.ts), src/domain -> src/adapters (src/domain/order.ts:1 imports src/adapters/index.ts, and 1 other import). Break it at one of these imports: move what both sides need into a module they both use, or turn module-cycle off on the module that holds them if they are meant to use each other.
@@ -132,13 +130,11 @@ By rule and module:
   import-outside-reach   src/domain    2
   complex-function       src/app       1
   cross-module-reexport  src/app       1
-  duplicate-exposure     src/adapters  1
-  duplicate-exposure     src/app       1
   file-cycle             src/adapters  1
   module-cycle           src/adapters  1
   unclaimed-file         (project)     1
   unrelated-file-parts   src/app       1
   unrelated-file-parts   src/domain    1
 
-13 findings
+11 findings
 ```

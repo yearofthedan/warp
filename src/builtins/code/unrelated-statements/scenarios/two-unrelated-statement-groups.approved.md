@@ -3,7 +3,7 @@ Rule: a function over the tripwire whose statements fall into groups that share 
 ```yaml warp.yaml
 project:
   ruleset:
-    extends: [warp:cohesion]
+    extends: [warp:cohesion:opinionated]
     rules:
       unrelated-statements: { maxLines: 4 }
   modules:

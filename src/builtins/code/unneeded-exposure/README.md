@@ -9,7 +9,7 @@ anyone deciding it. When no other module imports it, taking it off the entry lea
 
 ```yaml
 project:
-  ruleset: [warp:boundaries]
+  ruleset: [warp:exposure]
   modules:
     app:
       dir: src

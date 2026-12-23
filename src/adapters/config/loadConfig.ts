@@ -7,7 +7,7 @@ import { type Document, isAlias, type YAMLError, isMap, isNode, isPair, isScalar
 import type { ConfigSource, ConfigText } from '../../app/ports.ts';
 import { ConfigError } from '../../domain/errors/configError.ts';
 
-export const configName = 'warp.yaml';
+const configName = 'warp.yaml';
 
 export const findConfig = (start: string, exists: (path: string) => boolean = existsSync): string => {
   for (let dir = start; ; dir = dirname(dir)) {

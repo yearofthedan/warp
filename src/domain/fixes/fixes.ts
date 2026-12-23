@@ -56,7 +56,7 @@ const lineage = (module: ModuleView): ModuleView[] => [module, ...ancestors(modu
 
 const continues = (archetype: ArchetypeData): boolean => archetype.inline === true && archetype.fence !== true;
 
-export const namedArchetype = (config: ConfigData, name: string): string => {
+const namedArchetype = (config: ConfigData, name: string): string => {
   const archetype = config.archetypes[name]!;
   return continues(archetype) ? namedArchetype(config, archetype.parent!) : name;
 };

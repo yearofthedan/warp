@@ -9,7 +9,7 @@ meant to be called and isn't can be a bug, such as a permission check that never
 
 ```yaml
 project:
-  ruleset: [warp:dead-code]
+  ruleset: [warp:exposure]
   modules:
     orders: { dir: src/orders }
     app: { files: src/main.ts, dependencies: [orders], public: true }

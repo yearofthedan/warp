@@ -14,7 +14,7 @@ project:
   modules:
     domain: { dir: src/domain, exposes: { files: [index.ts, order.ts] } }
     ui: { dir: src/ui, dependencies: [domain] }
-  ruleset: [warp:boundaries]
+  ruleset: [warp:exposure]
 ```
 
 Incorrect code:

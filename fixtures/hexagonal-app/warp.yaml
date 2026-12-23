@@ -1,10 +1,11 @@
 project:
   ruleset:
-    extends: [warp:boundaries, warp:cohesion, warp:coupling]
+    extends: [warp:boundaries, warp:cohesion, warp:cohesion:opinionated, warp:coupling]
     rules:
       unrelated-file-parts: { maxLines: 15 }
       unrelated-statements: { maxLines: 6 }
       complex-function: { max: 4 }
+      duplicate-exposure: on
   modules:
     domain: { dir: src/domain }
     app: { dir: src/app, dependencies: [domain] }

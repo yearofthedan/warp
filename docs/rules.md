@@ -3,9 +3,9 @@
 **Audience:** anyone choosing, setting or reading warp's rules.
 **Purpose:** every built-in rule, and the fields of a finding.
 
-The built-in rules fall into four classes, each with a [ruleset](config.md#rulesets) that turns on all of its rules.
-Each rule's page shows an example, how to fix a finding, and the rule's options. [custom-rules.md](custom-rules.md)
-covers writing your own.
+The built-in rules fall into four classes, each with a [ruleset](config.md#rulesets) that turns its rules on. Cohesion
+has a second ruleset for its stricter rule. Each rule's page shows an example, how to fix a finding, and the rule's
+options. [custom-rules.md](custom-rules.md) covers writing your own.
 
 ## Boundaries
 
@@ -20,12 +20,10 @@ covers writing your own.
 | [`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
 | [`wildcard-package`](../src/builtins/config/wildcard-package/README.md) | A `dependencies` entry of `npm:*` or `node:*`, with the packages to name instead. | |
 | [`requires-too-broad`](../src/builtins/config/requires-too-broad/README.md) | An archetype slot that its uses fill with a whole group. | |
-| [`duplicate-exposure`](../src/builtins/code/duplicate-exposure/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
 | [`module-cycle`](../src/builtins/code/module-cycle/README.md) | A loop among sibling modules. | `types` |
 | [`file-cycle`](../src/builtins/code/file-cycle/README.md) | A loop among files. | `types` |
 | [`cross-module-reexport`](../src/builtins/code/cross-module-reexport/README.md) | A re-export of another module's file, other than one nested in the re-exporting module. | |
 | [`dead-config`](../src/builtins/config/dead-config/README.md) | A dependency, a surface or a module that the code doesn't use, or an `exposes: all`, which repeats the default. | |
-| [`unneeded-exposure`](../src/builtins/code/unneeded-exposure/README.md) | A name on a module's entry or exposed files that no other module imports. | |
 
 ## Cohesion
 
@@ -33,11 +31,16 @@ covers writing your own.
 
 | Rule | Reports | Options |
 | --- | --- | --- |
-| [`unrelated-statements`](../src/builtins/code/unrelated-statements/README.md) | A function over a size tripwire whose statements fall into unrelated groups. | `maxLines` |
 | [`complex-function`](../src/builtins/code/complex-function/README.md) | A function harder to follow than `max`, by SonarSource's measure. | `max` |
 | [`unrelated-methods`](../src/builtins/code/unrelated-methods/README.md) | A class over a size tripwire whose stateful methods fall into groups that share no fields or calls (LCOM4). | `maxLines` |
 | [`unrelated-file-parts`](../src/builtins/code/unrelated-file-parts/README.md) | A file over a size tripwire whose top-level code falls into unrelated groups (LCOM4). | `maxLines` |
 | [`oversized-module`](../src/builtins/code/oversized-module/README.md) | A module whose own files hold more lines than `max`. | `max` |
+
+`warp:cohesion:opinionated` adds a stricter rule.
+
+| Rule | Reports | Options |
+| --- | --- | --- |
+| [`unrelated-statements`](../src/builtins/code/unrelated-statements/README.md) | A function over a size tripwire whose statements fall into unrelated groups. | `maxLines` |
 
 ## Coupling
 
@@ -53,10 +56,9 @@ file's names have one other file as their only user.
 | [`over-familiar-file`](../src/builtins/code/over-familiar-file/README.md) | A file when one other file is the only user of more of its names than `max`, and calls two or more in one function. | `max` |
 | [`duplicated-join`](../src/builtins/code/duplicated-join/README.md) | The same join on other modules' data, made by hand in two or more modules. | |
 
-## Dead code
+## Exposure
 
-`warp:dead-code` checks that each export is used by another file, and each public method is called from outside its class,
-by more than tests.
+`warp:exposure` checks that nothing is more visible than its use needs, and that a module offers each name one way.
 
 | Rule | Reports | Options |
 | --- | --- | --- |
@@ -64,6 +66,8 @@ by more than tests.
 | [`dead-method`](../src/builtins/code/dead-method/README.md) | A public method that nothing calls, or that only tests call. | `ignore` |
 | [`overexposed-export`](../src/builtins/code/overexposed-export/README.md) | An export that only its own file uses. | |
 | [`overexposed-method`](../src/builtins/code/overexposed-method/README.md) | A public method that only its own class calls. | `ignore` |
+| [`unneeded-exposure`](../src/builtins/code/unneeded-exposure/README.md) | A name on a module's entry or exposed files that no other module imports. | |
+| [`duplicate-exposure`](../src/builtins/code/duplicate-exposure/README.md) | A re-export, in a file on its module's surface, of another file on that surface. | |
 
 ## Findings
 

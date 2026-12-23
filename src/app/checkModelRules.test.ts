@@ -62,7 +62,10 @@ const load = (yaml: string): ConfigData => {
   return loadConfigData(
     {
       ...raw,
-      project: { ruleset: { extends: ['warp:boundaries', 'warp:cohesion', 'warp:coupling'] }, ...raw.project },
+      project: {
+        ruleset: { extends: ['warp:boundaries', 'warp:cohesion', 'warp:coupling', 'warp:exposure'] },
+        ...raw.project,
+      },
     },
     { builtins: warp },
   ).config;

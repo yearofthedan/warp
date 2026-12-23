@@ -82,10 +82,10 @@ export interface Plugin {
   rulesets?: Readonly<Record<string, RulesetDefinition>>;
 }
 
-export type RenamedRules = Readonly<Record<string, string>>;
+export type Renamed = Readonly<Record<string, string>>;
 
 export interface Builtins extends Plugin {
-  renamed?: RenamedRules;
+  renamed?: Renamed;
 }
 
 export const noOptions = (raw: Record<string, unknown>, at: string): Partial<object> => {

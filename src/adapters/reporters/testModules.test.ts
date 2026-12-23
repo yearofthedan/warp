@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vite-plus/test';
 import { parse } from 'yaml';
 import { compileConfig } from '../../domain/language/compile.ts';
-import { grantText, verdicts } from '../../domain/model/reach.ts';
+import { verdicts } from '../../domain/model/reach.ts';
+import { grantText } from '../../testing/grantText.ts';
 import { type Folders, resolveModel } from '../../domain/model/resolve.ts';
 import { modelJson, modelText } from './model.ts';
 

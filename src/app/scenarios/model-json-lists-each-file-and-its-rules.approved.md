@@ -44,7 +44,6 @@ warp model --json
       "package-outside-reach": {},
       "wildcard-package": {},
       "requires-too-broad": {},
-      "duplicate-exposure": {},
       "cross-module-reexport": {},
       "file-cycle": {
         "types": "count"
@@ -53,10 +52,6 @@ warp model --json
         "types": "count"
       },
       "dead-config": {},
-      "unneeded-exposure": {},
-      "unrelated-statements": {
-        "maxLines": 40
-      },
       "complex-function": {
         "max": 15
       },
@@ -87,10 +82,13 @@ warp model --json
         "max": 2
       },
       "duplicated-join": {},
+      "unrelated-statements": false,
       "dead-export": false,
       "dead-method": false,
       "overexposed-export": false,
-      "overexposed-method": false
+      "overexposed-method": false,
+      "unneeded-exposure": false,
+      "duplicate-exposure": false
     }
   },
   "modules": [
@@ -114,7 +112,6 @@ warp model --json
         "package-outside-reach": {},
         "wildcard-package": {},
         "requires-too-broad": {},
-        "duplicate-exposure": {},
         "cross-module-reexport": {},
         "file-cycle": {
           "types": "count"
@@ -123,10 +120,6 @@ warp model --json
           "types": "count"
         },
         "dead-config": {},
-        "unneeded-exposure": {},
-        "unrelated-statements": {
-          "maxLines": 40
-        },
         "complex-function": {
           "max": 15
         },
@@ -157,10 +150,13 @@ warp model --json
           "max": 2
         },
         "duplicated-join": {},
+        "unrelated-statements": false,
         "dead-export": false,
         "dead-method": false,
         "overexposed-export": false,
-        "overexposed-method": false
+        "overexposed-method": false,
+        "unneeded-exposure": false,
+        "duplicate-exposure": false
       }
     },
     {
@@ -183,7 +179,6 @@ warp model --json
         "package-outside-reach": {},
         "wildcard-package": {},
         "requires-too-broad": {},
-        "duplicate-exposure": {},
         "cross-module-reexport": {},
         "file-cycle": {
           "types": "count"
@@ -192,10 +187,6 @@ warp model --json
           "types": "count"
         },
         "dead-config": {},
-        "unneeded-exposure": {},
-        "unrelated-statements": {
-          "maxLines": 40
-        },
         "complex-function": {
           "max": 15
         },
@@ -226,10 +217,13 @@ warp model --json
           "max": 2
         },
         "duplicated-join": {},
+        "unrelated-statements": false,
         "dead-export": false,
         "dead-method": false,
         "overexposed-export": false,
-        "overexposed-method": false
+        "overexposed-method": false,
+        "unneeded-exposure": false,
+        "duplicate-exposure": false
       }
     }
   ],

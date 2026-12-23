@@ -77,12 +77,18 @@ archetypes:
     assert.deepEqual(config.archetypes.leaf!.modules[0]!.ruleset, [{ '*': false }]);
   });
 
-  it('turn on each built-in rule in exactly one of warp:boundaries, warp:cohesion, warp:coupling and warp:dead-code', () => {
+  it('turn on each built-in rule in exactly one of the rulesets that turn rules on', () => {
     const on = (ruleset: string) =>
       Object.keys(
         load(structure.replace('project:\n', `project:\n  ruleset: [${ruleset}]\n`)).archetypes.project!.ruleset![0]!,
       );
-    const classes = ['warp:boundaries', 'warp:cohesion', 'warp:coupling', 'warp:dead-code'].map(on);
+    const classes = [
+      'warp:boundaries',
+      'warp:exposure',
+      'warp:cohesion',
+      'warp:cohesion:opinionated',
+      'warp:coupling',
+    ].map(on);
     assert.ok(classes.every((ids) => ids.length > 0));
     assert.deepEqual(classes.flat().toSorted(), warp.rules.map((rule) => rule.id).toSorted());
   });
@@ -143,7 +149,7 @@ rulesets:
         "rulesets.x:y: a name has no ':', which marks a plugin's ruleset",
         'project.ruleset: unknown key only; a ruleset takes extends, rules',
         'rulesets.b.extends: a extends b extends a, a loop',
-        "project.ruleset.extends: 'missing' is no ruleset; extend warp:boundaries, warp:cohesion, warp:coupling, warp:dead-code, warp:toolkit, warp:wiring, warp:test, a, b, idle, plain",
+        "project.ruleset.extends: 'missing' is no ruleset; extend warp:boundaries, warp:cohesion, warp:cohesion:opinionated, warp:coupling, warp:exposure, warp:toolkit, warp:wiring, warp:test, a, b, idle, plain",
         "rulesets.idle: nothing extends it; a named ruleset applies through a ruleset's extends",
         "rulesets.plain: nothing extends it; a named ruleset applies through a ruleset's extends",
       ],
@@ -153,7 +159,7 @@ rulesets:
       'project.ruleset: expected a ruleset, off, [warp:boundaries] or { extends: [warp:boundaries], rules: {...} }',
     ]);
     assert.deepEqual(failures('project: { modules: {}, ruleset: [x] }'), [
-      "project.ruleset.extends: 'x' is no ruleset; extend warp:boundaries, warp:cohesion, warp:coupling, warp:dead-code, warp:toolkit, warp:wiring, warp:test",
+      "project.ruleset.extends: 'x' is no ruleset; extend warp:boundaries, warp:cohesion, warp:cohesion:opinionated, warp:coupling, warp:exposure, warp:toolkit, warp:wiring, warp:test",
     ]);
   });
 
@@ -167,6 +173,12 @@ rulesets:
   it('give the new name of a rule that was renamed', () => {
     assert.deepEqual(failures('project: { modules: {}, ruleset: { rules: { module-size: { max: 9 } } } }'), [
       'project.ruleset.rules.module-size: this rule is now called oversized-module',
+    ]);
+  });
+
+  it('give the new name of a ruleset that was renamed', () => {
+    assert.deepEqual(failures('project: { modules: {}, ruleset: [warp:dead-code] }'), [
+      'project.ruleset.extends: warp:dead-code is now called warp:exposure',
     ]);
   });
 

@@ -13,7 +13,7 @@ const rulesOffUnder = (preset: string, place: 'module' | 'test') => {
   const { config } = loadConfigData(
     parse(`
 project:
-  ruleset: [warp:boundaries, warp:cohesion, warp:coupling, warp:dead-code]
+  ruleset: [warp:boundaries, warp:cohesion, warp:cohesion:opinionated, warp:coupling, warp:exposure]
   modules:
     strings: { dir: strings${place === 'module' ? `, ${ruleset}` : ''} }
     domain: { dir: domain }
@@ -53,8 +53,8 @@ describe('warp:wiring', () => {
 describe('warp:test', () => {
   it('turns off the function measures that describe and it callbacks trip, on test code', () => {
     assert.deepEqual(rulesOffUnder('warp:test', 'test'), [
-      ['unrelated-statements', ['strings/a.test.ts', 'domain/a.test.ts']],
       ['complex-function', ['strings/a.test.ts', 'domain/a.test.ts']],
+      ['unrelated-statements', ['strings/a.test.ts', 'domain/a.test.ts']],
     ]);
   });
 });
