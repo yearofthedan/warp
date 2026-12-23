@@ -12,6 +12,7 @@ export interface FileFacts {
   functions: FunctionFacts[];
   classes: ClassFacts[];
   chains: Chain[];
+  routes: Route[];
   joins: Join[];
   exports: Export[];
   mentions: Mention[];
@@ -102,6 +103,11 @@ export interface Chain {
 
 export interface Hop extends Declared {
   data?: true;
+}
+
+export interface Route {
+  line: number;
+  members: Declared[];
 }
 
 export interface Join {

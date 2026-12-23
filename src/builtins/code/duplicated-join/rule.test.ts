@@ -46,6 +46,7 @@ const facts = (path: string, joins: Join[] = [], imports: string[] = []): FileFa
   functions: [],
   classes: [],
   chains: [],
+  routes: [],
   joins,
   exports: [],
   mentions: [],

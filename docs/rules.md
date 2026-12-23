@@ -16,6 +16,7 @@ covers writing your own.
 | [`unclaimed-file`](../src/builtins/code/unclaimed-file/README.md) | A loose file. | |
 | [`unresolved-import`](../src/builtins/code/unresolved-import/README.md) | A relative import that resolves to no file. | |
 | [`import-outside-reach`](../src/builtins/config/import-outside-reach/README.md) | An import outside the importer's reach. | |
+| [`chain-outside-reach`](../src/builtins/config/chain-outside-reach/README.md) | A chain, such as `scope.disk.rename()`, that goes through a module in the file's reach to use one outside it. | |
 | [`package-outside-reach`](../src/builtins/config/package-outside-reach/README.md) | A package import that no `dependencies` in the importer's reach lists. | |
 | [`wildcard-package`](../src/builtins/config/wildcard-package/README.md) | A `dependencies` entry of `npm:*` or `node:*`, with the packages to name instead. | |
 | [`requires-too-broad`](../src/builtins/config/requires-too-broad/README.md) | An archetype slot that its uses fill with a whole group. | |

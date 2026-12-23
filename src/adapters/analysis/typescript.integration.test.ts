@@ -305,6 +305,46 @@ describe('member chains', () => {
   });
 });
 
+describe('routes', () => {
+  const routesAt = (line: number) =>
+    files
+      .get('src/routes.ts')
+      ?.routes.filter((route) => route.line === line)
+      .map(({ members }) => members.map(({ file, name, member }) => `${file}#${name}.${member}`));
+  const depot = 'src/lib/depot.ts';
+  const disk = [`${depot}#Depot.disk`, `${depot}#Disk.rename`];
+
+  it('records the members a value is read through, in order', () => {
+    assert.deepEqual(routesAt(3), [disk]);
+  });
+
+  it('follows a value kept in a variable, destructured from one, or destructured from a parameter', () => {
+    assert.deepEqual(routesAt(7), [disk]);
+    assert.deepEqual(routesAt(12), [disk]);
+    assert.deepEqual(routesAt(16), [disk]);
+    assert.deepEqual(routesAt(18)?.at(-1), [`${depot}#Site.depot`, ...disk]);
+    assert.deepEqual(routesAt(25), [disk]);
+  });
+
+  it('follows a call, an await, an index and an optional member', () => {
+    assert.deepEqual(routesAt(13), [[`${depot}#Depot.orders`, 'src/lib/orders.ts#Order.cancel']]);
+    assert.deepEqual(routesAt(20), [[`${depot}#Depot.open`, `${depot}#Disk.rename`]]);
+    assert.deepEqual(routesAt(22), [[`${depot}#Depot.spare`, `${depot}#Disk.rename`]]);
+  });
+
+  it('names a member by the type it is read from, not the base type that declares it', () => {
+    assert.deepEqual(routesAt(29), [[`${depot}#Town.big`, `${depot}#BigDepot.orders`]]);
+  });
+
+  it('names a member of a union without a name by one of its types', () => {
+    assert.deepEqual(routesAt(45), [[`${depot}#Town.either`, `${depot}#Disk.rename`]]);
+  });
+
+  it("leaves out a single member, and members of an unnamed type, of a library's or of the file's own", () => {
+    for (const line of [31, 33, 38, 41, 42]) assert.deepEqual(routesAt(line), []);
+  });
+});
+
 describe('joins', () => {
   it('records each comparison and key lookup whose two sides are members other project files declare', () => {
     const catalog = 'src/lib/catalog.ts';

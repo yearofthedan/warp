@@ -4,15 +4,8 @@ import { join, relative, sep } from 'node:path';
 import { API, ModuleKind } from 'typescript/sync';
 import { freshFacts } from './freshFacts.ts';
 import type { Analyzer, CachedFile } from '../../app/ports.ts';
-import { fileEdges } from './imports/imports.ts';
-import { moduleSpecifiers } from './imports/specifiers.ts';
-import { countLines, readSource, type Resolver } from './source/source.ts';
-import { fileChains } from './declarations/chains.ts';
-import { classFacts } from './declarations/classes.ts';
-import { fileExports } from './declarations/exports.ts';
-import { fileMentions } from './declarations/mentions.ts';
-import { fileJoins } from './declarations/joins.ts';
-import { functionFacts, fileMembers } from './declarations/members.ts';
+import { readFile } from './readFile.ts';
+import type { Resolver } from './source/source.ts';
 
 type Snapshot = ReturnType<API['createSnapshot']>;
 type Configured = NonNullable<ReturnType<Snapshot['getConfiguredProject']>>;
@@ -111,20 +104,7 @@ const analyzeProgram = (
     }
     const sourceFile = program.getSourceFile(fileName);
     if (!sourceFile) continue;
-    const source = readSource(checker, sourceFile, file);
-    const facts = {
-      path: file,
-      lines: countLines(sourceFile.text),
-      ...fileEdges(source, resolver),
-      members: fileMembers(source),
-      functions: functionFacts(source),
-      classes: classFacts(source, resolver),
-      chains: fileChains(source, resolver),
-      joins: fileJoins(source, resolver),
-      exports: fileExports(source, resolver),
-      mentions: fileMentions(source),
-    };
-    analyzed.set(file, { specifiers: moduleSpecifiers(sourceFile), facts });
+    analyzed.set(file, readFile(sourceFile, file, resolver));
   }
   return analyzed;
 };

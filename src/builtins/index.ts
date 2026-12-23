@@ -6,6 +6,7 @@ import { oversharedExport } from './code/overshared-export/rule.ts';
 import { scatteredUse } from './code/scattered-use/rule.ts';
 import { wideInterface } from './code/wide-interface/rule.ts';
 import { importOutsideReach } from './config/import-outside-reach/rule.ts';
+import { chainOutsideReach } from './config/chain-outside-reach/rule.ts';
 import { unrelatedFileParts } from './code/unrelated-file-parts/rule.ts';
 import { unrelatedStatements } from './code/unrelated-statements/rule.ts';
 import { overFamiliarFile } from './code/over-familiar-file/rule.ts';
@@ -31,6 +32,7 @@ const ruleClasses = {
     unclaimedFile,
     unresolvedImport,
     importOutsideReach,
+    chainOutsideReach,
     packageOutsideReach,
     wildcardPackage,
     requiresTooBroad,
@@ -58,6 +60,7 @@ const readConfig: readonly Rule[] = [
   requiresTooBroad,
   deadConfig,
   importOutsideReach,
+  chainOutsideReach,
   wildcardPackage,
   packageOutsideReach,
 ];

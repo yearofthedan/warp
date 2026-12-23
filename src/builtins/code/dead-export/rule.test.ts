@@ -51,6 +51,7 @@ const facts = (
   functions: [],
   classes: [],
   chains,
+  routes: [],
   joins: [],
   exports,
   mentions: [],

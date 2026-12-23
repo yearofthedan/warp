@@ -45,6 +45,7 @@ const facts = (...classes: ClassFacts[]): FileFacts => ({
   functions: [],
   classes,
   chains: [],
+  routes: [],
   joins: [],
   exports: [],
   mentions: [],

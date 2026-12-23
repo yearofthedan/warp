@@ -92,6 +92,7 @@ describe('valueUses', () => {
     functions: [],
     classes: [],
     chains: [],
+    routes: [],
     joins: [],
     exports: [],
     mentions: [],

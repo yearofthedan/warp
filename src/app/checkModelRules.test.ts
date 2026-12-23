@@ -140,6 +140,7 @@ const facts = (path: string, imports: ImportEdge[], externals: ExternalImport[] 
   functions: [],
   classes: [],
   chains: [],
+  routes: [],
   joins: [],
   exports: [],
   mentions: [],
