@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.0](https://github.com/yearofthedan/warp/compare/warp-v0.12.1...warp-v0.13.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** the top-level key `root` in warp.yaml is now `project`. Rename it in a commit of its own: `warp diff` can't read a base config that says `root`, so it doesn't report a rule loosened in the same change. A test module on the project can't use `of: [self]` alone. Either add `inherited: true` and write `files` relative to each module's folder (`'**/*.test.ts'`, not `'src/**/*.test.ts'`), or name in `of` the modules the files test. Remove `requires`, `dependencies` and `exposes` from the project's `test` block. In a custom rule, `model.modules` leaves out the project, and `model.places` has the project and every module. `warp model --json` gives the project under `project`, apart from `modules`. Finding keys that named `root` or `(root)` name `project` or `(project)`.
+
+### Features
+
+* **cli:** stop when the running version isn't the one package.json asks for ([7aed2e7](https://github.com/yearofthedan/warp/commit/7aed2e7642a064c2b1e518496848f267de0e6b03))
+* **config:** call the root `project`, and stop treating it as a module ([51f6dde](https://github.com/yearofthedan/warp/commit/51f6dde850d32d3947271f6686fcda6deb54bfe1))
+
 ## [0.12.1](https://github.com/yearofthedan/warp/compare/warp-v0.12.0...warp-v0.12.1) (2026-12-23)
 
 
