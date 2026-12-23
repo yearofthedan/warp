@@ -53,6 +53,7 @@ const surfaces = (
     testInputs: new Set(),
     boundary: scope.boundary,
     kinds: scope.kinds,
+    inherited: scope.inherited,
   };
   const result: Record<string, RefData[]> = {};
   for (const [key, entry] of entries(state, where, value, surfaceKey)) {

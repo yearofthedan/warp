@@ -100,6 +100,11 @@ A named list of modules and packages that several modules take together, declare
 A module of test code, declared under `test: { modules }`: test files, and the drivers, fixtures and DSLs they share.
 Its `of` opens the modules it tests, and only test code may import it. See [config.md](config.md#tests).
 
+### Inherited test module
+
+A test module with `inherited: true`. Each folder module, from the place it is declared downwards, gets its own copy.
+See [config.md](config.md#inherited-test-modules).
+
 ### Test surface
 
 What a module offers tests outside it, declared with `test: { exposes }`, such as a component's driver for an end-to-end

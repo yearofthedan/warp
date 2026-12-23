@@ -4,7 +4,7 @@ import { parse } from 'yaml';
 import { compileConfig } from '../../domain/language/compile.ts';
 import { grantText, verdicts } from '../../domain/model/reach.ts';
 import { type Folders, resolveModel } from '../../domain/model/resolve.ts';
-import { modelText } from './model.ts';
+import { modelJson, modelText } from './model.ts';
 
 const folders = (paths: readonly string[]): Folders => {
   const dirs = new Set(
@@ -187,5 +187,36 @@ archetypes:
         '10 modules, 2 files, 8 test files, 0 loose.',
       ].join('\n'),
     );
+  });
+
+  it('names the lines an inherited test module comes from', () => {
+    const files = ['a/a.test.ts', 'b/b.test.ts', 'c/c.test.ts'];
+    const config = load(`
+root:
+  modules:
+    a: { dir: a }
+    b: { dir: b, test: { modules: { unit: { dependencies: [npm:pg] } } } }
+    c: { dir: c, test: { modules: { unit: { files: '*.test.ts' } } } }
+  test: { modules: { unit: { inherited: true, files: '**/*.test.ts', of: [self] } } }
+`);
+    const model = resolveModel(config, folders(files), files);
+    assert.deepEqual(
+      modelText(model)
+        .split('\n')
+        .filter((line) => line.includes(':unit'))
+        .map((line) => line.trim()),
+      [
+        'a:unit  1 test file, from root.unit',
+        'b:unit  1 test file, from root.unit + root.b.unit',
+        'c:unit  1 test file',
+      ],
+    );
+    const { modules } = JSON.parse(modelJson(model));
+    const inheritedBy = (id: string) => modules.find((module: { id: string }) => module.id === id).inherited;
+    assert.deepEqual(['a:unit', 'b:unit', 'c:unit'].map(inheritedBy), [
+      ['root.unit'],
+      ['root.unit', 'root.b.unit'],
+      undefined,
+    ]);
   });
 });

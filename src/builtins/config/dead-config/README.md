@@ -47,14 +47,16 @@ warp.yaml:6 [dead-config] root.styles matches no files: files: 'src/*.css' finds
 | `grant` | An entry in `dependencies`, `requires` or a group. | Remove it. If only test code imports through it, move it to `test.dependencies`. |
 | `surface` | An `exposes` or `entry`, or one name in it. | Remove the one name. For a whole surface, write `exposes: []`, or add `public: true` if it is used from outside the project. Deleting the `exposes` would open the module. |
 | `unimported` | An open module, one without `exposes` or `entry`. | Delete it, or import it where it is needed. Write `public: true` if it is used from outside the project, or `exposes: []` if nothing is meant to import it, such as a lint plugin. |
-| `empty` | A module whose `dir` or `files` matches no files. | Fix the pattern, or remove the module. |
+| `empty` | A module whose `dir` or `files` matches no files, or a line that adds to an inherited test module, in a module with no files that test module matches. | Fix the pattern, or remove the module. Remove a line that only adds. |
 | `default` | An `exposes: all`, which repeats the default. | Remove it. |
 
 ## What counts as used
 
 - **Shared declarations.** An entry of an archetype or a group counts as used when any instance, or any module that
   takes the group, imports through it. An unused one is reported once, at the group or at the archetype's `requires`. A
-  [fence](../../../../docs/config.md#fences) entry counts when anything inside does.
+  [fence](../../../../docs/config.md#fences) entry counts when anything inside does. An entry of an
+  [inherited test module](../../../../docs/config.md#inherited-test-modules) counts when the tests of any module that
+  inherits it import through it, and an unused one is reported once, where it is written.
 - **Surfaces from outside.** The root's surface, the surface of a `public: true` module, and the `entry` of a module
   directly below the root always count. The modules that contain a public module count as used, and so do those inside
   it that its `exposes` lists.

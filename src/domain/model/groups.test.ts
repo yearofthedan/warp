@@ -317,7 +317,7 @@ root:
       [
         "root.provides.both: 'base': base is a group; a group holds modules and packages, not another group",
         "root.main.dependencies: 'testing': root.test.provides.testing is a test group, which only test code may name",
-        'root.helpers: unknown key provides; a module takes description, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
+        'root.helpers: unknown key provides; a module takes description, inherited, dir, files, archetype, of, dependencies, exposes, modules, ruleset',
         'root.helpers.provides: root.helpers is test code; give its modules dependencies',
       ],
     );

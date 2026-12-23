@@ -35,6 +35,8 @@ export interface Scope {
   boundary: Boundary;
   kinds: ReadonlyMap<string, string>;
   own?: string;
+  inherited: ReadonlySet<string>;
+  passes?: true;
 }
 
 export interface GroupUse {

@@ -49,7 +49,8 @@ const heading = (module: ModuleView): string => `${contents(module)}${module.pub
 const contents = (module: ModuleView): string => {
   const owned = module.files.length - module.looseFiles.length;
   if (module.kind === 'files') return count(owned);
-  if (module.kind === 'test') return count(owned, 'test file');
+  if (module.kind === 'test')
+    return `${count(owned, 'test file')}${module.inherited ? `, from ${module.inherited.join(' + ')}` : ''}`;
   const captures = Object.entries(module.captures)
     .map(([key, value]) => ` {${key}=${value}}`)
     .join('');
@@ -68,6 +69,7 @@ export const modelJson = (model: Model, rules?: RulesOf): string =>
         ...(module.public ? { public: true } : {}),
         archetype: module.archetype,
         description: module.description,
+        inherited: module.inherited,
         captures: module.captures,
         parent: module.parent?.id,
         children: module.children.map((child) => child.id),

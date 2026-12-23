@@ -6,6 +6,7 @@ import {
   checkKeys,
   description,
   dirPaths,
+  inherited,
   marker,
   moduleKeys,
   nameProblem,
@@ -17,6 +18,7 @@ import {
   testModuleKeys,
 } from './fields.ts';
 import { declareGroups, groupData } from './groups.ts';
+import { passedNames, passes } from './passed.ts';
 import { exposes, testSurfaces } from './exposes.ts';
 import { filesModule, inputsOf, instance, rulesetsAt, testFiles, tests } from './modules.ts';
 import type { ArchetypeData, DirModuleData, ModuleData } from '../../config/data.ts';
@@ -42,10 +44,15 @@ interface Options {
   fence?: Fence;
 }
 
-export const parseStructure = (root: unknown, archetypes: unknown, fail: Fail, ruleset: ParseRuleset): Structure => {
+export const parseStructure = (
+  { root, archetypes }: Record<string, unknown>,
+  fail: Fail,
+  ruleset: ParseRuleset,
+): Structure => {
   const defs = archetypes === undefined ? {} : isRecord(archetypes) ? archetypes : {};
   if (archetypes !== undefined && !isRecord(archetypes)) fail('archetypes: expected archetypes by name');
-  const state: State = { defs: { ...defs }, archetypes: {}, pending: [], fail, ruleset };
+  const passed = new Set([root, ...Object.values(defs)].flatMap(passedNames));
+  const state: State = { passed, defs: { ...defs }, archetypes: {}, pending: [], fail, ruleset };
   if (Object.hasOwn(defs, rootName))
     fail(`archetypes.${rootName}: root is the repository; name the archetype otherwise`);
   const kinds = new Map(Object.keys(defs).map((name) => [name, name]));
@@ -54,11 +61,11 @@ export const parseStructure = (root: unknown, archetypes: unknown, fail: Fail, r
     archetype(state, name, record(state, `archetypes.${name}`, def), { keys: archetypeKeys, kinds });
   }
   if (!isRecord(root)) fail('root: expected the repository, root: { modules: ... }');
-  else archetype(state, rootName, root, { keys: rootKeys, kinds });
+  archetype(state, rootName, isRecord(root) ? root : {}, { keys: rootKeys, kinds });
   return { root: rootName, archetypes: state.archetypes, pending: state.pending };
 };
 
-const archetype = (state: State, name: string, def: Record<string, unknown>, options: Options): ArchetypeData => {
+const archetype = (state: State, name: string, def: Record<string, unknown>, options: Options) => {
   const where = options.parent ? `${options.parent.archetype}.${name.slice(name.lastIndexOf('.') + 1)}` : name;
   const test = header(state, where, def, options);
   const { modules, testModules } = moduleDefs(state, where, def, test);
@@ -67,7 +74,10 @@ const archetype = (state: State, name: string, def: Record<string, unknown>, opt
     : namedData(state, name, def, test);
   if (options.test) data.test = true;
   const kinds = scopedKinds(state, where, def.archetypes, options.kinds);
-  const scope = scopeOf(name, data, [...Object.keys(modules), ...Object.keys(testModules)], kinds.all, options);
+  const above = options.test ? [] : inheritedNames(state, name, data, options);
+  const names = [...Object.keys(modules), ...Object.keys(testModules), ...above];
+  const passedDown = new Set([...above, ...Object.keys(testModules).filter((at) => passes(testModules[at]))]);
+  const scope = scopeOf(name, data, { names: new Set(names), inherited: passedDown }, kinds.all, options);
   declareGroups(state, scope, where, scope.groups, def.provides, test.provides, options);
   if (scope.groups.size > 0) data.groups = [...scope.groups.values()].map(groupData);
   Object.assign(data, rulesetsAt(state, scope, where, def.ruleset, test.ruleset));
@@ -80,7 +90,13 @@ const archetype = (state: State, name: string, def: Record<string, unknown>, opt
   const exposed = exposes(state, scope, `${where}.exposes`, def.exposes, def.entry, true, options.test === true);
   if (exposed) data.exposes = exposed;
   Object.assign(data, testSurfaces(state, scope, where, test, options.test === true));
-  return data;
+};
+
+const inheritedNames = (state: State, name: string, data: ArchetypeData, { parent }: Options): string[] => {
+  if (parent) return [...parent.inherited];
+  if (name === rootName) return [];
+  const inputs = [...data.requires, ...(data.testRequires ?? [])];
+  return [...state.passed].filter((passed) => !inputs.includes(passed));
 };
 
 const header = (
@@ -114,14 +130,14 @@ const moduleDefs = (
 const scopeOf = (
   name: string,
   data: ArchetypeData,
-  names: readonly string[],
+  names: Pick<Scope, 'names' | 'inherited'>,
   kinds: ReadonlyMap<string, string>,
   { parent, fence, test }: Options,
 ): Scope => {
   const inherits = parent && !fence ? parent : undefined;
   return {
     archetype: name,
-    names: new Set(names),
+    ...names,
     groups: new Map<string, Group>(),
     ...(inherits ? { parent: inherits } : {}),
     inputs: inherits?.inputs ?? new Set(data.requires),
@@ -230,13 +246,15 @@ const testModule = (state: State, scope: Scope, name: string, raw: unknown): Mod
   if (name === 'self')
     state.fail(`${where}: self names the module that declares tests in of; give this module another name`);
   checkKeys(state, where, def, testModuleKeys);
-  const inner: Scope = { ...scope, own: name };
-  const of = tests(state, scope, where, def.of);
+  const passing = inherited(state, where, def);
+  const inner: Scope = { ...scope, own: name, ...(passes(def) ? { passes: true as const } : {}) };
+  const { own: _, ...opening } = inner;
+  const of = tests(state, opening, where, def.of);
   const opened = of === undefined ? {} : { of };
   if (def.archetype !== undefined) return [{ ...instance(state, inner, name, def, true), ...opened }];
   if (def.dir !== undefined && def.files !== undefined) state.fail(`${where}: a module has dir or files, not both`);
   if (def.dir !== undefined) return [{ ...inlineDir(state, inner, name, def, true), ...opened }];
-  return [{ ...testFiles(state, inner, name, def), ...opened }];
+  return [{ ...testFiles(state, inner, name, def), ...passing, ...opened }];
 };
 
 const inlineDir = (

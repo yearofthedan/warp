@@ -11,7 +11,7 @@ import { show } from '../../../domain/config/text.ts';
 import { archetypeOf, type ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding } from '../../../domain/rules/rule.ts';
 import { listsPackage } from '../../packages.ts';
-import { childrenNamed, type Context, instancesOf, type Layer, named, unused, within } from './declarations.ts';
+import { type Context, holdersOf, instancesOf, type Layer, named, unused, within } from './declarations.ts';
 
 interface Declared {
   ref: RefData;
@@ -117,8 +117,8 @@ const declared = (context: Context, used: ReadonlySet<RefData>, inProduction: Re
       })),
       ...(fenced ? fenceEntries(context, archetype, used, inProduction) : []),
     ];
-    const modules = archetype.modules.flatMap((module) => {
-      const holders = childrenNamed(context, instances, module.name);
+    const modules = archetype.modules.flatMap((module): Declared[] => {
+      const holders = holdersOf(context, module);
       const layer: Layer = isTestData(module) ? 'test' : 'production';
       return module.using
         .filter((ref) => ref.group === undefined && !fills(context.config, module, ref))
@@ -148,7 +148,7 @@ const declared = (context: Context, used: ReadonlySet<RefData>, inProduction: Re
         ref,
         declaredIn: `${archetype.name}.${module.name}.test.dependencies`,
         layer: 'test' as const,
-        holders: childrenNamed(context, instances, module.name),
+        holders: holdersOf(context, module),
         ending: 'Remove it.',
       })),
     );

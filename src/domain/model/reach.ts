@@ -148,7 +148,7 @@ const filesOf = (state: State, { holder, ref }: Concrete, view: View): ReadonlyS
 
 const describe = (state: State, module: ModuleView, ref: RefData, view: View = 'production'): string => {
   if (ref.kind !== 'required') return show(ref);
-  const instance = module.instance;
+  const { instance } = [module, ...ancestors(module)][ref.up ?? 0]!;
   const found = concrete(state.config, module, ref, view);
   const group = concreteAll(state.config, module, ref, view)[0]?.via.find((bound) => bound.group)?.group?.at;
   const bound = found ? ` = ${show(found.ref)} in ${found.holder.id}` : group ? ` = ${group}` : '';
@@ -157,7 +157,11 @@ const describe = (state: State, module: ModuleView, ref: RefData, view: View = '
 
 const grants = (state: State, holder: ModuleView, owner: string, refs: readonly RefData[], view: View): Grant[] =>
   refs.flatMap((ref) => {
-    const granted = { owner, ref: describe(state, holder, ref, view), declared: ref };
+    const granted = {
+      owner,
+      ref: describe(state, holder, ref, view),
+      declared: (ref.kind === 'package' ? undefined : ref.written) ?? ref,
+    };
     const found = concreteAll(state.config, holder, ref, view);
     if (found.length === 0) return [{ ...granted, files: none }];
     return found.map((at) => ({

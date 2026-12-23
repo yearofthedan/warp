@@ -39,6 +39,7 @@ const kindOf = new Map<readonly string[], string>([
 ]);
 export const testModuleKeys = [
   'description',
+  'inherited',
   'dir',
   'files',
   'archetype',
@@ -73,10 +74,21 @@ export const description = (state: State, where: string, value: unknown): { desc
   return typeof value === 'string' ? { description: value } : {};
 };
 
-export const publicly = (state: State, where: string, value: unknown): { public?: true } => {
-  if (value === undefined) return {};
-  if (value !== true) state.fail(`${where}.public: expected true, or leave it out`);
-  return { public: true };
+const flag = (state: State, where: string, value: unknown): boolean => {
+  if (value !== undefined && value !== true) state.fail(`${where}: expected true, or leave it out`);
+  return value !== undefined;
+};
+
+export const publicly = (state: State, where: string, value: unknown): { public?: true } =>
+  flag(state, `${where}.public`, value) ? { public: true } : {};
+
+export const inherited = (state: State, where: string, def: Record<string, unknown>): { inherited?: true } => {
+  if (!flag(state, `${where}.inherited`, def.inherited)) return {};
+  if (def.dir !== undefined || def.archetype !== undefined)
+    state.fail(
+      `${where}.inherited: each module below looks for files in its own folder; give this module files, not dir or archetype`,
+    );
+  return { inherited: true };
 };
 
 export const marker = (state: State, where: string, value: unknown): Pick<ArchetypeData, 'identify'> => {
@@ -92,8 +104,7 @@ export const testBlock = (state: State, where: string, value: unknown): Record<s
     state.fail(`${where}.test: expected a test block`);
     return {};
   }
-  for (const key of Object.keys(value).filter((key) => !testKeys.includes(key)))
-    state.fail(`${where}.test: unknown key ${key}; a test block takes ${testKeys.join(', ')}`);
+  checkKeys(state, `${where}.test`, value, testKeys);
   return value;
 };
 

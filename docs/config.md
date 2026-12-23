@@ -308,7 +308,7 @@ are declared beside it, in the block of the module around it.
 
 | Key | Takes |
 | --- | --- |
-| `modules` | its test modules: test files, and the drivers, fixtures and DSLs they share |
+| `modules` | its test modules: test files, and the drivers, fixtures and DSLs they share. One marked [`inherited`](#inherited-test-modules) also goes to the modules below |
 | `provides` | [groups](#groups) that only test code may take |
 | `exposes` | the test modules that test code outside may import |
 | `requires` | on an archetype, slots only its tests need |
@@ -394,6 +394,79 @@ Production code can't import test code. Test code reaches another module's code 
 - A file is test code only when a test module claims it. Any other test file is judged as production code.
 - An archetype that only test modules use holds test code. With a `test.exposes` and no `exposes`, it offers only what
   `test.exposes` lists, and `exposes: all` opens the rest.
+
+### Inherited test modules
+
+`inherited: true` on a test module gives a copy to each folder module, from the place it is declared downwards, so the
+usual test module is written once.
+
+```yaml
+root:
+  modules:
+    domain: { dir: src/domain }
+    billing: { dir: src/billing, dependencies: [domain] }
+    db:
+      dir: src/db
+      dependencies: [domain]
+      test: { modules: { testFiles: { dependencies: [npm:testcontainers] } } }
+    ui:
+      dir: src/ui
+      modules:
+        cart: { dir: cart }
+        checkout: { dir: checkout, dependencies: [cart] }
+      test:
+        modules:
+          driver: { dir: driver }
+          testFiles: { inherited: true, dependencies: [driver] }
+  test:
+    provides: { testing: [fixtures, npm:vitest] }
+    modules:
+      fixtures: { dir: test/fixtures, dependencies: [domain] }
+      testFiles: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [testing] }
+```
+
+```text
+src/billing/invoice.test.ts  src/billing:testFiles  reaches billing and domain, the fixtures and vitest
+src/db/orders.test.ts        src/db:testFiles       the same for db, and testcontainers
+src/ui/cart/cart.test.ts     src/ui/cart:testFiles  reaches cart, the fixtures and vitest, and ui's driver
+```
+
+A module changes what it inherits with a test module of the same name. The line's keys
+decide whether it adds or replaces, and how far the change goes:
+
+| The line has | Effect |
+| --- | --- |
+| no `files` or `dir`, as in `db` and `ui` | adds its `of`, `dependencies` and `ruleset` to what the module inherits |
+| `files` or `dir` | takes the place of what the module inherits |
+| `inherited: true`, as in `ui` | the change also holds for every module below |
+| no `inherited`, as in `db` | the change holds for that module alone. |
+
+- The names in `of` and `dependencies` are looked up where the line is written, so `driver` is `ui`'s wherever the line
+  is inherited. `self` is the module that inherits it. The name of another inherited test module means the inheriting
+  module's own copy.
+- An instance of an archetype inherits from the modules around it.
+- `inherited: true` can't be combined with `dir` or `archetype`, because each module that inherits the line looks for
+  files in its own folder.
+- An inherited test module claims a test for the deepest folder module that holds it. A test module that is
+  neither inherited nor named like an inherited one claims first, even from a module further up.
+- For tests in a separate `test/` folder, write a test module in the root's `test:` block whose `of` names what they
+  test:
+  `domainTests: { files: 'test/domain/**/*.test.ts', of: [domain] }`.
+- Tests of a files module belong to the folder module around it. To hold them to that files module, write a line in the
+  folder module's `test:` block with `files` that match them and `of: [<the files module>]`.
+- `warp model` shows the lines each copy comes from: `src/db:testFiles  1 test file, from root.testFiles + root.db.testFiles`.
+
+Give each kind of test its own module when their limits differ. Here only integration tests may start the database:
+
+```yaml fragment
+modules:
+  unit: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [npm:vitest] }
+  integration:
+    { inherited: true, files: '**/*.integration.test.ts', of: [self], dependencies: [npm:vitest, npm:testcontainers] }
+```
+
+`foo.integration.test.ts` matches both, and `integration` claims it because its fixed ending is longer. What a module adds
+to `unit` applies to its unit tests alone.
 
 ## Rulesets
 

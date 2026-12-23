@@ -4,12 +4,15 @@ import {
   type ConfigData,
   type DirModuleData,
   type ExposesData,
+  type TestModuleData,
   type OfData,
   type ModuleData,
+  type ModuleRefData,
   type RefData,
-  type TestModuleData,
+  type RequiredRefData,
   isTestData,
 } from '../config/data.ts';
+import { inheritedAt } from './inherited.ts';
 
 export interface Folders {
   folders(dir: string): string[];
@@ -25,6 +28,7 @@ export interface ModuleView {
   dir: string;
   archetype?: string;
   description?: string;
+  inherited?: string[];
   captures: Record<string, string>;
   parent?: ModuleView;
   readonly instance: ModuleView;
@@ -47,7 +51,21 @@ export const archetypeOf = (config: ConfigData, at: { archetype?: string }): Arc
   at.archetype === undefined ? undefined : config.archetypes[at.archetype];
 
 export const declarationOf = (config: ConfigData, module: ModuleView): ModuleData | undefined =>
-  module.parent && archetypeOf(config, module.parent)!.modules.find((data) => data.name === module.name);
+  linesOf(config, module)?.data;
+
+export const isWrittenAs = (config: ConfigData, module: ModuleView, line: ModuleData): boolean =>
+  linesOf(config, module)?.lines.includes(line) === true;
+
+const linesOf = (
+  config: ConfigData,
+  { parent, name }: ModuleView,
+): { data: ModuleData; lines: ModuleData[] } | undefined => {
+  if (!parent) return undefined;
+  const inherited = inheritedAt(config, parent).get(name!);
+  if (inherited) return inherited;
+  const data = archetypeOf(config, parent)!.modules.find((written) => written.name === name);
+  return data && { data, lines: [data] };
+};
 
 export const openedOf = (config: ConfigData, tests: ModuleView): readonly OfData[] =>
   (declarationOf(config, tests) as { of?: OfData[] }).of ?? [];
@@ -68,15 +86,20 @@ export interface Concrete {
   via: RefData[];
 }
 
+const namedFrom = (holder: ModuleView, { up = 0 }: ModuleRefData | RequiredRefData): ModuleView | undefined => {
+  let at: ModuleView | undefined = holder;
+  for (let left = up; left > 0 && at; left -= 1) at = at.parent;
+  return at;
+};
+
 export const concrete = (config: ConfigData, holder: ModuleView, ref: RefData, view: View): Concrete | undefined => {
   if (ref.kind === 'module') {
-    let at: ModuleView | undefined = holder;
-    for (let up = ref.up ?? 0; up > 0 && at; up -= 1) at = at.parent;
+    const at = namedFrom(holder, ref);
     return at && { holder: at, ref: { ...ref, up: 0 }, via: [] };
   }
   if (ref.kind === 'package') return { holder, ref, via: [] };
-  const bound = bindingOf(config, holder, ref.name, view);
-  const { instance } = holder;
+  const { instance } = namedFrom(holder, ref)!;
+  const bound = bindingOf(config, instance, ref.name, view);
   if (!bound || !instance.parent) return undefined;
   const surface = ref.surface ?? (bound.kind === 'package' ? undefined : bound.surface);
   const found = concrete(config, instance.parent, bound.kind === 'package' ? bound : { ...bound, surface }, view);
@@ -95,10 +118,11 @@ export const groupBindingOf = (
 
 export const concreteAll = (config: ConfigData, holder: ModuleView, ref: RefData, view: View): Concrete[] => {
   if (ref.kind !== 'required') return [concrete(config, holder, ref, view) ?? []].flat();
-  const group = groupBindingOf(config, holder, ref.name, view);
-  const outside = holder.instance.parent;
+  const { instance } = namedFrom(holder, ref)!;
+  const group = groupBindingOf(config, instance, ref.name, view);
+  const outside = instance.parent;
   if (!group || !outside) {
-    const bound = bindingOf(config, holder, ref.name, view);
+    const bound = bindingOf(config, instance, ref.name, view);
     if (bound?.kind !== 'required' || !outside) return [concrete(config, holder, ref, view) ?? []].flat();
     const surface = ref.surface ?? bound.surface;
     const next: RefData = surface === undefined ? bound : { ...bound, surface };
@@ -181,7 +205,8 @@ export const resolveModel = (config: ConfigData, folders: Folders, files: readon
 
 const assign = (resolution: Resolution, file: string): ModuleView => {
   const folder = deepest(resolution.byDir, file);
-  const module = claimOf(resolution, folder, file) ?? place(resolution, folder, file);
+  const module =
+    claimOf(resolution, folder, file) ?? inheritedClaim(resolution, folder, file) ?? place(resolution, folder, file);
   module.files.push(file);
   return module;
 };
@@ -194,7 +219,7 @@ const walk = function* (module: ModuleView): Generator<ModuleView> {
 const order = (config: ConfigData, module: ModuleView) => {
   if (module.archetype === undefined) return;
   const archetype = config.archetypes[module.archetype]!;
-  const declared = archetype.modules.map((data) => data.name);
+  const declared = [...new Set([...archetype.modules.map((data) => data.name), ...inheritedAt(config, module).keys()])];
   module.children.sort((a, b) => declared.indexOf(a.name!) - declared.indexOf(b.name!) || a.dir.localeCompare(b.dir));
   for (const child of module.children) order(config, child);
 };
@@ -208,7 +233,7 @@ const place = (resolution: Resolution, folder: ModuleView, file: string): Module
     folder.looseFiles.push(file);
     return folder;
   }
-  return childModule(folder, archetype, name, 'files');
+  return childModule(resolution, folder, name, 'files');
 };
 
 const isEntry = (archetype: ArchetypeData, folder: ModuleView, file: string): boolean => {
@@ -233,21 +258,19 @@ const marksOf = (declared: ModuleData, archetype?: ArchetypeData): Marks => {
   };
 };
 
-const childModule = (
-  folder: ModuleView,
-  archetype: ArchetypeData,
-  name: string,
-  kind: 'files' | 'test',
-): ModuleView => {
+const childModule = ({ config }: Resolution, folder: ModuleView, name: string, kind: 'files' | 'test'): ModuleView => {
   const id = `${folder.id}:${name}`;
   let module = folder.children.find((child) => child.id === id);
   if (!module) {
-    const declared = archetype.modules.find((module) => module.name === name)!;
+    const inherited = inheritedAt(config, folder).get(name);
+    const own = `${folder.archetype}.${name}`;
+    const declared = inherited?.data ?? archetypeOf(config, folder)!.modules.find((written) => written.name === name)!;
     module = {
       id,
       name,
       kind,
       ...marksOf(declared),
+      ...(inherited?.written.some((line) => line !== own) ? { inherited: inherited.written } : {}),
       dir: folder.dir,
       captures: folder.captures,
       parent: folder,
@@ -263,27 +286,45 @@ const childModule = (
 
 const claimOf = (resolution: Resolution, folder: ModuleView, file: string): ModuleView | undefined => {
   for (let at: ModuleView | undefined = folder; at; at = at.parent) {
-    const archetype = resolution.config.archetypes[at.archetype!]!;
-    const level = at;
-    const claims = archetype.modules
-      .filter((declared): declared is TestModuleData => declared.kind === 'test')
-      .flatMap((declared) => {
-        const score = locates(level, declared.patterns, file);
-        return score === undefined ? [] : [{ name: declared.name, score }];
-      });
-    if (claims.length === 0) {
-      if (at.test) return at;
-      continue;
-    }
-    const best = claims.reduce((top, claim) => (claim.score > top.score ? claim : top));
-    const tied = claims.filter((claim) => claim !== best && claim.score === best.score);
-    if (tied.length > 0)
-      resolution.errors.add(
-        `${file}: claimed by ${archetype.name}'s test modules ${[best, ...tied].map((claim) => claim.name).join(' and ')}, which are equally specific; narrow one of their patterns`,
-      );
-    return childModule(level, archetype, best.name, 'test');
+    const claimed = testClaim(resolution, at, file, ownTests(resolution, at));
+    if (claimed) return claimed;
+    if (at.test) return at;
   }
   return undefined;
+};
+
+const ownTests = ({ config }: Resolution, level: ModuleView): TestModuleData[] =>
+  archetypeOf(config, level)!.modules.filter(
+    (declared): declared is TestModuleData =>
+      declared.kind === 'test' && !declared.inherited && !inheritedAt(config, level).has(declared.name),
+  );
+
+const inheritedClaim = (resolution: Resolution, folder: ModuleView, file: string): ModuleView | undefined =>
+  testClaim(
+    resolution,
+    folder,
+    file,
+    [...inheritedAt(resolution.config, folder).values()].map(({ data }) => data),
+  );
+
+const testClaim = (
+  resolution: Resolution,
+  level: ModuleView,
+  file: string,
+  tests: readonly TestModuleData[],
+): ModuleView | undefined => {
+  const claims = tests.flatMap((declared) => {
+    const score = locates(level, declared.patterns, file);
+    return score === undefined ? [] : [{ name: declared.name, score }];
+  });
+  if (claims.length === 0) return undefined;
+  const best = claims.reduce((top, claim) => (claim.score > top.score ? claim : top));
+  const tied = claims.filter((claim) => claim !== best && claim.score === best.score);
+  if (tied.length > 0)
+    resolution.errors.add(
+      `${file}: claimed by ${level.archetype}'s test modules ${[best, ...tied].map((claim) => claim.name).join(' and ')}, which are equally specific; narrow one of their patterns`,
+    );
+  return childModule(resolution, level, best.name, 'test');
 };
 
 const locates = (module: ModuleView, patterns: readonly string[], file: string): number | undefined => {

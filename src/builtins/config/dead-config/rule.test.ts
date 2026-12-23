@@ -582,6 +582,81 @@ archetypes:
     assert.ok(keys(findings).includes(`${rule}:surface:lib:entry: index.ts`));
   });
 
+  describe('with inherited test modules', () => {
+    const files = ['domain/order.ts', 'domain/order.test.ts', 'ports/store.ts', 'ports/store.test.ts', 'kit/seed.ts'];
+    const defaulted = ({ names = 'testing', more = '', ports = '' } = {}) => `
+root:
+  modules:
+    domain: { dir: domain, public: true }
+    ports: { dir: ports, public: true${ports} }
+  test:
+    provides: { testing: [kit, npm:vitest] }
+    modules:
+      tests: { inherited: true, files: '**/*.test.ts', of: [self], dependencies: [${names}] }${more}
+      kit: { dir: kit }
+`;
+    const tests = [
+      facts('domain/order.test.ts', ['domain/order.ts', 'kit/seed.ts'], ['vitest']),
+      facts('ports/store.test.ts', ['ports/store.ts']),
+    ];
+
+    it('passes one whose names any module uses', () => {
+      assert.deepEqual(check(defaulted(), tests, { files }), []);
+    });
+
+    it('passes a module named directly, wherever it is inherited', () => {
+      assert.deepEqual(
+        check(defaulted({ names: 'kit, npm:vitest' }), tests, { files }).map((finding) => finding.key),
+        [`${rule}:grant:root.test.provides.testing->kit`, `${rule}:grant:root.test.provides.testing->npm:vitest`],
+      );
+    });
+
+    it('flags a name no module uses once, where it is written', () => {
+      const findings = check(defaulted({ names: 'testing, npm:jsdom' }), tests, { files });
+      assert.deepEqual(
+        findings.map((finding) => [finding.key, finding.message]),
+        [
+          [
+            `${rule}:grant:root.tests.dependencies->npm:jsdom`,
+            'root.tests.dependencies names npm:jsdom, but nothing in domain:tests, ports:tests imports through it. Remove it.',
+          ],
+        ],
+      );
+    });
+
+    it("flags what a module's own line adds and nothing uses, at that line", () => {
+      const ports = ', test: { modules: { tests: { dependencies: [domain] } } }';
+      assert.deepEqual(keys(check(defaulted({ ports }), tests, { files })), [
+        `${rule}:grant:root.ports.tests.dependencies->domain`,
+      ]);
+    });
+
+    it('flags an inherited line no module has files for, and a line that adds to one its module has no files for', () => {
+      const more = "\n      slow: { inherited: true, files: '**/*.slow.ts' }";
+      const untested = files.filter((file) => file !== 'ports/store.test.ts');
+      const ports = ', test: { modules: { tests: { dependencies: [domain] } } }';
+      const findings = check(defaulted({ more, ports }), tests.slice(0, 1), { files: untested });
+      assert.deepEqual(
+        findings.map((finding) => finding.message),
+        [
+          "root.slow matches no files: files: '**/*.slow.ts' finds nothing in any module that inherits it from the root. Fix the pattern, or remove the module.",
+          "root.ports.tests adds to the inherited tests, but files: '**/*.test.ts' finds nothing in ports. Remove it.",
+        ],
+      );
+      const off = defaulted({ more }).replace('root:\n', 'root:\n  ruleset: { rules: { dead-config: off } }\n');
+      assert.deepEqual(check(off, tests, { files }), []);
+    });
+
+    it('counts a file only where the inherited line claims it, not where a line of its own replaces it', () => {
+      const root = defaulted({ names: 'npm:jsdom' }).replace(
+        'domain: { dir: domain, public: true }',
+        "domain: { dir: domain, public: true, test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [kit, npm:vitest] } } } }",
+      );
+      const findings = check(root, tests, { files }).filter((finding) => finding.key.includes('jsdom'));
+      assert.ok(findings[0]!.message.includes('nothing in ports:tests imports'));
+    });
+  });
+
   it('reports nothing where a ruleset turns it off everywhere', () => {
     const extra = `
     styles: { files: ['*.css', '*.scss'] }`;

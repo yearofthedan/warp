@@ -301,9 +301,9 @@ archetypes:
 `),
       ),
       [
+        'shared is used by production and test modules; an archetype holds one or the other',
         "odd.code.dependencies: 'kit': kit is a test module, which only test code may name",
         "odd.code.dependencies: 'two': two is a test module, which only test code may name",
-        'shared is used by production and test modules; an archetype holds one or the other',
       ],
     );
   });
