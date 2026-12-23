@@ -11,6 +11,7 @@ import {
 } from 'typescript/ast/is';
 import { type Symbol, SymbolFlags } from 'typescript/sync';
 import type { Chain, Declared } from '../../../domain/facts/facts.ts';
+import { isPassedOn } from './passedOn.ts';
 import { type Resolver, type Source, walk } from '../source/source.ts';
 
 export const fileChains = (source: Source, resolver: Resolver): Chain[] => {
@@ -24,7 +25,7 @@ export const fileChains = (source: Source, resolver: Resolver): Chain[] => {
     }
     if (isIdentifier(node) && !isPropertyAccessExpression(node.parent)) {
       const root = declared.root(node);
-      if (root) chains.push({ line: source.line(node), root, hops: [], call: isCalled(node) });
+      if (root) chains.push({ line: source.line(node), root, hops: [], ...useOf(node) });
     }
     return undefined;
   });
@@ -49,6 +50,11 @@ const unwrap = (expression: Expression): Expression =>
 
 const isCalled = (node: Node): boolean => isCallExpression(node.parent) && node.parent.expression === node;
 
+const useOf = (node: Node): Pick<Chain, 'call' | 'passedOn'> => ({
+  call: isCalled(node),
+  ...(isPassedOn(node) ? { passedOn: true } : {}),
+});
+
 const chainOf = (outer: PropertyAccessExpression, source: Source, declared: DeclaredIn): Chain | undefined => {
   const accesses: PropertyAccessExpression[] = [];
   let at: Expression = outer;
@@ -63,7 +69,7 @@ const chainOf = (outer: PropertyAccessExpression, source: Source, declared: Decl
     return hop ? [hop] : [];
   });
   if (!root && hops.length === 0) return undefined;
-  return { line: source.line(outer), ...(root ? { root } : {}), hops, call: isCalled(outer) };
+  return { line: source.line(outer), ...(root ? { root } : {}), hops, ...useOf(outer) };
 };
 
 export interface DeclaredIn {

@@ -19,7 +19,7 @@ export const overFamiliarFile: ProjectRule<typeof defaults> = {
       if (!on || model.isTest(file.path) || all.some(([, { names }]) => names.has(everyName))) return [];
       return all.flatMap(([path, user]) => {
         if (model.isTest(path)) return [];
-        const names = [...user.names].filter((name) => usersOf(all, name) === 1).sort();
+        const names = [...user.names].filter((name) => !user.passedOn.has(name) && usersOf(all, name) === 1).sort();
         return names.length > options.max ? [finding(file, path, user, names, options.max)] : [];
       });
     });

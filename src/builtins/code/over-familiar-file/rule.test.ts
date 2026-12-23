@@ -190,6 +190,44 @@ describe('over-familiar-file', () => {
     });
   });
 
+  describe('names the user only passes on', () => {
+    const used = (name: string, passedOn?: true): Chain => ({
+      line: 3,
+      root: { file: cards, name },
+      hops: [],
+      call: true,
+      ...(passedOn && { passedOn }),
+    });
+    const imports = [use(cards, [...three, 'open'])];
+
+    it('leaves them out, and counts a name the user also works with', () => {
+      const passed = [...three, 'open'].map((name) => used(name, true));
+      assert.deepEqual(found({ [cards]: file, [graph]: { imports, chains: passed } }), []);
+      const worked = [...passed, ...three.map((name) => used(name))];
+      assert.deepEqual(found({ [cards]: file, [graph]: { imports, chains: worked } }), [all]);
+    });
+
+    it('counts a file that only passes a name on as one of its users', () => {
+      const chains = [used('push', true)];
+      const files = { [cards]: file, [graph]: { imports: [use(cards, three)] } };
+      assert.deepEqual(found({ ...files, [other]: { imports: [use(cards, ['push'])], chains } }), []);
+    });
+
+    it('leaves out functions of an object and names of a namespace', () => {
+      const kit: Code = { members: [member('kit', 5, 'state')] };
+      const onKit = three.map((name) => called(cards, 'kit', name, { passedOn: true }));
+      assert.deepEqual(found({ [cards]: kit, [graph]: { imports: [use(cards, ['kit'])], chains: onKit } }), []);
+      const spaced = three.map((name) => called(cards, '*', name, { hops: [{ file: cards, name }], passedOn: true }));
+      assert.deepEqual(found({ [cards]: file, [graph]: { imports: [use(cards, ['*'])], chains: spaced } }), []);
+    });
+
+    it('goes by the uses of the name itself', () => {
+      const elsewhere = three.map((name) => ({ ...used(name, true), root: { file: other, name } }));
+      const chains = [...elsewhere, used('open', true)];
+      assert.deepEqual(found({ [cards]: file, [other]: {}, [graph]: { imports, chains } }), [all]);
+    });
+  });
+
   it('counts each name used through a namespace import', () => {
     const chains = three.map((name) => called(cards, '*', name, { hops: [{ file: cards, name }] }));
     assert.deepEqual(found({ [cards]: file, [graph]: { imports: [use(cards, ['*'])], chains } }), [all]);
