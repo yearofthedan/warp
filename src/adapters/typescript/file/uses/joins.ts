@@ -4,15 +4,14 @@ import {
   isBinaryExpression,
   isElementAccessExpression,
   isIdentifier,
-  isNonNullExpression,
   isObjectBindingPattern,
-  isParenthesizedExpression,
   isPropertyAccessExpression,
 } from 'typescript/ast/is';
 import { type Symbol, SymbolFlags } from 'typescript/sync';
 import type { Declared, Join } from '../../../../domain/facts/facts.ts';
 import { type Resolver, type Source, walk } from '../source/source.ts';
 import { declaredIn, type DeclaredIn } from './chains.ts';
+import { unwrap } from './unwrap.ts';
 
 const equalities = new Set([
   SyntaxKind.EqualsEqualsEqualsToken,
@@ -46,9 +45,6 @@ const sidesOf = (node: Node): Sides | undefined => {
   if (isElementAccessExpression(node)) return { kind: 'key', left: node.expression, right: node.argumentExpression };
   return undefined;
 };
-
-const unwrap = (expression: Expression): Expression =>
-  isParenthesizedExpression(expression) || isNonNullExpression(expression) ? unwrap(expression.expression) : expression;
 
 type Field = (symbol: Symbol | undefined, root?: Declared) => Declared | undefined;
 
