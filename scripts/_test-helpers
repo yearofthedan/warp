@@ -33,7 +33,7 @@ make_copy() {
   cp "$root/do" "$copy/do"
   cp -R "$root/scripts" "$copy/scripts"
   cp "$root/.secretlintrc.json" "$root/package.json" "$root/pnpm-workspace.yaml" "$root/pnpm-lock.yaml" \
-    "$root/stryker.config.mjs" "$root/stryker.changed.config.mjs" "$copy/"
+    "$root/stryker.config.mjs" "$root/stryker.changed.config.mjs" "$root/stryker.files-outside-cache-key.mjs" "$copy/"
   if [ -d "$root/patches" ]; then cp -R "$root/patches" "$copy/patches"; fi
   for tool in vp secretlint tsc stryker c8; do
     prefix="$tool "
