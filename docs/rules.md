@@ -3,7 +3,7 @@
 **Audience:** anyone choosing, setting or reading warp's rules.
 **Purpose:** every built-in rule, and the fields of a finding.
 
-The built-in rules fall into three classes, each with a [ruleset](config.md#rulesets) that turns on all of its rules.
+The built-in rules fall into four classes, each with a [ruleset](config.md#rulesets) that turns on all of its rules.
 Each rule's page shows an example, how to fix a finding, and the rule's options. [custom-rules.md](custom-rules.md)
 covers writing your own.
 
@@ -49,6 +49,14 @@ covers writing your own.
 | [`export-surface`](../src/builtins/code/export-surface/README.md) | A module from whose own files other modules import more names than `max`. | `max` |
 | [`module-dependencies`](../src/builtins/code/module-dependencies/README.md) | A module whose imports cross more boundaries than `max`. | `max`, `ignore` |
 | [`repeated-derivation`](../src/builtins/code/repeated-derivation/README.md) | The same join on other modules' data, made by hand in two or more modules. | |
+
+## Dead code
+
+`warp:dead-code` checks that each export is used by another file, and not only by tests.
+
+| Rule | Reports | Options |
+| --- | --- | --- |
+| [`dead-export`](../src/builtins/code/dead-export/README.md) | An export that no other file uses, or that only tests use. | |
 
 ## Findings
 
