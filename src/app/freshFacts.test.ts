@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vite-plus/test';
-import type { ImportEdge, FileFacts } from '../../domain/facts/facts.ts';
-import type { CachedFacts, CachedFile } from '../../app/ports.ts';
+import type { ImportEdge, FileFacts } from '../domain/facts/facts.ts';
+import type { CachedFacts, CachedFile } from './ports.ts';
 import { freshFacts } from './freshFacts.ts';
 
 const facts = (file: string, imports: Partial<ImportEdge>[] = []): FileFacts => ({

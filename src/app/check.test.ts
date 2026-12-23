@@ -22,7 +22,14 @@ const facts = (path: string): FileFacts => ({
 });
 
 const analyzed = (paths: readonly string[]) => ({
-  analyzer: { analyze: () => ({ files: paths.map(facts) }) },
+  analyzer: {
+    open: () => ({
+      digest: 'config',
+      hashes: new Map(paths.map((path) => [path, 'v1'])),
+      read: () => new Map(paths.map((path) => [path, { specifiers: [], facts: facts(path) }])),
+      dispose: () => {},
+    }),
+  },
   foldersAt: () => ({ folders: () => [], exists: () => true }),
 });
 

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, it } from 'vite-plus/test';
 import { typescriptAnalyzer } from './project.ts';
@@ -7,8 +9,43 @@ import type { FileFacts } from '../../domain/facts/facts.ts';
 const root = join(import.meta.dirname, '../../../fixtures/facts');
 let files: Map<string, FileFacts>;
 
+const factsOf = (projectRoot: string): Map<string, FileFacts> => {
+  const project = typescriptAnalyzer.open(projectRoot, ['tsconfig.json']);
+  try {
+    return new Map([...project.read([...project.hashes.keys()])].map(([file, { facts }]) => [file, facts]));
+  } finally {
+    project.dispose();
+  }
+};
+
 beforeAll(() => {
-  files = new Map(typescriptAnalyzer.analyze(root, ['tsconfig.json']).files.map((file) => [file.path, file]));
+  files = factsOf(root);
+});
+
+describe('opening a project', () => {
+  it('reads only the files asked for', () => {
+    const project = typescriptAnalyzer.open(root, ['tsconfig.json']);
+    try {
+      assert.deepEqual([...project.read(['src/complexity.ts']).keys()], ['src/complexity.ts']);
+      assert.deepEqual([...project.read([]).keys()], []);
+    } finally {
+      project.dispose();
+    }
+  });
+
+  it('refuses a project that holds only declaration files', () => {
+    const empty = mkdtempSync(join(tmpdir(), 'warp-empty-'));
+    try {
+      writeFileSync(join(empty, 'tsconfig.json'), JSON.stringify({ files: ['globals.d.ts'] }));
+      writeFileSync(join(empty, 'globals.d.ts'), 'declare const extra: number;\n');
+      assert.throws(
+        () => typescriptAnalyzer.open(empty, ['tsconfig.json']),
+        new Error(`${join(empty, 'tsconfig.json')} include no files to check`),
+      );
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  });
 });
 
 const fn = (name: string) => files.get('src/complexity.ts')?.functions.find((f) => f.name === name);
@@ -125,9 +162,7 @@ describe('import graph', () => {
 
   it('marks an import type-only when every name declares only a type', () => {
     const hexagonalApp = join(import.meta.dirname, '../../../fixtures/hexagonal-app');
-    const order = typescriptAnalyzer
-      .analyze(hexagonalApp, ['tsconfig.json'])
-      .files.find((file) => file.path === 'src/domain/order.ts');
+    const order = factsOf(hexagonalApp).get('src/domain/order.ts');
     assert.deepEqual(
       order?.imports.map((edge) => [edge.names, edge.typeOnly]),
       [
