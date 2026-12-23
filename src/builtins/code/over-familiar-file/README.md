@@ -1,6 +1,7 @@
 # over-familiar-file
 
-Report a file when more of its functions and values than `max` are used by one other file and no other.
+Report a file when one other file is the only user of more than `max` of its functions and values, and calls two or more
+of them in the same function.
 
 Cutting a file in two makes each half smaller, but if one half still calls ten functions from the other, a reader needs
 both open to follow either, and a change to one often means a change to both. A shared helper is different: several files
@@ -68,17 +69,16 @@ place to cut.
 ## What counts
 
 - Functions, classes and constants count. Types and re-exports don't.
-- A name that a second file uses doesn't count, even when that file only passes it on. A test is a user too, since code
-  with tests of its own can be understood on its own.
-- A name that the user only passes on doesn't count, because you can follow one file without the other. A file passes a
-  name on in two ways:
-  - It puts the name in an object, as in `{ list }`.
-  - It calls the name as the whole body of a function, as in `list: () => list(setup)`. Each argument must be a plain
-    name, a `this` field such as `this.setup`, or a spread of one. A call that works out an argument, as in
-    `list(setup.dir)`, counts, and so does one in a callback, as in `setups.map((setup) => list(setup))`.
-
-  If the user also uses the name in any other way, it counts.
+- A name that a second file uses doesn't count. A test is a user too, since code with its own tests can be understood
+  alone.
+- At least one function in the user must call two or more of the names. Reading a constant or creating a class with `new`
+  isn't a call. A facade, proxy or adapter whose functions each call one name isn't reported, because you can follow each
+  file without the other.
+- A function passed straight to a call, as in `orders.map((order) => total(order))`, is part of the function around it.
+  Any other nested function, such as one in an object or a `const`, is a function of its own. Code outside any function
+  is left out.
 - A use through a barrel counts for the file that declares the name, and each name used through a namespace import counts.
+- A class counts once, whichever of its methods are called, and so does a function that returns an object.
 - When a file exports an object of functions, each function called on it counts: `cards.place()` and `cards.push()` are
   two names. Reading a value from an object, as from a table, counts the object once. So does taking functions out of it
   first, as in `const { place, push } = cards`.

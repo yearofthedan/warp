@@ -97,7 +97,7 @@ export interface Chain {
   root?: Declared;
   hops: Declared[];
   call: boolean;
-  passedOn?: true;
+  within?: number;
 }
 
 export interface Join {

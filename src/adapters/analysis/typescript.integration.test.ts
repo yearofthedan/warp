@@ -228,8 +228,11 @@ describe('class members', () => {
 describe('member chains', () => {
   it('records each use of an imported value, and each hop onto a member another project file declares', () => {
     const orders = 'src/lib/orders.ts';
-    assert.deepEqual(files.get('src/chains.ts')?.chains, [
-      { line: 5, hops: [{ file: orders, name: 'Order', member: 'cancel' }], call: true, passedOn: true },
+    const chains = files
+      .get('src/chains.ts')
+      ?.chains.map(({ line, root, hops, call }) => ({ line, ...(root && { root }), hops, call }));
+    assert.deepEqual(chains, [
+      { line: 5, hops: [{ file: orders, name: 'Order', member: 'cancel' }], call: true },
       {
         line: 7,
         root: { file: orders, name: 'strings' },
@@ -246,30 +249,28 @@ describe('member chains', () => {
         root: { file: orders, name: '*' },
         hops: [{ file: orders, name: 'total' }],
         call: true,
-        passedOn: true,
       },
-      { line: 13, root: { file: orders, name: 'strings' }, hops: [], call: false, passedOn: true },
+      { line: 13, root: { file: orders, name: 'strings' }, hops: [], call: false },
     ]);
   });
 
-  it('marks a use that hands the value on, or calls it as a whole function with what the caller holds', () => {
-    const uses = files.get('src/passThrough.ts')?.chains.filter(({ root }) => root);
+  it('tells apart the functions that uses are in, counting a callback as part of the function around it', () => {
+    const uses = files.get('src/within.ts')?.chains.filter(({ root }) => root) ?? [];
+    const functions = [...new Set(uses.map(({ within }) => within))].filter((within) => within !== undefined);
     assert.deepEqual(
-      uses?.map(({ line, passedOn }) => [line, passedOn]),
+      uses.map(({ line, within }) => [line, within === undefined ? 'none' : functions.indexOf(within)]),
       [
-        [5, true],
-        [6, true],
-        [7, true],
-        [9, true],
-        [12, true],
-        [14, undefined],
-        [15, undefined],
-        [18, undefined],
-        [20, undefined],
-        [21, undefined],
-        [22, undefined],
-        [27, true],
-        [28, true],
+        [5, 0],
+        [6, 0],
+        [10, 1],
+        [12, 2],
+        [12, 2],
+        [19, 3],
+        [21, 4],
+        [23, 5],
+        [27, 'none'],
+        [29, 6],
+        [32, 'none'],
       ],
     );
   });

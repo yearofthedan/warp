@@ -3,7 +3,7 @@ import type { Chain, FileFacts, ImportEdge } from '../../../domain/facts/facts.t
 export interface User {
   line: number;
   names: Set<string>;
-  passedOn: Set<string>;
+  calls: Map<number, Set<string>>;
 }
 
 type Users = Map<string, User>;
@@ -15,11 +15,12 @@ export const usersByFile = (files: readonly FileFacts[]): Map<string, Users> => 
     for (const edge of file.imports.filter((edge) => !edge.typeOnly && !edge.reExport)) {
       const users = found.get(edge.to) ?? new Map<string, User>();
       found.set(edge.to, users);
-      const user = users.get(file.path) ?? { line: edge.line, names: new Set(), passedOn: new Set() };
+      const user = users.get(file.path) ?? { line: edge.line, names: new Set(), calls: new Map() };
       users.set(file.path, user);
       for (const name of namesUsed(file, edge, objects.get(edge.to))) {
         user.names.add(name);
-        if (onlyPassedOn(file, edge.to, name)) user.passedOn.add(name);
+        for (const within of functionsCalling(file, edge.to, name))
+          user.calls.set(within, (user.calls.get(within) ?? new Set()).add(name));
       }
     }
   return found;
@@ -39,10 +40,10 @@ const namesUsed = (file: FileFacts, { to, names }: ImportEdge, objects?: Readonl
   });
 };
 
-const onlyPassedOn = ({ chains }: FileFacts, to: string, name: string): boolean => {
-  const uses = chains.filter(({ root, hops }) => root?.file === to && namesOf(root.name, hops).includes(name));
-  return uses.length > 0 && uses.every((chain) => chain.passedOn);
-};
+const functionsCalling = ({ chains }: FileFacts, to: string, name: string): number[] =>
+  chains.flatMap(({ root, hops, call, within }) =>
+    call && within !== undefined && root?.file === to && namesOf(root.name, hops).includes(name) ? [within] : [],
+  );
 
 const namesOf = (root: string, [first]: Chain['hops']): (string | undefined)[] =>
   root === '*' ? [first?.name] : [root, `${root}.${first?.member}`];
