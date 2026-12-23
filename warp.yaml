@@ -56,7 +56,7 @@ project:
                 project:
                   description: 'Opening a project, hashing the files it holds, and reading the ones asked for'
                   files: '*.ts'
-                  dependencies: [domain, ports, file, 'node:*', npm:typescript]
+                  dependencies: [ports, file, 'node:*', npm:typescript]
                 file:
                   description: Reading one file of an open project into its facts
                   dir: file
