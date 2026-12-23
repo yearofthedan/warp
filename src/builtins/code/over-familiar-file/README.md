@@ -68,8 +68,16 @@ place to cut.
 ## What counts
 
 - Functions, classes and constants count. Types and re-exports don't.
-- A name that a second file uses doesn't count, even when that file is a test: code with tests of its own can be
-  understood on its own.
+- A name that a second file uses doesn't count, even when that file only passes it on. A test is a user too, since code
+  with tests of its own can be understood on its own.
+- A name that the user only passes on doesn't count, because you can follow one file without the other. A file passes a
+  name on in two ways:
+  - It puts the name in an object, as in `{ list }`.
+  - It calls the name as the whole body of a function, as in `list: () => list(setup)`. Each argument must be a plain
+    name, a `this` field such as `this.setup`, or a spread of one. A call that works out an argument, as in
+    `list(setup.dir)`, counts, and so does one in a callback, as in `setups.map((setup) => list(setup))`.
+
+  If the user also uses the name in any other way, it counts.
 - A use through a barrel counts for the file that declares the name, and each name used through a namespace import counts.
 - When a file exports an object of functions, each function called on it counts: `cards.place()` and `cards.push()` are
   two names. Reading a value from an object, as from a table, counts the object once. So does taking functions out of it
@@ -86,6 +94,5 @@ place to cut.
 
 ## When not to use it
 
-For a file whose one user is meant to be a front for it, such as a class or an object that wraps each of its functions.
-Turn the rule off on that file's module. [`warp:toolkit`](../../../../docs/config.md#rulesets) turns it off for a module
-of helpers that are independent of each other.
+For a module of helpers that are independent of each other.
+[`warp:toolkit`](../../../../docs/config.md#rulesets) turns it off there.

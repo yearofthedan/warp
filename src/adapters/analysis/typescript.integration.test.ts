@@ -229,7 +229,7 @@ describe('member chains', () => {
   it('records each use of an imported value, and each hop onto a member another project file declares', () => {
     const orders = 'src/lib/orders.ts';
     assert.deepEqual(files.get('src/chains.ts')?.chains, [
-      { line: 5, hops: [{ file: orders, name: 'Order', member: 'cancel' }], call: true },
+      { line: 5, hops: [{ file: orders, name: 'Order', member: 'cancel' }], call: true, passedOn: true },
       {
         line: 7,
         root: { file: orders, name: 'strings' },
@@ -241,9 +241,37 @@ describe('member chains', () => {
       },
       { line: 9, root: { file: orders, name: 'total' }, hops: [], call: true },
       { line: 9, hops: [{ file: orders, name: 'Shipment', member: 'order' }], call: false },
-      { line: 11, root: { file: orders, name: '*' }, hops: [{ file: orders, name: 'total' }], call: true },
-      { line: 13, root: { file: orders, name: 'strings' }, hops: [], call: false },
+      {
+        line: 11,
+        root: { file: orders, name: '*' },
+        hops: [{ file: orders, name: 'total' }],
+        call: true,
+        passedOn: true,
+      },
+      { line: 13, root: { file: orders, name: 'strings' }, hops: [], call: false, passedOn: true },
     ]);
+  });
+
+  it('marks a use that hands the value on, or calls it as a whole function with what the caller holds', () => {
+    const uses = files.get('src/passThrough.ts')?.chains.filter(({ root }) => root);
+    assert.deepEqual(
+      uses?.map(({ line, passedOn }) => [line, passedOn]),
+      [
+        [5, true],
+        [6, true],
+        [7, true],
+        [9, true],
+        [12, true],
+        [14, undefined],
+        [15, undefined],
+        [18, undefined],
+        [20, undefined],
+        [21, undefined],
+        [22, undefined],
+        [27, true],
+        [28, true],
+      ],
+    );
   });
 });
 
