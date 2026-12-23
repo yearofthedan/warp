@@ -6,7 +6,8 @@ import {
   type RuleSettingsData,
   type RulesetData,
 } from '../config/data.ts';
-import { archetypeOf, declarationOf, type Model, type ModuleView, modulesNamed } from '../model/resolve.ts';
+import { modulesNamed } from '../model/concrete.ts';
+import { archetypeOf, declarationOf, type Model, type ModuleView } from '../model/resolve.ts';
 
 export interface RuleAt {
   on: boolean;
