@@ -1,8 +1,6 @@
-import { SyntaxKind } from 'typescript/ast';
-import type { ClassElement, ClassLikeDeclaration, MethodDeclaration, Node, PropertyDeclaration } from 'typescript/ast';
+import type { ClassElement, ClassLikeDeclaration, MethodDeclaration, PropertyDeclaration } from 'typescript/ast';
 import {
   isArrowFunction,
-  isExpressionWithTypeArguments,
   isFunctionExpression,
   isIdentifier,
   isMethodDeclaration,
@@ -13,17 +11,12 @@ import { ModifierFlags, SymbolFlags, type Type } from 'typescript/sync';
 import type { Method } from '../../../../domain/facts/facts.ts';
 import type { Resolver, Source } from '../source/source.ts';
 import { decoratorsOf } from './decorators.ts';
+import { extendedTypes } from './extendedTypes.ts';
 
 export const publicMethods = (node: ClassLikeDeclaration, source: Source, resolver: Resolver): Method[] => {
   const heritage = (node.heritageClauses ?? []).flatMap((clause) => [...clause.types]);
-  const typesOf = (nodes: readonly Node[]) => nodes.flatMap((at) => resolver.checker.getTypeAtLocation(at) ?? []);
-  const instanceTypes = typesOf(heritage);
-  const extended = (node.heritageClauses ?? []).filter(({ token }) => token === SyntaxKind.ExtendsKeyword);
-  const staticTypes = typesOf(
-    extended.flatMap(({ types }) =>
-      types.flatMap((type) => (isExpressionWithTypeArguments(type) ? type.expression : [])),
-    ),
-  );
+  const instanceTypes = heritage.flatMap((at) => resolver.checker.getTypeAtLocation(at) ?? []);
+  const staticTypes = extendedTypes(node, resolver.checker).static;
   return node.members.flatMap((element): Method[] => {
     if (!isMethod(element) || !isIdentifier(element.name) || isHidden(element)) return [];
     const name = element.name.text;

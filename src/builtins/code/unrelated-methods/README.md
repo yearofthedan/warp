@@ -74,8 +74,9 @@ Move each group the message names into a class of its own, or connect the groups
 
 ## What counts
 
-The measure is LCOM4. Two methods are linked when they use the same field, or one calls the other through `this` or the
-class name. A method that reaches no field, directly or through a method it calls, is in no group.
+The measure is LCOM4. Two methods are linked when they use the same field, one calls the other through `this` or the
+class name, or a method inherited from a base class uses both. A method linked to no field, directly or through other
+methods, is in no group.
 
 - Static and instance members are judged together, so a static cache beside instance work is a group of its own.
 - Fields include `#private` ones, constructor parameter properties, and those inherited from a base class. A field's
@@ -83,7 +84,10 @@ class name. A method that reaches no field, directly or through a method it call
 - Getters and setters link the fields they touch. They are not methods here, so a class of fields and accessors passes
   at any size.
 - An arrow-function property is a method.
-- The constructor, inherited and abstract methods, `super` calls and nested `function`s link nothing.
+- An inherited method, accessor or field initializer links the members of this class it uses, itself or through other
+  inherited members. One that the class overrides, or that comes from a package, links nothing.
+- The constructor, abstract methods, `super` calls, the class's own calls to inherited methods, and nested `function`s
+  link nothing.
 
 A class's size is the lines of the methods in its groups. The finding's value is the number of groups.
 
