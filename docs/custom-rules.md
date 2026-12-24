@@ -124,16 +124,20 @@ A `FileRule` reads one file at a time, with the options that resolve for that fi
 | `exports` | Each name the file exports: `name`, `line`, and the `declared` it resolves to, whose `name` is `*` for a namespace. |
 | `mentions` | Each name read as a property (`order.total`), destructured (`const { total } = order`) or written as a string that is a valid identifier (`'total'`), once per line: `name` and `line`. |
 | `chains` | Each use of a value through a chain such as `order.items.length`: its `line`, whether it ends in a call, the imported value it starts from as `root`, when there is one, and each `hop` onto a member that another project file declares. A hop has `data: true` when the member is a field declared in an interface or object type and its type isn't a function. `within` identifies the function the use is in: two uses in one file with the same number are in the same function. It is absent outside any function. A function passed straight to a call is part of the function around it, if there is one. |
+| `routes` | Each use of a value read through two or more members of types that other project files declare: its `line`, and the `members` in order, each named by the type it is read from. The value is followed through calls, `await`, indexes, variables and destructuring. |
 | `joins` | Each comparison (`===`, `!==`, `==`, `!=`) and key lookup (`map[key]`) whose two sides are both members other project files declare: its `line`, its `kind` (`compare` or `key`), and the `left` and `right` members. |
 
-A chain's `root` and hops, a join's `left` and `right`, and an export's `declared` are each a `Declared`: the `file`, the top-level `name`, and
-the `member` when it names one below that.
+A chain's `root` and hops, a route's `members`, a join's `left` and `right`, and an export's `declared` are each a
+`Declared`: the `file`, the top-level `name`, and the `member` when it names one below that.
 
 | Code | `Declared` |
 | --- | --- |
 | `order.cancel()` on an `Order` | `{ name: 'Order', member: 'cancel' }` |
 | `entry.sku` on an `Item \| Bundle` | `{ name: 'Bundle \| Item', member: 'sku' }` |
 | the root of a namespace import | `{ name: '*' }` |
+
+Routes differ on an unnamed union: a member of `Item | Bundle` is named by one of the types that another project file
+declares.
 
 A `ProjectRule`, with `scope: 'project'`, reads the whole project once. Its context holds:
 

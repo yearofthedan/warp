@@ -10,7 +10,7 @@ import {
   isPropertyAccessExpression,
 } from 'typescript/ast/is';
 import { type Symbol, SymbolFlags } from 'typescript/sync';
-import type { Declared, Join } from '../../../domain/facts/facts.ts';
+import type { Declared, Join } from '../../../../domain/facts/facts.ts';
 import { type Resolver, type Source, walk } from '../source/source.ts';
 import { declaredIn, type DeclaredIn } from './chains.ts';
 

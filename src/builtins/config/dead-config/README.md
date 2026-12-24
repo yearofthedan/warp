@@ -52,6 +52,9 @@ warp.yaml:6 [dead-config] project.styles matches no files: files: 'src/*.css' fi
 
 ## What counts as used
 
+- **Chains.** A dependency counts as used when a file goes through another module to use it, even if no file imports
+  from it, as `scope.disk.rename()` does in the [`chain-outside-reach`](../chain-outside-reach/README.md) example. That
+  rule reports the chain when the dependency is missing.
 - **Shared declarations.** An entry of an archetype or a group counts as used when any instance, or any module that
   takes the group, imports through it. An unused one is reported once, at the group or at the archetype's `requires`. A
   [fence](../../../../docs/config.md#fences) entry counts when anything inside does. An entry of an

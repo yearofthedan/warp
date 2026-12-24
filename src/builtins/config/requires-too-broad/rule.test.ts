@@ -32,6 +32,7 @@ const facts = (path: string): FileFacts => ({
   functions: [],
   classes: [],
   chains: [],
+  routes: [],
   joins: [],
   exports: [],
   mentions: [],

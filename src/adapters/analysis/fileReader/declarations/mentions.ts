@@ -1,6 +1,6 @@
 import type { Node } from 'typescript/ast';
 import { isBindingElement, isIdentifier, isPropertyAccessExpression, isStringLiteralLikeNode } from 'typescript/ast/is';
-import type { Mention } from '../../../domain/facts/facts.ts';
+import type { Mention } from '../../../../domain/facts/facts.ts';
 import { type Source, walk } from '../source/source.ts';
 
 const identifier = /^[\p{ID_Start}$_][\p{ID_Continue}$]*$/u;

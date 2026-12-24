@@ -14,7 +14,7 @@ import {
   isVariableStatement,
 } from 'typescript/ast/is';
 import { SymbolFlags } from 'typescript/sync';
-import type { Export } from '../../../domain/facts/facts.ts';
+import type { Export } from '../../../../domain/facts/facts.ts';
 import type { Resolver, Source } from '../source/source.ts';
 
 export const fileExports = (source: Source, resolver: Resolver): Export[] => {

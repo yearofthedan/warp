@@ -61,6 +61,7 @@ const facts = (path: string, { imports = [], members = [], chains = inOneFunctio
   functions: [],
   classes: [],
   chains,
+  routes: [],
   joins: [],
   exports: [],
   mentions: [],

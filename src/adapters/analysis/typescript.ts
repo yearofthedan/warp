@@ -1,18 +1,10 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { API, ModuleKind } from 'typescript/sync';
+import { API } from 'typescript/sync';
 import { freshFacts } from './freshFacts.ts';
 import type { Analyzer, CachedFile } from '../../app/ports.ts';
-import { fileEdges } from './imports/imports.ts';
-import { moduleSpecifiers } from './imports/specifiers.ts';
-import { countLines, readSource, type Resolver } from './source/source.ts';
-import { fileChains } from './declarations/chains.ts';
-import { classFacts } from './declarations/classes.ts';
-import { fileExports } from './declarations/exports.ts';
-import { fileMentions } from './declarations/mentions.ts';
-import { fileJoins } from './declarations/joins.ts';
-import { functionFacts, fileMembers } from './declarations/members.ts';
+import { fileReader } from './fileReader/fileReader.ts';
 
 type Snapshot = ReturnType<API['createSnapshot']>;
 type Configured = NonNullable<ReturnType<Snapshot['getConfiguredProject']>>;
@@ -78,29 +70,12 @@ const digestOf = (root: string, projects: readonly { project: Configured; files:
 
 const analyzeProgram = (
   api: API,
-  { program, checker }: Configured,
+  project: Configured,
   files: ReadonlyMap<string, string>,
   fresh: ReadonlyMap<string, Omit<CachedFile, 'hash'>>,
   done: ReadonlyMap<string, unknown>,
 ): Map<string, Omit<CachedFile, 'hash'>> => {
-  const byPath = new Map(
-    [...files].flatMap(([fileName, file]) => [
-      [fileName, file],
-      [fileName.toLowerCase(), file],
-    ]),
-  );
-  let moduleResolver: ReturnType<API['createModuleResolver']> | undefined;
-  const resolver: Resolver = {
-    program,
-    checker,
-    relative: (path) => byPath.get(path) ?? byPath.get(path.toLowerCase()),
-    exists: existsSync,
-    requireTarget: (specifier, directory) => {
-      moduleResolver ??= api.createModuleResolver(program.getCompilerOptions());
-      return moduleResolver.resolveModuleName(specifier, directory, ModuleKind.CommonJS).resolvedModule
-        ?.resolvedFileName;
-    },
-  };
+  const read = fileReader(api, project, files);
   const analyzed = new Map<string, Omit<CachedFile, 'hash'>>();
   for (const [fileName, file] of files) {
     if (done.has(file) || file.endsWith('.d.ts')) continue;
@@ -109,22 +84,8 @@ const analyzeProgram = (
       analyzed.set(file, reused);
       continue;
     }
-    const sourceFile = program.getSourceFile(fileName);
-    if (!sourceFile) continue;
-    const source = readSource(checker, sourceFile, file);
-    const facts = {
-      path: file,
-      lines: countLines(sourceFile.text),
-      ...fileEdges(source, resolver),
-      members: fileMembers(source),
-      functions: functionFacts(source),
-      classes: classFacts(source, resolver),
-      chains: fileChains(source, resolver),
-      joins: fileJoins(source, resolver),
-      exports: fileExports(source, resolver),
-      mentions: fileMentions(source),
-    };
-    analyzed.set(file, { specifiers: moduleSpecifiers(sourceFile), facts });
+    const found = read(fileName);
+    if (found) analyzed.set(file, found);
   }
   return analyzed;
 };

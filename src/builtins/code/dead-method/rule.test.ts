@@ -33,6 +33,7 @@ const facts = (path: string, { classes = [], mentions = [], exports = [] }: Code
   functions: [],
   classes,
   chains: [],
+  routes: [],
   joins: [],
   exports,
   mentions,

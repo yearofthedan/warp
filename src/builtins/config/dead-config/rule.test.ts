@@ -4,7 +4,7 @@ import { parse } from 'yaml';
 import { checkModel } from '../../../app/checkModel.ts';
 import { loadConfigData } from '../../../app/load.ts';
 import { type Folders, resolveModel } from '../../../domain/model/resolve.ts';
-import type { FileFacts } from '../../../domain/facts/facts.ts';
+import type { Declared, FileFacts } from '../../../domain/facts/facts.ts';
 import { deadConfig } from './rule.ts';
 
 const rule = 'dead-config';
@@ -51,6 +51,7 @@ const facts = (path: string, imports: string[] = [], packages: string[] = []): F
   functions: [],
   classes: [],
   chains: [],
+  routes: [],
   joins: [],
   exports: [],
   mentions: [],
@@ -140,6 +141,44 @@ describe(rule, () => {
         },
       ],
     );
+  });
+
+  describe('with a chain from a file that imports from one module', () => {
+    const structure = `
+project:
+  modules:
+    domain: { dir: domain }
+    ports: { dir: ports, dependencies: [domain] }
+    main: { files: main.ts, dependencies: [ports, domain], exposes: [] }
+`;
+    const files = ['domain/order.ts', 'domain/money.ts', 'ports/store.ts', 'main.ts', 'main.config.ts'];
+    const [store, order, money, own] = ['ports/store.ts', 'domain/order.ts', 'domain/money.ts', 'main.ts'].map(
+      (file) => ({ file, name: 'T', member: 'm' }),
+    ) as [Declared, Declared, Declared, Declared];
+    const withChain = (...members: Declared[]) =>
+      keys(
+        check(
+          structure,
+          [
+            facts('ports/store.ts', ['domain/order.ts']),
+            { ...facts('main.ts', ['ports/store.ts']), routes: [{ line: 1, members }] },
+          ],
+          { files },
+        ),
+      ).filter((key) => key.includes(':grant:'));
+    const unusedDomain = [`${rule}:grant:project.main.dependencies->domain`];
+
+    it('counts a dependency the chain reaches through another module', () => {
+      assert.deepEqual(withChain(store, order), []);
+      assert.deepEqual(withChain(own, store, store, order), []);
+    });
+
+    it('reports one the chain does not reach through another module in reach', () => {
+      assert.deepEqual(withChain(order, store), unusedDomain);
+      assert.deepEqual(withChain(order, money), unusedDomain);
+      assert.deepEqual(withChain(own, order), unusedDomain);
+      assert.deepEqual(withChain({ ...store, file: 'main.config.ts' }, order), unusedDomain);
+    });
   });
 
   it('reports a fence entry that nothing inside imports through, and counts one a module inside imports through', () => {

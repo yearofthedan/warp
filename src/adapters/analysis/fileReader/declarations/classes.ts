@@ -27,7 +27,7 @@ import {
 } from 'typescript/ast/is';
 import { getCombinedModifierFlags } from 'typescript/ast/utils';
 import { ModifierFlags, type Symbol, SymbolFlags } from 'typescript/sync';
-import type { ClassFacts, Member, MemberGraph } from '../../../domain/facts/facts.ts';
+import type { ClassFacts, Member, MemberGraph } from '../../../../domain/facts/facts.ts';
 import { publicMethods } from './methods.ts';
 import { type Resolver, type Source, symbolKey, walk } from '../source/source.ts';
 
