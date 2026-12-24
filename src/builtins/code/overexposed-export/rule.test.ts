@@ -47,6 +47,7 @@ const facts = (path: string, { imports = [], exports = [], members = [], links =
   functions: [],
   classes: [],
   chains: [],
+  routes: [],
   joins: [],
   exports,
   mentions: [],
