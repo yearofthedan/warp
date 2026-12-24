@@ -7,13 +7,13 @@ import { diff } from '../domain/rules/diff.ts';
 import type { Project } from '../domain/facts/facts.ts';
 import { projectFacts } from './projectFacts.ts';
 import type { Finding, Loosening, Rule } from '../domain/rules/rule.ts';
-import type { Analyzer, FactsStore, FoldersAt } from './ports.ts';
+import type { Analyzer, FactsStore, FoldersAt, Overlay } from './ports.ts';
 
 export interface ProjectCheck {
   config: unknown;
   requiredFile: string;
-  check(root: string): Finding[];
-  loosened(root: string, base: ConfigData): Finding[];
+  check(root: string, overlay?: Overlay): Finding[];
+  loosened(root: string, base: ConfigData, overlay?: Overlay): Finding[];
 }
 
 export interface Adapters {
@@ -26,12 +26,24 @@ export const modelProject = (
   { analyzer, foldersAt, facts }: Adapters,
   root: string,
   config: ConfigData,
+  overlay?: Overlay,
 ): { model: Model; project: Project } => {
-  const analyzed = projectFacts(() => analyzer.open(root, config.tsconfig), facts);
+  const analyzed = projectFacts(
+    () => analyzer.open(root, config.tsconfig, overlay),
+    overlay ? keepingSaved(facts) : facts,
+  );
   const project = { files: analyzed.filter((file) => file.path !== config.file) };
   const files = project.files.map((file) => file.path);
-  return { model: resolveModel(config, foldersAt(root), files), project };
+  return { model: resolveModel(config, foldersAt(root, overlay), files), project };
 };
+
+const keepingSaved = (facts?: FactsStore): FactsStore | undefined =>
+  facts && {
+    read: () => facts.read(),
+    write: (entry) => {
+      if (!facts.read()) facts.write(entry);
+    },
+  };
 
 export const projectCheck = (
   adapters: Adapters,
@@ -40,14 +52,14 @@ export const projectCheck = (
 ): ProjectCheck => ({
   config,
   requiredFile: config.tsconfig[0]!,
-  check: (root) => {
-    const { model, project } = modelProject(adapters, root, config);
+  check: (root, overlay) => {
+    const { model, project } = modelProject(adapters, root, config, overlay);
     return placeFindings(lines, config.file, checkModel(config, model, project, rules));
   },
-  loosened: (root, base) => {
-    const { model, project } = modelProject(adapters, root, config);
+  loosened: (root, base, overlay) => {
+    const { model, project } = modelProject(adapters, root, config, overlay);
     const files = project.files.map((file) => file.path);
-    const baseModel = resolveModel(base, adapters.foldersAt(root), files);
+    const baseModel = resolveModel(base, adapters.foldersAt(root, overlay), files);
     const { found, strict } = loosenings({ config, model }, { config: base, model: baseModel }, rules);
     const loose = rules.filter((rule) => found.some((entry) => entry.rule === rule.id));
     if (loose.length === 0) return [];

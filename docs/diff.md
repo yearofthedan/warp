@@ -19,6 +19,9 @@ and `diff` leaves them out, so you can [work through those](fixing-findings.md) 
 Both sides are checked with the working tree's config, so only code changes make a finding new or worse. A base where
 the project's tsconfig doesn't exist yet has no findings.
 
+`diff` reads a commit by laying its files over the working tree, without checking it out. Files that git ignores, such as
+`node_modules` and generated code, come from the working tree on both sides.
+
 `diff HEAD` measures uncommitted changes, so each commit starts a new baseline. `diff main...` measures the whole
 branch.
 

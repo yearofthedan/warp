@@ -3,7 +3,13 @@ import type { FileFacts } from '../domain/facts/facts.ts';
 import type { Finding } from '../domain/rules/rule.ts';
 
 export interface Analyzer {
-  open(root: string, tsconfig: readonly string[]): OpenProject;
+  open(root: string, tsconfig: readonly string[], overlay?: Overlay): OpenProject;
+}
+
+export interface Overlay {
+  files: ReadonlyMap<string, string>;
+  removed: ReadonlySet<string>;
+  folders: ReadonlySet<string>;
 }
 
 export interface OpenProject extends CurrentFiles {
@@ -21,7 +27,7 @@ export interface ReadFile {
   facts: FileFacts;
 }
 
-export type FoldersAt = (root: string) => Folders;
+export type FoldersAt = (root: string, overlay?: Overlay) => Folders;
 
 export interface Repository {
   projectPath(): string;
@@ -29,7 +35,7 @@ export interface Repository {
   mergeBase(a: string, b: string): string;
   changedLines(base: string, head?: string): ChangedLines[];
   fileAt(commit: string, path: string): string | undefined;
-  checkout(commit: string, requiredFile: string): { projectRoot?: string; dispose(): void };
+  overlay(commit: string, requiredFile: string): Overlay | undefined;
 }
 
 export interface ChangedLines {

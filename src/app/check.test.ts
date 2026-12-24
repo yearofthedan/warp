@@ -3,6 +3,7 @@ import { describe, it } from 'vite-plus/test';
 import { parse } from 'yaml';
 import type { FileFacts } from '../domain/facts/facts.ts';
 import { modelProject } from './check.ts';
+import type { CachedFacts, FactsStore, Overlay } from './ports.ts';
 import { loadConfigData } from './load.ts';
 
 const facts = (path: string): FileFacts => ({
@@ -42,5 +43,19 @@ describe('modelProject', () => {
       ['main.ts'],
     );
     assert.equal(model.moduleOf('warp.yaml'), undefined);
+  });
+
+  it("stores a commit's facts only when none are stored, to keep the working tree's", () => {
+    const { config } = loadConfigData(parse("project: { modules: { code: { files: '*.ts' } } }"));
+    const overlay: Overlay = { files: new Map(), removed: new Set(), folders: new Set() };
+    let saved: CachedFacts | undefined;
+    const facts: FactsStore = { read: () => saved, write: (entry) => void (saved = entry) };
+    const run = (path: string, from?: Overlay) => {
+      modelProject({ ...analyzed([path]), facts }, '.', config, from);
+      return Object.keys(saved!.files);
+    };
+    assert.deepEqual(run('first.ts', overlay), ['first.ts']);
+    assert.deepEqual(run('second.ts', overlay), ['first.ts']);
+    assert.deepEqual(run('tree.ts'), ['tree.ts']);
   });
 });

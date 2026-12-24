@@ -3,7 +3,7 @@ import { describe, it } from 'vite-plus/test';
 import { diffProject, InvalidRange, parseRange } from '../app/diff.ts';
 import type { Finding } from '../domain/rules/rule.ts';
 import type { ProjectCheck } from './check.ts';
-import type { FindingsCache, Repository } from './ports.ts';
+import type { FindingsCache, Overlay, Repository } from './ports.ts';
 
 describe('parseRange', () => {
   it('reads a base alone, two dots and three dots', () => {
@@ -22,6 +22,13 @@ describe('parseRange', () => {
     assert.throws(() => parseRange('..b'), InvalidRange);
   });
 });
+
+const overlayOf = (commit: string): Overlay => ({
+  files: new Map([['commit', commit]]),
+  removed: new Set(),
+  folders: new Set(),
+});
+const commitOf = (overlay?: Overlay) => overlay?.files.get('commit');
 
 const finding = (key: string, value = 1): Finding => ({ rule: 'r', key, file: 'a.ts', line: 1, value, message: key });
 const keys = (findings: Finding[]) => findings.map((f) => f.key);
@@ -43,14 +50,19 @@ describe('diffProject on the working tree', () => {
       mergeBase: () => 'sha-merge-base',
       changedLines: () => [],
       fileAt: () => undefined,
-      checkout: () => ({ projectRoot: '/checkout', dispose: () => {} }),
+      overlay: (commit) => (missing.includes(commit) ? undefined : overlayOf(commit)),
     };
+    const missing: string[] = [];
+    const checked: string[] = [];
     let tree: Finding[] = [];
     const project: ProjectCheck = {
       config: {},
       requiredFile: 'tsconfig.json',
       loosened: () => [],
-      check: (root) => (root === '/checkout' ? atCommit : tree),
+      check: (_, overlay) => {
+        checked.push(commitOf(overlay) ?? 'working tree');
+        return overlay ? atCommit : tree;
+      },
     };
     const run = (findings: Finding[], root = '/work', toolDigest = 'tool', sinceLastRun = true) => {
       tree = findings;
@@ -60,7 +72,7 @@ describe('diffProject on the working tree', () => {
     const moveHead = (to: string) => {
       head = to;
     };
-    return { run, entries, moveHead };
+    return { run, entries, moveHead, missing, checked };
   };
 
   it('compares every run with the base, and keeps no last run, without the flag', () => {
@@ -68,6 +80,18 @@ describe('diffProject on the working tree', () => {
     assert.deepEqual(keys(run([finding('committed'), finding('new')], '/work', 'tool', false).added), ['new']);
     assert.deepEqual(keys(run([finding('committed'), finding('new')], '/work', 'tool', false).added), ['new']);
     assert.ok([...entries.keys()].every((key) => !key.includes('last-run')));
+  });
+
+  it('checks the working tree before the base, whose facts it can then reuse', () => {
+    const { run, checked } = setup([]);
+    run([], '/work', 'tool', false);
+    assert.deepEqual(checked, ['working tree', 'sha-one']);
+  });
+
+  it('counts a base without the tsconfig as having no findings', () => {
+    const { run, missing } = setup([finding('committed')]);
+    missing.push('sha-one');
+    assert.deepEqual(keys(run([finding('committed')], '/work', 'tool', false).added), ['committed']);
   });
 
   it('compares the first run with the base, and each later run with the one before', () => {
@@ -141,14 +165,14 @@ describe('diffProject anchoring', () => {
         ];
       },
       fileAt: () => undefined,
-      checkout: (commit) => ({ projectRoot: commit, dispose: () => {} }),
+      overlay: overlayOf,
     };
     const cache: FindingsCache = { get: () => undefined, set: () => {}, prune: () => {} };
     const project: ProjectCheck = {
       config: {},
       requiredFile: 'tsconfig.json',
       loosened: () => [],
-      check: (root) => (root === '/work' || root === 'sha-feature' ? [loop('infra/db.ts')] : []),
+      check: (_, overlay) => (['sha-feature', undefined].includes(commitOf(overlay)) ? [loop('infra/db.ts')] : []),
     };
     const delta = diffProject(
       { range: parseRange(range), root: '/work', project, toolDigest: 'tool' },
@@ -184,14 +208,15 @@ describe('diffProject loosened settings', () => {
         asked.push(`${commit}:${path}`);
         return commit === 'sha-gone' ? undefined : `config at ${commit}`;
       },
-      checkout: (commit) => ({ projectRoot: `/checkout/${commit}`, dispose: () => {} }),
+      overlay: overlayOf,
     };
     const hidden: Record<string, Finding[]> = {};
     const project: ProjectCheck = {
       config: {},
       requiredFile: 'tsconfig.json',
       check: () => [],
-      loosened: (root, base) => hidden[`${root} ${(base as unknown as { from: string }).from}`] ?? [],
+      loosened: (root, base, overlay) =>
+        hidden[`${commitOf(overlay) ?? root} ${(base as unknown as { from: string }).from}`] ?? [],
     };
     const baseConfig = {
       file: 'warp.yaml',
@@ -216,7 +241,7 @@ describe('diffProject loosened settings', () => {
   it("checks the head against the base's config, read at the base the range names", () => {
     const { run, hidden, asked } = setup();
     hidden['/work sha-HEAD'] = [finding('hidden')];
-    hidden['/checkout/sha-feature sha-base-of-main-feature'] = [finding('on the branch')];
+    hidden['sha-feature sha-base-of-main-feature'] = [finding('on the branch')];
     assert.deepEqual(keys(run('HEAD')), ['hidden']);
     assert.deepEqual(keys(run('main...feature')), ['on the branch']);
     assert.deepEqual(asked, ['sha-HEAD:warp.yaml', 'sha-base-of-main-feature:warp.yaml']);
