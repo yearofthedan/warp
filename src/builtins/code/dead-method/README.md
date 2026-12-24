@@ -52,7 +52,8 @@ export class Order {
 | Only tests | Delete it with its tests. |
 
 When an interface or base class in the project declares the method, take it off that type too. If a library calls the
-method by name without a type that declares it, add the name to `ignore`.
+method by name without a type that declares it, add the name to `ignore`. If a framework calls it because of a decorator,
+add the decorator to `ignoreDecorators`.
 
 ## What counts
 
@@ -74,7 +75,30 @@ method by name without a type that declares it, add the name to `ignore`.
 | Option | Default | Effect |
 | --- | --- | --- |
 | `ignore` | `[]` | Names of methods that something outside the project calls, such as `toJSON`. |
+| `ignoreDecorators` | `[]` | Decorators that make a framework call the method, such as `npm:@nestjs/common#Get`. |
+
+### `ignoreDecorators`
+
+```yaml
+project:
+  ruleset:
+    extends: [warp:exposure]
+    rules:
+      dead-method: { ignoreDecorators: ['npm:@nestjs/common#Get', 'web#AdminGet'] }
+  modules:
+    web: { dir: src/web }
+```
+
+- An entry is the package or module a decorator comes from, `#`, and the name it is exported under. Packages and
+  modules are named as in [`dependencies`](../../../../docs/config.md#names), without surfaces.
+- An import that renames the decorator still matches, and a decorator called `Get` from elsewhere doesn't.
+- A package's entry covers its subpaths too: `npm:@nestjs/common#Get` matches a `Get` imported from
+  `@nestjs/common/http`.
+- `web#AdminGet` covers a decorator declared anywhere in `web`, including the modules inside it.
+- List each decorator by name. A `*` in the package or the name is refused, since a package also exports decorators that
+  don't make anything call the method, such as `UseGuards`.
+- A package's decorator that reaches the class through a project file's `export *` isn't matched.
 
 ## When not to use it
 
-For classes whose methods a framework calls through decorators, or generated classes. Turn the rule off for that module.
+Turn the rule off for a module of generated classes.

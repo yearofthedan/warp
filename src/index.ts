@@ -3,6 +3,7 @@ export type * from './domain/config/data.ts';
 export type {
   ClassFacts,
   Complexity,
+  Decorator,
   FunctionFacts,
   ImportEdge,
   FileFacts,

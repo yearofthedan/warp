@@ -1,5 +1,7 @@
 import { ConfigError } from '../domain/errors/configError.ts';
-import type { ClassFacts, Declared, FileFacts, Method } from '../domain/facts/facts.ts';
+import { packageText } from '../domain/config/text.ts';
+import { ancestors, type Model } from '../domain/model/resolve.ts';
+import type { ClassFacts, Declared, Decorator, FileFacts, Method } from '../domain/facts/facts.ts';
 import type { ProjectContext } from '../domain/rules/rule.ts';
 import { offeredOutside, type Taken, takenBy } from './taken.ts';
 
@@ -15,16 +17,22 @@ export interface UnusedMethod {
 
 export interface MethodOptions {
   ignore: string[];
+  ignoreDecorators: string[];
 }
 
-export const methodDefaults: MethodOptions = { ignore: [] };
+export const methodDefaults: MethodOptions = { ignore: [], ignoreDecorators: [] };
 
-export const methodOptions = ({ ignore, ...rest }: Record<string, unknown>, at: string): MethodOptions => {
-  const unknown = Object.keys(rest);
+export const methodExportOptions = ['ignoreDecorators'];
+
+const listsOf: Record<string, string> = { ignore: 'method names', ignoreDecorators: 'decorators, such as web#Get' };
+
+export const methodOptions = (raw: Record<string, unknown>, at: string): Partial<MethodOptions> => {
+  const unknown = Object.keys(raw).filter((key) => !Object.hasOwn(listsOf, key));
   if (unknown.length > 0) throw new ConfigError(`${at}: unknown key ${unknown.join(', ')}`);
-  if (!Array.isArray(ignore) || ignore.some((name) => typeof name !== 'string'))
-    throw new ConfigError(`${at}.ignore: expected a list of method names`);
-  return { ignore: ignore as string[] };
+  for (const [key, names] of Object.entries(raw))
+    if (!Array.isArray(names) || names.some((name) => typeof name !== 'string'))
+      throw new ConfigError(`${at}.${key}: expected a list of ${listsOf[key]}`);
+  return raw as Partial<MethodOptions>;
 };
 
 export const methodsUnusedOutside = ({
@@ -45,6 +53,7 @@ export const methodsUnusedOutside = ({
       .flatMap((cls) =>
         cls.methods
           .filter(({ name, declaredBy }) => declaredBy !== 'library' && !options.ignore.includes(name))
+          .filter(({ decorators = [] }) => !decorators.some((found) => isIgnored(found, options, model)))
           .flatMap((method) => {
             const calledBy = callersOf(cls, { file: path, test: model.isTest(path) }, places.get(method.name));
             const isOverridden = overridden.has(memberKey({ file: path, name: cls.name, member: method.name }));
@@ -52,6 +61,18 @@ export const methodsUnusedOutside = ({
           }),
       );
   });
+};
+
+const isIgnored = (decorator: Decorator, { ignoreDecorators }: MethodOptions, model: Model): boolean =>
+  sourcesOf(decorator, model).some((source) => ignoreDecorators.includes(`${source}#${decorator.name}`));
+
+const sourcesOf = (decorator: Decorator, model: Model): string[] => {
+  if ('specifier' in decorator) {
+    const segments = decorator.specifier.split('/');
+    return segments.map((_, index) => packageText(segments.slice(0, index + 1).join('/')));
+  }
+  const module = model.moduleOf(decorator.file);
+  return module ? [module, ...ancestors(module)].map(({ id }) => id) : [];
 };
 
 const memberKey = ({ file, name, member }: Declared): string => `${file}#${name}#${member}`;

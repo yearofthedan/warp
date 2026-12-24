@@ -1,5 +1,5 @@
 import type { Project } from '../domain/facts/facts.ts';
-import type { Rule, Finding, ProjectContext } from '../domain/rules/rule.ts';
+import { type Rule, type Finding, namingOptions, type ProjectContext } from '../domain/rules/rule.ts';
 import type { ConfigData } from '../domain/config/data.ts';
 import { verdicts } from '../domain/model/reach.ts';
 import type { Model } from '../domain/model/resolve.ts';
@@ -32,11 +32,11 @@ const run = (rule: Rule, shared: Shared, settled: Settings): Finding[] => {
   if (rule.scope === 'project')
     return rule.check({
       ...shared,
-      atFile: (file) => settled.atFile(file, rule.id, rule.defaults, rule.moduleOptions),
-      atModule: (module) => settled.atModule(module, rule.id, rule.defaults, rule.moduleOptions),
+      atFile: (file) => settled.atFile(file, rule.id, rule.defaults, namingOptions(rule)),
+      atModule: (module) => settled.atModule(module, rule.id, rule.defaults, namingOptions(rule)),
     });
   return shared.project.files.flatMap((file) => {
-    const { on, options } = settled.atFile(file.path, rule.id, rule.defaults, rule.moduleOptions);
+    const { on, options } = settled.atFile(file.path, rule.id, rule.defaults, namingOptions(rule));
     return on ? rule.check({ file, options }) : [];
   });
 };

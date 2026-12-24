@@ -25,7 +25,8 @@ import { isBuiltin } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import type { ExternalImport, ImportEdge, UnresolvedImport } from '../../../../domain/facts/facts.ts';
 import type { Resolver, Source } from '../source/source.ts';
-import { inlineReferences, statementSpecifier } from './specifiers.ts';
+import { isBare, statementSpecifier } from '../source/specifier.ts';
+import { inlineReferences } from './specifiers.ts';
 
 interface Binding {
   identifier: Identifier;
@@ -66,8 +67,6 @@ const resolvedTarget = (reference: ModuleReference, source: Source, resolver: Re
 
 const namesFileOnDisk = (specifier: string, source: Source, resolver: Resolver): boolean =>
   resolver.exists(resolve(dirname(source.sourceFile.fileName), specifier));
-
-const isBare = (specifier: string): boolean => !specifier.startsWith('.') && !specifier.startsWith('/');
 
 const packageOf = (specifier: string): string => {
   const segments = specifier.split('/');

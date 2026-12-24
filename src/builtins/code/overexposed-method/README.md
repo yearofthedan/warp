@@ -56,7 +56,8 @@ export class Order {
 | A subclass overrides it | Make it `protected`, so the subclass can still override it. |
 
 When an interface or base class in the project declares the method, take it off that type too. If a library calls the
-method by name without a type that declares it, add the name to `ignore`.
+method by name without a type that declares it, add the name to `ignore`. If a framework calls it because of a decorator,
+add the decorator to `ignoreDecorators`.
 
 ## What counts
 
@@ -71,7 +72,10 @@ method by name without a type that declares it, add the name to `ignore`.
 | Option | Default | Effect |
 | --- | --- | --- |
 | `ignore` | `[]` | Names of methods that something outside the project calls, such as `toJSON`. |
+| `ignoreDecorators` | `[]` | Decorators that make a framework call the method, such as `npm:@nestjs/common#Get`. |
+
+[`dead-method`](../dead-method/README.md#ignoredecorators) says how to write `ignoreDecorators`.
 
 ## When not to use it
 
-For classes whose methods a framework calls through decorators, or generated classes. Turn the rule off for that module.
+Turn the rule off for a module of generated classes.

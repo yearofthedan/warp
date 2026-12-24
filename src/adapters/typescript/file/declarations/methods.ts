@@ -12,6 +12,7 @@ import { getCombinedModifierFlags } from 'typescript/ast/utils';
 import { ModifierFlags, SymbolFlags, type Type } from 'typescript/sync';
 import type { Method } from '../../../../domain/facts/facts.ts';
 import type { Resolver, Source } from '../source/source.ts';
+import { decoratorsOf } from './decorators.ts';
 
 export const publicMethods = (node: ClassLikeDeclaration, source: Source, resolver: Resolver): Method[] => {
   const heritage = (node.heritageClauses ?? []).flatMap((clause) => [...clause.types]);
@@ -27,7 +28,15 @@ export const publicMethods = (node: ClassLikeDeclaration, source: Source, resolv
     if (!isMethod(element) || !isIdentifier(element.name) || isHidden(element)) return [];
     const name = element.name.text;
     const isStatic = (getCombinedModifierFlags(element) & ModifierFlags.Static) !== 0;
-    return [{ name, line: source.line(element), ...inherited(name, isStatic ? staticTypes : instanceTypes, resolver) }];
+    const decorators = decoratorsOf(element, source, resolver);
+    return [
+      {
+        name,
+        line: source.line(element),
+        ...inherited(name, isStatic ? staticTypes : instanceTypes, resolver),
+        ...(decorators.length > 0 ? { decorators } : {}),
+      },
+    ];
   });
 };
 

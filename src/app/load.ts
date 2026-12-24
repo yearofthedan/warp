@@ -29,6 +29,9 @@ export const loadConfigData = (raw: unknown, { builtins, file, plugins = {} }: L
     moduleOptions: Object.fromEntries(
       rules.flatMap((rule) => (rule.moduleOptions ? [[rule.id, rule.moduleOptions]] : [])),
     ),
+    exportOptions: Object.fromEntries(
+      rules.flatMap((rule) => (rule.exportOptions ? [[rule.id, rule.exportOptions]] : [])),
+    ),
   });
   return { config, rules };
 };

@@ -63,9 +63,9 @@ file's names have one other file as their only user.
 | Rule | Reports | Options |
 | --- | --- | --- |
 | [`dead-export`](../src/builtins/code/dead-export/README.md) | An export that nothing uses, or that only tests use. | |
-| [`dead-method`](../src/builtins/code/dead-method/README.md) | A public method that nothing calls, or that only tests call. | `ignore` |
+| [`dead-method`](../src/builtins/code/dead-method/README.md) | A public method that nothing calls, or that only tests call. | `ignore`, `ignoreDecorators` |
 | [`overexposed-export`](../src/builtins/code/overexposed-export/README.md) | An export that only its own file uses. | |
-| [`overexposed-method`](../src/builtins/code/overexposed-method/README.md) | A public method that only its own class calls. | `ignore` |
+| [`overexposed-method`](../src/builtins/code/overexposed-method/README.md) | A public method that only its own class calls. | `ignore`, `ignoreDecorators` |
 | [`unneeded-exposure`](../src/builtins/code/unneeded-exposure/README.md) | A name on a module's entry or exposed files that no other module imports. | |
 | [`duplicate-exposure`](../src/builtins/code/duplicate-exposure/README.md) | A file on its module's surface that re-exports another file on that surface. | |
 

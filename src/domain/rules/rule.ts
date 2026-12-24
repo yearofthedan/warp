@@ -55,6 +55,7 @@ interface RuleBase<Options extends object> {
   docs?: string;
   defaults?: Options;
   moduleOptions?: readonly string[];
+  exportOptions?: readonly string[];
   parseOptions?: (raw: Record<string, unknown>, at: string) => Partial<Options>;
 }
 
@@ -87,6 +88,11 @@ export type Renamed = Readonly<Record<string, string>>;
 export interface Builtins extends Plugin {
   renamed?: Renamed;
 }
+
+export const namingOptions = ({
+  moduleOptions = [],
+  exportOptions = [],
+}: Pick<Rule, 'moduleOptions' | 'exportOptions'>): string[] => [...moduleOptions, ...exportOptions];
 
 export const noOptions = (raw: Record<string, unknown>, at: string): Partial<object> => {
   const keys = Object.keys(raw);
