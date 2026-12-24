@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.14.1](https://github.com/yearofthedan/warp/compare/warp-v0.14.0...warp-v0.14.1) (2026-12-24)
+
+
+### Features
+
+* **cli:** let the user set how many threads read files ([254a92e](https://github.com/yearofthedan/warp/commit/254a92ed6a14a9b04859f49f4294567e668d75ed))
+* **reporters:** list a finding's uses, and link its rule's page ([56fb493](https://github.com/yearofthedan/warp/commit/56fb49317e372e6a3bb3b6cd05b1f89de726d87d)), closes [#161](https://github.com/yearofthedan/warp/issues/161)
+* **rules:** report a public folder that names no surface ([a126c23](https://github.com/yearofthedan/warp/commit/a126c23ae4371bdd2f6d181b602cb05e6013a2a3))
+
+
+### Bug Fixes
+
+* **diff:** read a commit over the working tree, not from a copy ([1e40f27](https://github.com/yearofthedan/warp/commit/1e40f27a6e1f3da9128de6e61040c49ddbf5a900))
+* **rules:** stop unrelated-methods splitting methods a base class uses together ([0512600](https://github.com/yearofthedan/warp/commit/0512600645736920fea967fe017bd627f5be4d28))
+
+
+### Performance Improvements
+
+* **diff:** re-read importers only when an edit changes what they can see ([82a5883](https://github.com/yearofthedan/warp/commit/82a5883d0431084168a12a1538e0ef96b5eda4c8))
+* **diff:** skip the loosened check when the config is unchanged ([72e8844](https://github.com/yearofthedan/warp/commit/72e8844d8ee2d53ab1b5b64d62cdd193c4c6dd0f))
+
 ## [0.14.0](https://github.com/yearofthedan/warp/compare/warp-v0.13.1...warp-v0.14.0) (2026-12-24)
 
 
