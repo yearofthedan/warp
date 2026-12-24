@@ -104,9 +104,9 @@ An exception wider than its reason hides findings the reason doesn't cover. From
 
 ### Judge an exception by what it hides later
 
-An exception clears today's findings, and also hides the ones that come after. With a rule turned off or a raised `max`,
-a fifth consumer next month goes unseen. An `ignore` that names the one module known to be fine still reports the next
-module that isn't.
+An exception clears today's findings, and also hides the ones that come after. With a rule turned off, or a `max` raised
+well above today's count, a fifth consumer next month goes unseen. A `max` raised only to today's count reports it, and
+an `ignore` that names the one module known to be fine still reports the next module that isn't.
 
 When the reason holds for a kind of module, put the exception on the archetype, or on the parent that holds every module
 of that kind. A domain whose entities every layer reads by design takes the exception on `domain`, so each new domain
