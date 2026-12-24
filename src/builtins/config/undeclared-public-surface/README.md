@@ -34,8 +34,8 @@ project:
 ## How to fix
 
 Find the files that something outside the project loads, such as a `bin`, `main` or `exports` in `package.json`, a
-script tag or a framework's own folder, and name them with `exposes` or `entry`. Include the files that other modules
-import, since `exposes` limits those too.
+script tag, or a folder a framework loads by convention, such as Next.js's `pages/`. Name them with `exposes` or `entry`.
+Include the files that other modules import, since `exposes` limits those too.
 
 When the module uses an archetype, write the `exposes` or `entry` on the archetype.
 
@@ -45,7 +45,7 @@ If a library does offer every file, write `exposes: { files: ['**'] }`.
 
 ## What counts
 
-- `exposes: all` is reported too, since it repeats the default.
+- `exposes: all` is reported too: it is the default, so every file stays on the surface.
 - A `files` module isn't judged: its `files` name what is public.
 - A folder with modules inside is judged by its own `exposes` or `entry`. Theirs don't stand in for it, because its own
   files are still open.
