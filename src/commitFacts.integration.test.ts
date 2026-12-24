@@ -15,7 +15,7 @@ let committed: string;
 let overlay: Overlay;
 
 const factsIn = (top: string, from?: Overlay) =>
-  projectFacts(() => typescriptAnalyzer.open(join(top, 'app'), ['tsconfig.json'], from)).sort((a, b) =>
+  projectFacts(() => typescriptAnalyzer().open(join(top, 'app'), ['tsconfig.json'], from)).sort((a, b) =>
     a.path.localeCompare(b.path),
   );
 

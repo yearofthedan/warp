@@ -16,7 +16,7 @@ beforeAll(async () => {
   const { config, rules } = await loadConfig(yamlConfig(join(root, 'warp.yaml')), {
     builtins: documented(warp, '1.2.3'),
   });
-  const adapters = { analyzer: typescriptAnalyzer, foldersAt: diskFolders };
+  const adapters = { analyzer: typescriptAnalyzer(), foldersAt: diskFolders };
   findings = projectCheck(adapters, config, { rules }).check(root);
 });
 

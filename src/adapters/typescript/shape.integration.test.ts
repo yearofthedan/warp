@@ -15,7 +15,7 @@ export const pick = <T extends string>(run: () => T) => run();
 `;
 const importLib = "import { literal, one, two, call, pick, type One, type Two } from './lib.ts';\n";
 
-type Shapes = ReturnType<ReturnType<typeof typescriptAnalyzer.open>['shapes']>;
+type Shapes = ReturnType<ReturnType<ReturnType<typeof typescriptAnalyzer>['open']>['shapes']>;
 type Edit = [before: string, after: string];
 
 const seenOutside: Record<string, Edit> = {
@@ -142,7 +142,7 @@ const shapes: Shapes[] = [];
 
 const shapesIn = (texts: Record<string, string>): Shapes => {
   const files = new Map(Object.entries(texts).map(([file, text]) => [join(root, file), text]));
-  const project = typescriptAnalyzer.open(root, ['tsconfig.json'], { files, removed: new Set(), folders: new Set() });
+  const project = typescriptAnalyzer().open(root, ['tsconfig.json'], { files, removed: new Set(), folders: new Set() });
   try {
     return project.shapes(Object.keys(texts));
   } finally {

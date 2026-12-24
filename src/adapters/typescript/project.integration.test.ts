@@ -10,7 +10,7 @@ const root = join(import.meta.dirname, '../../../fixtures/facts');
 let files: Map<string, FileFacts>;
 
 const factsOf = (projectRoot: string): Map<string, FileFacts> => {
-  const project = typescriptAnalyzer.open(projectRoot, ['tsconfig.json']);
+  const project = typescriptAnalyzer().open(projectRoot, ['tsconfig.json']);
   try {
     return new Map([...project.read([...project.hashes.keys()])].map(([file, { facts }]) => [file, facts]));
   } finally {
@@ -24,7 +24,7 @@ beforeAll(() => {
 
 describe('opening a project', () => {
   it('reads only the files asked for', () => {
-    const project = typescriptAnalyzer.open(root, ['tsconfig.json']);
+    const project = typescriptAnalyzer().open(root, ['tsconfig.json']);
     try {
       assert.deepEqual([...project.read(['src/complexity.ts']).keys()], ['src/complexity.ts']);
       assert.deepEqual([...project.read([]).keys()], []);
@@ -39,7 +39,7 @@ describe('opening a project', () => {
       writeFileSync(join(empty, 'tsconfig.json'), JSON.stringify({ files: ['globals.d.ts'] }));
       writeFileSync(join(empty, 'globals.d.ts'), 'declare const extra: number;\n');
       assert.throws(
-        () => typescriptAnalyzer.open(empty, ['tsconfig.json']),
+        () => typescriptAnalyzer().open(empty, ['tsconfig.json']),
         new Error(`${join(empty, 'tsconfig.json')} include no files to check`),
       );
     } finally {

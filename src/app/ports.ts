@@ -34,6 +34,7 @@ export interface ReadFile {
   specifiers: string[];
   syntaxOf: string[];
   declaredIn: string[];
+  shape?: Shape;
   facts: FileFacts;
 }
 
@@ -74,7 +75,6 @@ export interface CachedFacts {
 
 export interface CachedFile extends Partial<ReadFile> {
   hash: string;
-  shape?: Shape;
 }
 
 export interface AskedVersion {
