@@ -403,7 +403,8 @@ const exposeFilesModule = (search: Search, config: ConfigData, hiddenBy: ModuleV
 
 const uses = (config: ConfigData, model: Model, from: ModuleView, under: ModuleView): Set<ModuleView> => {
   const judge = verdicts(config, model);
-  const reached = subtree(from).flatMap((module) =>
+  const production = subtree(from).filter((module) => !module.test);
+  const reached = production.flatMap((module) =>
     module.files.slice(0, 1).flatMap((file) => (judge.reach(file) ?? []).flatMap((grant) => [...grant.files])),
   );
   const found = new Set<ModuleView>();
