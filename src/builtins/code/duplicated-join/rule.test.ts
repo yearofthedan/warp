@@ -52,25 +52,27 @@ const facts = (path: string, joins: Join[] = [], imports: string[] = []): FileFa
   mentions: [],
 });
 
-const yaml = (orders = '') => `
+const off = ', ruleset: { rules: { duplicated-join: off } }';
+
+const yaml = (offIn?: string) => `
 project:
   ruleset: { rules: { duplicated-join: on } }
   modules:
-    domain: { dir: domain }
+    domain: { dir: domain${offIn === 'domain' ? off : ''} }
     cart: { dir: cart, dependencies: [domain] }
-    orders: { dir: orders, dependencies: [domain]${orders} }
+    orders: { dir: orders, dependencies: [domain]${offIn === 'orders' ? off : ''} }
     billing: { dir: billing, dependencies: [domain] }
-    shipping: { dir: shipping }
+    shipping: { dir: shipping${offIn === 'shipping' ? off : ''} }
   test: { modules: { tests: { dir: tests, dependencies: [domain] } } }
 `;
 
-const run = (project: FileFacts[], orders = '') => {
-  const config = loadConfigData(parse(yaml(orders)), { builtins: { rules: [duplicatedJoin] } }).config;
+const run = (project: FileFacts[], offIn?: string) => {
+  const config = loadConfigData(parse(yaml(offIn)), { builtins: { rules: [duplicatedJoin] } }).config;
   const paths = project.map((file) => file.path);
   return checkModel(config, resolveModel(config, folders(paths), paths), { files: project }, [duplicatedJoin]);
 };
 
-const keys = (project: FileFacts[], orders?: string) => run(project, orders).map(({ key, value }) => [key, value]);
+const keys = (project: FileFacts[], offIn?: string) => run(project, offIn).map(({ key, value }) => [key, value]);
 
 describe('duplicated-join', () => {
   it("reports a join on one module's data that two other modules each make, once per module", () => {
@@ -193,6 +195,24 @@ describe('duplicated-join', () => {
   it('counts only the modules where the rule is on', () => {
     const project = [facts(catalog), facts('cart/cart.ts', [compare(1)]), facts('orders/orders.ts', [compare(1)])];
     assert.equal(keys(project).length, 1);
-    assert.deepEqual(keys(project, ', ruleset: { rules: { duplicated-join: off } }'), []);
+    assert.deepEqual(keys(project, 'orders'), []);
+  });
+
+  it('leaves out a join on a field of a module where the rule is off, whichever side the field is on', () => {
+    const shipped = { file: 'shipping/ship.ts', name: 'Ship', member: 'sku' };
+    const project = [
+      facts(catalog),
+      facts('shipping/ship.ts'),
+      facts('cart/cart.ts', [compare(1), compare(2, sku, shipped)]),
+      facts('orders/orders.ts', [compare(1), compare(2, sku, shipped)]),
+    ];
+    const own = 'duplicated-join:compare:domain/catalog.ts#(Bundle | Item).sku=domain/catalog.ts#Line.sku';
+    const across = 'duplicated-join:compare:domain/catalog.ts#Line.sku=shipping/ship.ts#Ship.sku';
+    assert.deepEqual(keys(project), [
+      [own, 2],
+      [across, 2],
+    ]);
+    assert.deepEqual(keys(project, 'shipping'), [[own, 2]]);
+    assert.deepEqual(keys(project, 'domain'), []);
   });
 });

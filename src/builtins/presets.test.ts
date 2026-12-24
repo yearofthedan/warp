@@ -31,12 +31,13 @@ project:
 };
 
 describe('warp:toolkit', () => {
-  it('turns off how widely exports are used and file cohesion, on the module that takes it', () => {
+  it('turns off file cohesion, how widely exports are used and joins on its data, on the module that takes it', () => {
     assert.deepEqual(rulesOffUnder('warp:toolkit', 'module'), [
       ['unrelated-file-parts', ['strings/a.ts']],
       ['overshared-export', ['strings/a.ts']],
       ['wide-interface', ['strings/a.ts']],
       ['over-familiar-file', ['strings/a.ts']],
+      ['duplicated-join', ['strings/a.ts']],
     ]);
   });
 });
