@@ -1,3 +1,4 @@
+import { sentence } from '../../advice.ts';
 import { place } from '../../place.ts';
 import type { Verdicts } from '../../../domain/model/reach.ts';
 import type { Model, ModuleView } from '../../../domain/model/resolve.ts';
@@ -21,25 +22,43 @@ export const duplicateExposure: ProjectRule = {
       const module = model.moduleOf(file.path);
       if (!module || !atFile(file.path).on) return [];
       const reExports = file.imports.filter((edge) => edge.reExport);
-      return [...Map.groupBy(reExports, (edge) => edge.via ?? edge.to)].flatMap(([to, edges]) => {
+      const doubled = [...Map.groupBy(reExports, (edge) => edge.via ?? edge.to)].flatMap(([to, edges]) => {
         const surface = to === file.path ? undefined : exposingBoth(verdicts, module, file.path, to);
-        return surface ? [doubled(model, surface, to, edges)] : [];
+        return surface ? [{ to, surface, edges }] : [];
       });
+      return doubled.length > 0 ? [finding(model, file.path, doubled)] : [];
     }),
 };
 
-const doubled = (model: Model, module: ModuleView, to: string, edges: ImportEdge[]): Finding => {
-  const from = edges[0]!.from;
-  const names = [...new Set(edges.flatMap((edge) => edge.names))];
+interface Doubled {
+  to: string;
+  surface: ModuleView;
+  edges: ImportEdge[];
+}
+
+const finding = (model: Model, from: string, doubled: readonly Doubled[]): Finding => {
+  const files = doubled.map(({ to }) => to);
+  const modules = [...new Set(doubled.map(({ surface }) => surface.id))];
+  const edges = doubled.flatMap((each) => each.edges);
+  const expose = modules.length === 1 ? 'exposes' : 'expose';
+  const [what, them] =
+    files.length === 1
+      ? [`${files[0]}, which ${sentence(modules)} also ${expose}`, 'it']
+      : [`${files.length} files that ${sentence(modules)} also ${expose} (${firstFew(files)})`, 'them'];
   return {
     rule: id,
-    key: `${id}:${from}->${to}`,
+    key: `${id}:${from}`,
     file: from,
     line: edges[0]!.line,
-    value: Math.max(1, names.length),
+    value: files.length,
     message:
-      `${from} (${place(model, from)}) re-exports ${to} (${place(model, to)}), and ${module.id} exposes both, ` +
-      `so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what ${module.id} exposes to one of them.`,
-    details: { module: module.id, to: model.moduleOf(to)!.id, edges },
+      `${from} (${place(model, from)}) re-exports ${what}, so importers have two ways to the same names. ` +
+      `Pick one way in: stop re-exporting ${them}, or take ${them} off what ${sentence(modules)} ${expose}.`,
+    details: { modules, files, edges },
   };
+};
+
+const firstFew = (files: readonly string[]): string => {
+  const rest = files.length - 3;
+  return sentence(rest > 1 ? [...files.slice(0, 3), `${rest} more`] : files);
 };

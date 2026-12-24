@@ -458,7 +458,7 @@ describe('duplicate-exposure', () => {
   const reExport = (from: string, to: string, extra: Partial<ImportEdge> = {}) =>
     edge(from, to, { reExport: true, ...extra });
 
-  it('reports a file on a surface that re-exports another file on it, one finding per pair', () => {
+  it('reports a file on a surface that re-exports another file on it', () => {
     const edges = [
       reExport('src/ui/a/a.page.ts', 'src/ui/a/a.dom.ts', { names: ['render'], line: 2 }),
       reExport('src/ui/a/a.page.ts', 'src/ui/a/a.dom.ts', { names: [], line: 3 }),
@@ -466,14 +466,14 @@ describe('duplicate-exposure', () => {
     assert.deepEqual(check([facts('src/ui/a/a.page.ts', edges)]), [
       {
         rule: 'duplicate-exposure',
-        key: 'duplicate-exposure:src/ui/a/a.page.ts->src/ui/a/a.dom.ts',
+        key: 'duplicate-exposure:src/ui/a/a.page.ts',
         file: 'src/ui/a/a.page.ts',
         line: 2,
         module: 'src/ui/a:page',
         value: 1,
         message:
-          'src/ui/a/a.page.ts (page of card src/ui/a) re-exports src/ui/a/a.dom.ts (render of card src/ui/a), and src/ui/a exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/ui/a exposes to one of them.',
-        details: { module: 'src/ui/a', to: 'src/ui/a:render', edges },
+          'src/ui/a/a.page.ts (page of card src/ui/a) re-exports src/ui/a/a.dom.ts, which src/ui/a also exposes, so importers have two ways to the same names. Pick one way in: stop re-exporting it, or take it off what src/ui/a exposes.',
+        details: { modules: ['src/ui/a'], files: ['src/ui/a/a.dom.ts'], edges },
       },
     ]);
   });
@@ -488,8 +488,8 @@ describe('duplicate-exposure', () => {
         ]),
       ]).map((finding) => [finding.key, finding.value]),
       [
-        ['duplicate-exposure:src/ui/shared.ts->src/ui/a/a.dom.ts', 2],
-        ['duplicate-exposure:src/ui/a/a.page.ts->src/ui/a/a.dom.ts', 1],
+        ['duplicate-exposure:src/ui/shared.ts', 1],
+        ['duplicate-exposure:src/ui/a/a.page.ts', 1],
       ],
     );
   });

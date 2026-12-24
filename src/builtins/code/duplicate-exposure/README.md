@@ -1,6 +1,6 @@
 # duplicate-exposure
 
-Report each re-export, in a file on its module's surface, of another file on the same surface.
+Report a file on its module's surface that re-exports another file on the same surface.
 
 A barrel that re-exports a file the module also exposes gives importers two ways to the same names. Some import the
 barrel and some the file, and the surface stops saying which is meant.
@@ -25,7 +25,7 @@ export { order } from './order.ts';
 ```
 
 ```text
-src/domain/index.ts:1 [duplicate-exposure] src/domain/index.ts (project.domain src/domain) re-exports src/domain/order.ts (project.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/domain exposes to one of them.
+src/domain/index.ts:1 [duplicate-exposure] src/domain/index.ts (project.domain src/domain) re-exports src/domain/order.ts, which src/domain also exposes, so importers have two ways to the same names. Pick one way in: stop re-exporting it, or take it off what src/domain exposes.
 ```
 
 Correct config: `domain` exposes `{ files: [index.ts] }`, so the barrel is the one way in.
@@ -40,7 +40,8 @@ Expose only the barrel, or expose the files and delete the barrel's re-export.
 - A file is on its module's surface when the module exposes it, or passes it on from a child's surface. A re-export of a
   private file passes, since the barrel is then the one way to it.
 - A re-export is `export ... from`, or an imported name exported again.
-- There is one finding per pair of files. Its value is the number of names re-exported.
+- There is one finding per barrel. Its value is the number of files it re-exports that a module also exposes, so
+  `warp diff` reports a barrel when that number grows.
 
 ## When not to use it
 

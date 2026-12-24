@@ -28,7 +28,7 @@ warp check
 ```
 
 ```text stdout
-src/domain/index.ts:1 [duplicate-exposure] src/domain/index.ts (project.domain src/domain) re-exports src/domain/order.ts (project.domain src/domain), and src/domain exposes both, so importers have two ways to the same names. Keep one: stop re-exporting it, or narrow what src/domain exposes to one of them.
+src/domain/index.ts:1 [duplicate-exposure] src/domain/index.ts (project.domain src/domain) re-exports src/domain/order.ts, which src/domain also exposes, so importers have two ways to the same names. Pick one way in: stop re-exporting it, or take it off what src/domain exposes.
 
 By rule and module:
   duplicate-exposure  src/domain  1
