@@ -459,6 +459,21 @@ archetypes:
     );
   });
 
+  it('refuses a dependency that would make a loop, unless only tests complete it', () => {
+    const files = ['src/a/a.ts', 'src/a/a.test.ts', 'src/b/b.ts'];
+    const text = (production: string, tests: string) => `
+project:
+  modules:
+    a:
+      dir: src/a
+      dependencies: [${production}]
+      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [${tests}] } } }
+    b: { dir: src/b }
+`;
+    assert.equal(advice('src/b/b.ts', 'src/a/a.ts', files, text('b', '')), 'no declared path');
+    assert.equal(advice('src/b/b.ts', 'src/a/a.ts', files, text('', 'b')), 'add a to project.b.dependencies');
+  });
+
   it("lists the one dependencies list that grants a file its reach, a test module's own included", () => {
     const { config, model } = setup();
     const labels = (file: string) => sitesOf(config, model, file).map((site) => site.label);
