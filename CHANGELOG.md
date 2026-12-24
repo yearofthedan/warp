@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.14.0](https://github.com/yearofthedan/warp/compare/warp-v0.13.1...warp-v0.14.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **rules:** a `duplicate-exposure` finding's key names only the barrel, and its details hold `modules`, `files` and `edges` in place of `module` and `to`.
+* **rules:** `warp:dead-code` is now `warp:exposure`, which also turns on `unneeded-exposure` and `duplicate-exposure`. `warp:boundaries` no longer turns those two on: extend `warp:exposure` to keep them. `warp:cohesion` no longer turns on `unrelated-statements`: extend `warp:cohesion:opinionated` to keep it.
+* **rules:** a setting that turns `dead-export` or `dead-method` off, or gives `dead-method` an `ignore` list, no longer covers code used only in its own file or class. Add the same setting for `overexposed-export` or `overexposed-method`.
+* **rules:** 14 rules have new names. A config that uses an old name fails with an error that gives the new one:
+
+### Features
+
+* **rules:** lead each message with the fix to the code ([96d6da6](https://github.com/yearofthedan/warp/commit/96d6da6957a254193962c8c95257e1b21fed5ab9))
+* **rules:** let a module keep joins on its data out of duplicated-join ([704a486](https://github.com/yearofthedan/warp/commit/704a486e80405408790112e624515b3bbf255cea))
+* **rules:** let the method rules ignore decorated methods ([74c2e65](https://github.com/yearofthedan/warp/commit/74c2e653a090b43fb9afe6f5b99fe708aec3c3b5))
+* **rules:** name each rule after the problem it finds ([ba70822](https://github.com/yearofthedan/warp/commit/ba70822e7896ec2bffc82884f71fcf79f1734a1a))
+* **rules:** replace warp:dead-code with warp:exposure ([e80b9d4](https://github.com/yearofthedan/warp/commit/e80b9d4f80117225f193bb664a742259e57af96e))
+* **rules:** report a file that only one other file uses much of ([81d73a7](https://github.com/yearofthedan/warp/commit/81d73a7bc4ffdc33f0f22177b96301f8e1c99c59))
+* **rules:** report chains that use a module outside reach ([#173](https://github.com/yearofthedan/warp/issues/173)) ([bd238e2](https://github.com/yearofthedan/warp/commit/bd238e292ae49430b4a15b58088ff4868a6c1e27))
+* **rules:** report duplicate-exposure once per barrel ([10e067f](https://github.com/yearofthedan/warp/commit/10e067faa697ad3efd4d4d27b354a231b37644c5))
+* **rules:** split code used only in its own file or class out of the dead rules ([b3efdb8](https://github.com/yearofthedan/warp/commit/b3efdb8f3c20135968cfad1228bb2ab6e084b729))
+
+
+### Bug Fixes
+
+* **deps:** move from the TypeScript 7.1 beta to 7.1.2 ([ded31d7](https://github.com/yearofthedan/warp/commit/ded31d768959e6ba2edb06a9c09ec3af1d12b47c))
+* **rules:** correct dead-method on overridden and static methods ([8b9a019](https://github.com/yearofthedan/warp/commit/8b9a019d4719f8b9baba7aa8701c9c1c51a23318))
+* **rules:** don't count data fields of types in overshared-export ([965bc4f](https://github.com/yearofthedan/warp/commit/965bc4fe82969d5e15f17961b1b4d8c1107e79a2))
+* **rules:** don't count names a file only passes on in over-familiar-file ([b21b073](https://github.com/yearofthedan/warp/commit/b21b073af70a833e2a2421c0e6fbee1cd8bcdf9e))
+* **rules:** follow shorthand properties and skip directives when grouping code ([32a9f58](https://github.com/yearofthedan/warp/commit/32a9f58f3fab1a9caf65fe3046dd3d3d42ce12cc))
+* **rules:** offer a dependency whose only loop runs through tests ([#177](https://github.com/yearofthedan/warp/issues/177)) ([3aa16cc](https://github.com/yearofthedan/warp/commit/3aa16cc26a2da603202c34150389ed4a43ac6a28))
+* **rules:** report names in over-familiar-file only when a function calls two ([4539f10](https://github.com/yearofthedan/warp/commit/4539f10c6389243a36443cef02dd687c4f821052))
+
 ## [0.13.1](https://github.com/yearofthedan/warp/compare/warp-v0.13.0...warp-v0.13.1) (2026-12-23)
 
 
