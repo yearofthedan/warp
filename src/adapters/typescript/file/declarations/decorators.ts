@@ -43,7 +43,7 @@ const traced = (symbol: Symbol | undefined, resolver: Resolver): Decorator | und
     const file = declaration && resolver.relative(declaration.path);
     return file ? { file, name: symbol.name } : undefined;
   }
-  const node = declaration?.resolve();
+  const node = declaration && resolver.syntaxOf(declaration);
   return (
     (node && packageExport(node, resolver)) ?? traced(resolver.checker.getImmediateAliasedSymbol(symbol), resolver)
   );

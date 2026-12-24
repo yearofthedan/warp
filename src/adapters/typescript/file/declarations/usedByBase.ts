@@ -50,7 +50,7 @@ const nameOf = (element: NamedElement): string => element.name.getText();
 const inheritedElements = (
   types: readonly Type[],
   own: ReadonlySet<string>,
-  { checker, relative }: Resolver,
+  { checker, relative, syntaxOf }: Resolver,
 ): Map<string, NamedElement[]> =>
   new Map(
     types
@@ -60,7 +60,7 @@ const inheritedElements = (
         name,
         declarations
           .filter(({ path }) => relative(path))
-          .flatMap((declaration) => declaration.resolve() ?? [])
+          .flatMap((declaration) => syntaxOf(declaration) ?? [])
           .filter(isNamedElement),
       ]),
   );

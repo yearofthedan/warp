@@ -14,7 +14,15 @@ export interface Overlay {
 
 export interface OpenProject extends CurrentFiles {
   read(files: readonly string[]): Map<string, ReadFile>;
+  shapes: ShapesOf;
   dispose(): void;
+}
+
+export type ShapesOf = (files: readonly string[]) => ReadonlyMap<string, Shape>;
+
+export interface Shape {
+  hash: string;
+  global?: string;
 }
 
 export interface CurrentFiles {
@@ -24,6 +32,8 @@ export interface CurrentFiles {
 
 export interface ReadFile {
   specifiers: string[];
+  syntaxOf: string[];
+  declaredIn: string[];
   facts: FileFacts;
 }
 
@@ -64,6 +74,7 @@ export interface CachedFacts {
 
 export interface CachedFile extends Partial<ReadFile> {
   hash: string;
+  shape?: Shape;
 }
 
 export interface AskedVersion {

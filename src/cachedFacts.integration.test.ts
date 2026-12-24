@@ -20,6 +20,7 @@ beforeEach(() => {
 });
 
 const reanalyzedAfter = (change: () => void): string[] => {
+  saved = undefined;
   analyze(store);
   for (const entry of Object.values(saved!.files)) if (entry.facts) entry.facts.lines = 0;
   change();
@@ -47,9 +48,54 @@ describe('cached facts', () => {
     assert.deepEqual(analyze(store), analyze());
   });
 
-  it('reanalyzes only the edited file and the files that import it', () => {
-    const reanalyzed = reanalyzedAfter(() => appendFileSync(join(root, 'src/app/handle.ts'), '\n'));
-    assert.deepEqual(reanalyzed, ['src/app/handle.ts', 'src/app/index.ts']);
+  it('reanalyzes the files that import the edited one only when what it exports changes', () => {
+    const edit = (text: string) => () => appendFileSync(join(root, 'src/app/handle.ts'), text);
+    assert.deepEqual(reanalyzedAfter(edit('\nconst inside = 1;\n')), ['src/app/handle.ts']);
+    assert.deepEqual(reanalyzedAfter(edit('\nexport const outside = 1;\n')), ['src/app/handle.ts', 'src/app/index.ts']);
+  });
+
+  it('reanalyzes a class when only the body of a method it inherits changes', () => {
+    const write = (file: string, text: string) => writeFileSync(join(root, 'src/domain', file), text);
+    const base = (body: string) =>
+      write(
+        'base.ts',
+        `export abstract class Base {\n  run(): void {\n    ${body}\n  }\n  one(): void {}\n  two(): void {}\n}\n`,
+      );
+    base('this.one();');
+    write(
+      'child.ts',
+      "import { Base } from './base.ts';\n\nexport class Child extends Base {\n  one(): void {}\n  two(): void {}\n}\n",
+    );
+    write('caller.ts', "import { Child } from './child.ts';\n\nnew Child().run();\n");
+    assert.deepEqual(
+      reanalyzedAfter(() => base('this.one();\n    this.two();')),
+      ['src/domain/base.ts', 'src/domain/child.ts'],
+    );
+  });
+
+  it('reanalyzes every file when a global type changes, and the files that name it when a type it is built from does', () => {
+    const write = (file: string, text: string) => writeFileSync(join(root, 'src/domain', file), text);
+    const base = (type: string) => write('base.ts', `export type Shared = ${type};\n`);
+    const globals = (name: string) =>
+      write('globals.ts', `import type { Shared } from './base.ts';\n\ndeclare global {\n  var ${name}: Shared;\n}\n`);
+    base('string');
+    globals('shared');
+    write('reader.ts', 'export const seen = () => shared;\n');
+    write('importer.ts', "import { seen } from './reader.ts';\n\nexport const again = seen();\n");
+    const added = ['base', 'globals', 'importer', 'reader'].map((name) => `src/domain/${name}.ts`);
+    const everyFileNow = [...everyFile, ...added].sort();
+    assert.deepEqual(
+      reanalyzedAfter(() => base('number')),
+      added,
+    );
+    assert.deepEqual(
+      reanalyzedAfter(() => globals('renamed')),
+      everyFileNow,
+    );
+    assert.deepEqual(
+      reanalyzedAfter(() => appendFileSync(join(root, 'src/domain/globals.ts'), 'const inside = 1;\n')),
+      ['src/domain/globals.ts'],
+    );
   });
 
   it('reanalyzes every file when a compiler option changes in a config the tsconfig extends', () => {

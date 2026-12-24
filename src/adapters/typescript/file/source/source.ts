@@ -1,12 +1,13 @@
 import type { Identifier, Node, PrivateIdentifier, SourceFile } from 'typescript/ast';
 import { isIdentifier, isPrivateIdentifier, isShorthandPropertyAssignment } from 'typescript/ast/is';
-import type { Checker, Program, Symbol } from 'typescript/sync';
+import type { Checker, NodeHandle, Program, Symbol } from 'typescript/sync';
 
 export interface Resolver {
   checker: Checker;
   program: Program;
   relative: (pathOrFileName: string) => string | undefined;
   exists: (fileName: string) => boolean;
+  syntaxOf: (declaration: NodeHandle) => Node | undefined;
   requireTarget: (specifier: string, directory: string) => string | undefined;
 }
 
@@ -15,6 +16,7 @@ export interface Source {
   sourceFile: SourceFile;
   symbolOf: (identifier: Identifier | PrivateIdentifier) => Symbol | undefined;
   valueOf: (identifier: Identifier) => Symbol | undefined;
+  symbols: ReadonlySet<Symbol>;
   line: (node: Node) => number;
   endLine: (node: Node) => number;
 }
@@ -36,6 +38,7 @@ export const readSource = (checker: Checker, sourceFile: SourceFile, file: strin
       isShorthandPropertyAssignment(identifier.parent)
         ? checker.getShorthandAssignmentValueSymbol(identifier.parent)
         : byNode.get(identifier),
+    symbols: new Set(symbols.filter((symbol) => symbol !== undefined)),
     line: (node) => sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
     endLine: (node) => sourceFile.getLineAndCharacterOfPosition(node.getEnd()).line + 1,
   };

@@ -50,7 +50,7 @@ type Field = (symbol: Symbol | undefined, root?: Declared) => Declared | undefin
 
 const fieldOf = (source: Source, resolver: Resolver, declared: DeclaredIn) => {
   const destructured = destructuredFields(source, resolver);
-  const field = fieldResolver(declared);
+  const field = fieldResolver(declared, resolver);
   return (side: Expression): Declared | undefined => {
     const expression = unwrap(side);
     if (isPropertyAccessExpression(expression) && isIdentifier(expression.name)) {
@@ -62,10 +62,10 @@ const fieldOf = (source: Source, resolver: Resolver, declared: DeclaredIn) => {
   };
 };
 
-const fieldResolver = (declared: DeclaredIn): Field => {
+const fieldResolver = (declared: DeclaredIn, resolver: Resolver): Field => {
   const unions = new Map<Symbol, string | undefined>();
   const unionNamed = (symbol: Symbol): string | undefined => {
-    if (!unions.has(symbol)) unions.set(symbol, unionOf(symbol));
+    if (!unions.has(symbol)) unions.set(symbol, unionOf(symbol, resolver));
     return unions.get(symbol);
   };
   return (symbol, root) => {
@@ -78,9 +78,9 @@ const fieldResolver = (declared: DeclaredIn): Field => {
 
 const isUnionProperty = (symbol: Symbol): boolean => !symbol.getParent() && (symbol.flags & SymbolFlags.Property) !== 0;
 
-const unionOf = (symbol: Symbol): string | undefined => {
+const unionOf = (symbol: Symbol, { syntaxOf }: Resolver): string | undefined => {
   const names = symbol.declarations.flatMap((declaration) => {
-    const holder = declaration.resolve()?.parent as { name?: Node } | undefined;
+    const holder = syntaxOf(declaration)?.parent as { name?: Node } | undefined;
     return holder?.name && isIdentifier(holder.name) ? [holder.name.text] : [];
   });
   return names.length > 0 ? [...new Set(names)].sort().join(' | ') : undefined;
