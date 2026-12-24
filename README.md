@@ -56,8 +56,8 @@ Set it up:
 
 - [Getting started](docs/getting-started.md): from the design you want to a first `warp diff`.
 - [Agents and CI](docs/agents-and-ci.md): running warp after each edit by Claude Code or omp, and on pull requests.
-- [Other tools](docs/other-tools.md): how warp differs from dependency-cruiser, eslint-plugin-boundaries, Sheriff and
-  knip, and how to move a dependency-cruiser config.
+- [Other tools](docs/other-tools.md): how warp differs from dependency-cruiser, eslint-plugin-boundaries, Sheriff,
+  knip, fallow, archy and Sonargraph, and how to move a dependency-cruiser config.
 
 Write a good config:
 
