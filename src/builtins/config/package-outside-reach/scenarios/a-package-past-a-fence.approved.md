@@ -29,7 +29,7 @@ warp check
 ```
 
 ```text stdout
-src/adapters/queue/queue.ts:1 [package-outside-reach] src/adapters/queue/queue.ts (project.adapters.queue src/adapters/queue) imports bullmq, a package outside queue's reach. Add npm:bullmq to project.adapters.dependencies (warp.yaml:8) and project.adapters.queue.dependencies (warp.yaml:11), or move the code.
+src/adapters/queue/queue.ts:1 [package-outside-reach] src/adapters/queue/queue.ts (project.adapters.queue src/adapters/queue) imports bullmq, a package outside queue's reach. Move the code that needs it into a module that may import it. If the dependency is intended, add npm:bullmq to project.adapters.dependencies (warp.yaml:8) and project.adapters.queue.dependencies (warp.yaml:11).
 
 By rule and module:
   package-outside-reach  src/adapters/queue  1

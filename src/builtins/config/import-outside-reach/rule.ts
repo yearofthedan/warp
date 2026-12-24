@@ -2,7 +2,6 @@ import type { ConfigData } from '../../../domain/config/data.ts';
 import { exposesText } from '../../../domain/surface/exposesText.ts';
 import { fixSteps, reachSize, sentence } from '../../advice.ts';
 import { place } from '../../place.ts';
-import { title } from '../../shared.ts';
 import { fixesFor, openingFor } from '../../../domain/fixes/fixes.ts';
 import type { Refusal, Verdicts } from '../../../domain/model/reach.ts';
 import type { Model, ModuleView } from '../../../domain/model/resolve.ts';
@@ -102,10 +101,14 @@ const throughSurface = ({ config, model, verdicts }: Context, from: string, to: 
 const advise = (config: ConfigData, model: Model, verdicts: Verdicts, from: string, to: string): string => {
   const fixes = fixesFor(config, model, from, to);
   if (!fixes) return 'No declared path allows this: either the import or the structure is wrong.';
-  const steps = fixSteps(model, fixes);
+  const steps = sentence(fixSteps(model, fixes));
+  if (fixes.some((fix) => fix.kind === 'of')) return `To test it from here, ${steps}.`;
   const size = reachSize(verdicts, from);
   const more = size > 0 && fixes.some((fix) => fix.kind === 'using') ? ` (+${size} more in reach)` : '';
-  return `${title(sentence(steps))}, or move the code.${more}`;
+  return (
+    'Move the code that needs it into a module that may import it, or pass the dependency in. ' +
+    `If the dependency is intended, ${steps}.${more}`
+  );
 };
 
 const isLoose = (model: Model, file: string): boolean => model.moduleOf(file)!.looseFiles.includes(file);

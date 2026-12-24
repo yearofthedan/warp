@@ -7,7 +7,7 @@ the config and making an exception.
 ## Read the finding
 
 ```text
-src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/utils) imports src/db/client.ts (project.db src/db), which is outside utils's reach. Add db to project.utils.dependencies (warp.yaml:4), or move the code.
+src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/utils) imports src/db/client.ts (project.db src/db), which is outside utils's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add db to project.utils.dependencies (warp.yaml:4).
 ```
 
 | Part | Here | Means |
@@ -16,7 +16,7 @@ src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/
 | Rule | `[import-outside-reach]` | The rule that reports it. Its page is in [the rules table](rules.md). |
 | Each file's module | `(project.utils src/utils)` | The module's path from its archetype or the project, then its folder. |
 | Why | `outside utils's reach` | Why the config refuses the import. |
-| Fixes | `Add db to project.utils.dependencies (warp.yaml:4), or move the code.` | The config change that would let the import through, then the code fix. When no config change would, the message says so. |
+| Fixes | `Move the code that needs it … add db to project.utils.dependencies (warp.yaml:4).` | The code fix, then the config change that would let the import through. When no config change would, the message says so. |
 
 `diff` puts `new:` or `worse (was N):` in front of the line.
 
@@ -37,7 +37,7 @@ Fix what the answers find, then ask the questions again of what remains: each fi
 For example, `overshared-export` flags a member of the `Order` class:
 
 ```text
-src/orders/order.ts:3 [overshared-export] Order#items, exported by src/orders, is used across 4 boundaries: src/billing, src/invoices, src/reports and src/shipping. Its limit here is 3. Give its consumers one way in, or move it to a module meant to be shared and turn overshared-export off there.
+src/orders/order.ts:3 [overshared-export] Order#items, exported by src/orders, is used across 4 boundaries: src/billing, src/invoices, src/reports and src/shipping. Its limit here is 3. Give its consumers one way in, such as a function that does the work they repeat with it.
 ```
 
 Its four consumers don't all need the same thing:

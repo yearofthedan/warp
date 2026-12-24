@@ -35,7 +35,7 @@ import { save } from '../db/orders.ts'; // api's dependencies list only domain
 
 ```text
 src/api/orders.ts:2 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/domain/pricing.ts (project.domain src/domain), which src/domain keeps private (it exposes { files: [order.ts] }). Import what src/domain exposes instead. Or, if src/domain/pricing.ts should be public, add 'pricing.ts' to the files of project.domain.exposes (warp.yaml:3).
-src/api/orders.ts:3 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/orders.ts (project.db src/db), which is outside api's reach. Add db to project.api.dependencies (warp.yaml:5), or move the code. (+1 more in reach)
+src/api/orders.ts:3 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/orders.ts (project.db src/db), which is outside api's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add db to project.api.dependencies (warp.yaml:5). (+1 more in reach)
 ```
 
 Correct code:

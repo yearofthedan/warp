@@ -60,8 +60,7 @@ const finding = ({ file, name, children }: Spread, module: ModuleView, exporter:
     limit: max,
     message:
       `${children.size} of ${module.id}'s modules use ${name} from ${exporter.id}: ${listed(named)}. ` +
-      `Its limit here is ${max}. Give the use to the one module that should own it and let the others go through ` +
-      `that module, or name it in ${id}'s ignore on ${module.id} if it is meant to be shared.`,
+      `Its limit here is ${max}. Give the use to the one module that should own it and let the others go through that module.`,
     sites,
     parts: named,
     details: {

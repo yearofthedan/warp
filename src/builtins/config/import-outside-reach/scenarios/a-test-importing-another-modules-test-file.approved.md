@@ -40,7 +40,7 @@ warp check
 ```
 
 ```text stdout
-src/ui/ui.test.ts:1 [import-outside-reach] src/ui/ui.test.ts (test module tests of project.ui src/ui) imports src/log/log.test.ts (test module tests of project.log src/log), which src/log keeps for its own tests. Add tests to project.log.test.exposes (warp.yaml:5), or move the code.
+src/ui/ui.test.ts:1 [import-outside-reach] src/ui/ui.test.ts (test module tests of project.ui src/ui) imports src/log/log.test.ts (test module tests of project.log src/log), which src/log keeps for its own tests. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add tests to project.log.test.exposes (warp.yaml:5).
 warp.yaml:10 [dead-config] project.ui.tests.dependencies names log, but nothing in src/ui:tests imports through it. Remove it.
 
 By rule and module:

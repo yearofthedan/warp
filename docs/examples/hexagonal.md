@@ -144,7 +144,7 @@ warp check
 
 ```text stdout
 src/application/cancelOrder.ts:2 [import-outside-reach] src/application/cancelOrder.ts (project.application src/application) imports src/adapters/memoryOrders.ts (project.adapters src/adapters), which is outside application's reach. No declared path allows this: either the import or the structure is wrong.
-src/adapters/memoryOrders.ts:2 [module-cycle] src/adapters and src/application import each other in a loop: src/adapters -> src/application (src/adapters/pgOrders.ts:2 imports src/application/orders.ts, and 1 other import), src/application -> src/adapters (src/application/cancelOrder.ts:2 imports src/adapters/memoryOrders.ts). Break it at one of these imports: move what both sides need into a module they both use, or turn module-cycle off on the module that holds them if they are meant to use each other.
+src/adapters/memoryOrders.ts:2 [module-cycle] src/adapters and src/application import each other in a loop: src/adapters -> src/application (src/adapters/pgOrders.ts:2 imports src/application/orders.ts, and 1 other import), src/application -> src/adapters (src/application/cancelOrder.ts:2 imports src/adapters/memoryOrders.ts). Break it at one of these imports: move what both sides need into a module they both use, or have the inner module own an interface that the outer one implements.
 
 By rule and module:
   import-outside-reach  src/application  1

@@ -59,7 +59,7 @@ warp check
 ```
 
 ```text stdout
-src/e2e/journey.test.ts:2 [import-outside-reach] src/e2e/journey.test.ts (project.e2e src/e2e) imports src/ui/project/graph/graph.dsl.ts (test module dsl of component src/ui/project/graph), which src/ui/project keeps for its own tests. Add subcomponent to component.test.exposes (warp.yaml:18) (all 2 component modules), or move the code.
+src/e2e/journey.test.ts:2 [import-outside-reach] src/e2e/journey.test.ts (project.e2e src/e2e) imports src/ui/project/graph/graph.dsl.ts (test module dsl of component src/ui/project/graph), which src/ui/project keeps for its own tests. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add subcomponent to component.test.exposes (warp.yaml:18) (all 2 component modules).
 
 By rule and module:
   import-outside-reach  src/e2e  1

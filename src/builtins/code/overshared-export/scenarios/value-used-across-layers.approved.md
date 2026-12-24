@@ -47,7 +47,7 @@ warp check
 ```
 
 ```text stdout
-src/domain/order.ts:4 [overshared-export] cancelOrder, exported by src/domain, is used across 3 boundaries: src/app, src/jobs and src/ui. Its limit here is 2. Give its consumers one way in, or move it to a module meant to be shared and turn overshared-export off there.
+src/domain/order.ts:4 [overshared-export] cancelOrder, exported by src/domain, is used across 3 boundaries: src/app, src/jobs and src/ui. Its limit here is 2. Give its consumers one way in, such as a function that does the work they repeat with it.
 
 By rule and module:
   overshared-export  src/domain  1

@@ -60,7 +60,7 @@ warp check
 ```
 
 ```text stdout
-src/domain/order.test.ts:2 [import-outside-reach] src/domain/order.test.ts (test module unit of project.domain src/domain) imports src/db/db.ts (project.db src/db), which is outside unit's reach. Add db to project.domain.unit.dependencies (warp.yaml:4), or move the code. (+2 more in reach)
+src/domain/order.test.ts:2 [import-outside-reach] src/domain/order.test.ts (test module unit of project.domain src/domain) imports src/db/db.ts (project.db src/db), which is outside unit's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add db to project.domain.unit.dependencies (warp.yaml:4). (+2 more in reach)
 
 By rule and module:
   import-outside-reach  src/domain:unit  1

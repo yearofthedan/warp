@@ -60,4 +60,5 @@ by what they are.
   [nested components](examples/ui-components.md), [feature folders](examples/feature-folders.md) or a [modular
   monolith](examples/modular-monolith.md).
 - **Built for the edit loop.** `warp diff` reports only what an edit made new or worse, and each finding says how to fix
-  it, so an agent can act on it after every edit ([agents-and-ci.md](agents-and-ci.md)).
+  it, giving the code fix before the config change, so an agent can act on it after every edit
+  ([agents-and-ci.md](agents-and-ci.md)).

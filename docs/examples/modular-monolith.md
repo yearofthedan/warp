@@ -122,7 +122,7 @@ warp check
 ```
 
 ```text stdout
-src/areas/billing/index.ts:2 [import-outside-reach] src/areas/billing/index.ts (area src/areas/billing) imports src/areas/payroll/index.ts (area src/areas/payroll), which is outside billing's reach. Add everyOtherArea to project.areas.billing.dependencies (warp.yaml:6), or move the code. (+3 more in reach)
+src/areas/billing/index.ts:2 [import-outside-reach] src/areas/billing/index.ts (area src/areas/billing) imports src/areas/payroll/index.ts (area src/areas/payroll), which is outside billing's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add everyOtherArea to project.areas.billing.dependencies (warp.yaml:6). (+3 more in reach)
 
 By rule and module:
   import-outside-reach  src/areas/billing  1

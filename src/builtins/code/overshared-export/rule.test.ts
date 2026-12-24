@@ -122,7 +122,7 @@ describe('overshared-export', () => {
         limit: 2,
         message:
           'cancel, exported by domain, is used across 3 boundaries: app, jobs and ui. Its limit here is 2. Give its ' +
-          'consumers one way in, or move it to a module meant to be shared and turn overshared-export off there.',
+          'consumers one way in, such as a function that does the work they repeat with it.',
         sites: [
           { file: 'app/main.ts', line: 5 },
           { file: 'jobs/expire.ts', line: 2 },
@@ -149,7 +149,7 @@ describe('overshared-export', () => {
         limit: 2,
         message:
           'refund, exported by domain, is used across 3 boundaries: app, jobs and ui. Its limit here is 2. Give its ' +
-          'consumers one way in, or move it to a module meant to be shared and turn overshared-export off there.',
+          'consumers one way in, such as a function that does the work they repeat with it.',
         sites: [
           { file: 'app/main.ts', line: 5 },
           { file: 'jobs/expire.ts', line: 2 },
@@ -176,7 +176,7 @@ describe('overshared-export', () => {
         limit: 2,
         message:
           'Order#cancel, exported by domain, is used across 3 boundaries: app, jobs and ui. Its limit here is 2. Give ' +
-          'its consumers one way in, or move it to a module meant to be shared and turn overshared-export off there.',
+          'its consumers one way in, such as a function that does the work they repeat with it.',
         sites: [
           { file: 'app/main.ts', line: 6 },
           { file: 'jobs/archive.ts', line: 1 },

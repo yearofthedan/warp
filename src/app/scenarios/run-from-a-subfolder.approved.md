@@ -24,7 +24,7 @@ cd src/ui && warp check
 ```
 
 ```text stdout
-src/ui/a.ts:1 [import-outside-reach] src/ui/a.ts (project.ui src/ui) imports src/domain/order.ts (project.domain src/domain), which is outside ui's reach. Add domain to project.ui.dependencies (warp.yaml:5), or move the code.
+src/ui/a.ts:1 [import-outside-reach] src/ui/a.ts (project.ui src/ui) imports src/domain/order.ts (project.domain src/domain), which is outside ui's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add domain to project.ui.dependencies (warp.yaml:5).
 
 By rule and module:
   import-outside-reach  src/ui  1

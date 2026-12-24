@@ -100,8 +100,7 @@ describe('scattered-use', () => {
         limit: 2,
         message:
           "3 of ui's modules use strings from strings: ui/account, ui/cart and ui/orders. Its limit here is 2. " +
-          'Give the use to the one module that should own it and let the others go through that module, or name ' +
-          "it in scattered-use's ignore on ui if it is meant to be shared.",
+          'Give the use to the one module that should own it and let the others go through that module.',
         sites: [
           { file: 'ui/account/account.ts', line: 2 },
           { file: 'ui/cart/cart.ts', line: 4 },

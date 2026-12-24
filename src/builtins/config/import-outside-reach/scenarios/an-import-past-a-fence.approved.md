@@ -34,7 +34,7 @@ warp check
 ```
 
 ```text stdout
-src/adapters/db/db.ts:2 [import-outside-reach] src/adapters/db/db.ts (project.adapters.db src/adapters/db) imports src/domain/order.ts (project.domain src/domain), which is outside db's reach. Add domain to project.adapters.dependencies (warp.yaml:10) and add domain to project.adapters.db.dependencies (warp.yaml:12), or move the code. (+1 more in reach)
+src/adapters/db/db.ts:2 [import-outside-reach] src/adapters/db/db.ts (project.adapters.db src/adapters/db) imports src/domain/order.ts (project.domain src/domain), which is outside db's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add domain to project.adapters.dependencies (warp.yaml:10) and add domain to project.adapters.db.dependencies (warp.yaml:12). (+1 more in reach)
 
 By rule and module:
   import-outside-reach  src/adapters/db  1

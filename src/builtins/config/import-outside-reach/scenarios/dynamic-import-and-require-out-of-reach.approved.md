@@ -46,9 +46,9 @@ warp check
 ```
 
 ```text stdout
-src/api/orders.ts:1 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/orders.ts (project.db src/db), which is outside api's reach. Add db to project.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
-src/api/orders.ts:7 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/schema.ts (project.db src/db), which is outside api's reach. Add db to project.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
-src/api/orders.ts:8 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/audit.ts (project.db src/db), which is outside api's reach. Add db to project.api.dependencies (warp.yaml:7), or move the code. (+1 more in reach)
+src/api/orders.ts:1 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/orders.ts (project.db src/db), which is outside api's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add db to project.api.dependencies (warp.yaml:7). (+1 more in reach)
+src/api/orders.ts:7 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/schema.ts (project.db src/db), which is outside api's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add db to project.api.dependencies (warp.yaml:7). (+1 more in reach)
+src/api/orders.ts:8 [import-outside-reach] src/api/orders.ts (project.api src/api) imports src/db/audit.ts (project.db src/db), which is outside api's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add db to project.api.dependencies (warp.yaml:7). (+1 more in reach)
 
 By rule and module:
   import-outside-reach  src/api  3

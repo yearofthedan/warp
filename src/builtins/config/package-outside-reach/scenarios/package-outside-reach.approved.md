@@ -25,7 +25,7 @@ warp check
 ```
 
 ```text stdout
-src/domain/order.ts:1 [package-outside-reach] src/domain/order.ts (project.domain src/domain) imports pg, a package outside domain's reach. Add npm:pg to project.domain.dependencies (warp.yaml:5), or move the code.
+src/domain/order.ts:1 [package-outside-reach] src/domain/order.ts (project.domain src/domain) imports pg, a package outside domain's reach. Move the code that needs it into a module that may import it. If the dependency is intended, add npm:pg to project.domain.dependencies (warp.yaml:5).
 
 By rule and module:
   package-outside-reach  src/domain  1

@@ -12,29 +12,24 @@ project:
   ruleset: [warp:coupling]
   modules:
     domain: { dir: src/domain }
-    strings: { dir: src/strings, ruleset: [warp:toolkit] }
     ui:
       dir: src/ui
-      ruleset: { rules: { scattered-use: { ignore: [strings] } } }
       modules:
-        cart: { dir: cart, dependencies: [domain, strings] }
-        orders: { dir: orders, dependencies: [domain, strings] }
-        account: { dir: account, dependencies: [domain, strings] }
+        cart: { dir: cart, dependencies: [domain] }
+        orders: { dir: orders, dependencies: [domain] }
+        account: { dir: account, dependencies: [domain] }
 ```
 
-Incorrect code, each child calling the domain and the strings table:
+Incorrect code, each child calling the domain:
 
 ```ts fragment
 // src/ui/cart/cart.ts, src/ui/orders/orders.ts and src/ui/account/account.ts
 import { cancelOrder } from '../../domain/order.ts';
-import { strings } from '../../strings/strings.ts';
 ```
 
 ```text
-src/ui/account/account.ts:1 [scattered-use] 3 of src/ui's modules use cancelOrder from src/domain: src/ui/account, src/ui/cart and src/ui/orders. Its limit here is 2. Give the use to the one module that should own it and let the others go through that module, or name it in scattered-use's ignore on src/ui if it is meant to be shared.
+src/ui/account/account.ts:1 [scattered-use] 3 of src/ui's modules use cancelOrder from src/domain: src/ui/account, src/ui/cart and src/ui/orders. Its limit here is 2. Give the use to the one module that should own it and let the others go through that module.
 ```
-
-`strings` is ignored, so its three uses pass.
 
 Correct code: `orders` owns cancelling, and the others call it.
 
@@ -49,8 +44,7 @@ ui:
 
 ## How to fix
 
-Grant the exporter to the one child that should own the use, and have the others reach it through that child. If the
-exporter is meant to be shared, add it to `ignore` on the module, or on a module above it.
+Grant the exporter to the one child that should own the use, and have the others reach it through that child.
 
 ## What counts
 
@@ -86,4 +80,5 @@ load.
 
 ## When not to use it
 
-For a module whose children are plugins of one API, each meant to call it. List the API's module in `ignore`.
+For a value every child is meant to use, such as a strings table, or the API that a module of plugins calls. Name the
+module that exports it in `ignore`, on the module whose children use it or on one above.

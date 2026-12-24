@@ -31,24 +31,34 @@ import { cancel } from '../strings/strings.ts';
 ```
 
 ```text
-src/ui/card.ts:1 [too-many-dependencies] src/ui imports across 3 boundaries: src/domain, src/icons and src/strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module. If src/ui is where the app is wired together, turn too-many-dependencies off here. If one of these modules is shared on purpose, add it to too-many-dependencies's ignore.
+src/ui/card.ts:1 [too-many-dependencies] src/ui imports across 3 boundaries: src/domain, src/icons and src/strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module.
 ```
 
 `app` imports four areas, but it is the composition root, so the rule is off there.
 
-Correct code: `ui` ignores the utilities it shares with every component.
+Correct code: `widgets` builds the button from its icon and its label, and `ui` reaches both through it.
 
 ```yaml
-ui:
-  dir: src/ui
-  dependencies: [domain, icons, strings]
-  ruleset: { rules: { too-many-dependencies: { ignore: [icons, strings] } } }
+widgets: { dir: src/widgets, dependencies: [icons, strings] }
+ui: { dir: src/ui, dependencies: [domain, widgets] }
+```
+
+```ts fragment
+// src/widgets/cancelButton.ts
+import { cross } from '../icons/icons.ts';
+import { cancel } from '../strings/strings.ts';
+export const cancelButton = () => `${cross} ${cancel}`;
+```
+
+```ts fragment
+// src/ui/card.ts
+import type { Order } from '../domain/order.ts';
+import { cancelButton } from '../widgets/cancelButton.ts';
 ```
 
 ## How to fix
 
-Split the module along what each part depends on, or put one module in front of several areas it reaches. For utilities
-every module uses, such as icons or strings, name them in `ignore` high in the tree.
+Split the module along what each part depends on, or put one module in front of several areas it reaches.
 
 ## What counts
 
@@ -80,4 +90,10 @@ src/
 
 ## When not to use it
 
-For a composition root, which wires everything together: write `too-many-dependencies: off` in its ruleset.
+- **For a composition root**, which wires everything together: write `too-many-dependencies: off` in its ruleset.
+- **For utilities every module uses on purpose**, such as a strings table: name them in `ignore`, high in the tree. The
+  rule still counts every other module:
+
+  ```yaml
+  ruleset: { rules: { too-many-dependencies: { ignore: [strings] } } }
+  ```
