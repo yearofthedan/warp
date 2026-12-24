@@ -42,7 +42,7 @@ export const total = (net: number) => net * 1.2;
 | Only tests | Delete it with its tests. If it is a helper for tests, move it to a file in a test module. |
 
 If something outside the project uses it, such as a tool that loads the file by its path, write `public: true` on its
-module.
+module. On a folder, name the file in its `exposes` or `entry` too.
 
 [Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
 

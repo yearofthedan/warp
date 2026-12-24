@@ -26,6 +26,7 @@ import { deadMethod } from './code/dead-method/rule.ts';
 import { overexposedExport } from './code/overexposed-export/rule.ts';
 import { overexposedMethod } from './code/overexposed-method/rule.ts';
 import { deadConfig } from './config/dead-config/rule.ts';
+import { undeclaredPublicSurface } from './config/undeclared-public-surface/rule.ts';
 import { unneededExposure } from './code/unneeded-exposure/rule.ts';
 import { duplicatedJoin } from './code/duplicated-join/rule.ts';
 
@@ -46,7 +47,15 @@ const ruleClasses = {
   cohesion: [complexFunction, unrelatedMethods, unrelatedFileParts, oversizedModule],
   coupling: [oversharedExport, scatteredUse, wideInterface, tooManyDependencies, overFamiliarFile, duplicatedJoin],
   opinionatedCohesion: [unrelatedStatements],
-  exposure: [deadExport, deadMethod, overexposedExport, overexposedMethod, unneededExposure, duplicateExposure],
+  exposure: [
+    deadExport,
+    deadMethod,
+    overexposedExport,
+    overexposedMethod,
+    unneededExposure,
+    duplicateExposure,
+    undeclaredPublicSurface,
+  ],
 };
 
 export const builtinRules: readonly Rule[] = Object.values(ruleClasses).flat();
@@ -62,6 +71,7 @@ const readConfig: readonly Rule[] = [
   chainOutsideReach,
   wildcardPackage,
   packageOutsideReach,
+  undeclaredPublicSurface,
 ];
 
 export const documented = (builtins: Builtins, version: string): Builtins => ({

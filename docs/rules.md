@@ -58,7 +58,8 @@ file's names have one other file as their only user.
 
 ## Exposure
 
-`warp:exposure` checks that nothing is more visible than its use needs, and that a module offers each name one way.
+`warp:exposure` checks that nothing is more visible than its use needs, that a module offers each name one way, and that
+a public folder names the files used from outside.
 
 | Rule | Reports | Options |
 | --- | --- | --- |
@@ -68,6 +69,7 @@ file's names have one other file as their only user.
 | [`overexposed-method`](../src/builtins/code/overexposed-method/README.md) | A public method that only its own class calls. | `ignore`, `ignoreDecorators` |
 | [`unneeded-exposure`](../src/builtins/code/unneeded-exposure/README.md) | A name on a module's entry or exposed files that no other module imports. | |
 | [`duplicate-exposure`](../src/builtins/code/duplicate-exposure/README.md) | A file on its module's surface that re-exports another file on that surface. | |
+| [`undeclared-public-surface`](../src/builtins/config/undeclared-public-surface/README.md) | A `public: true` folder without `exposes` or `entry`, whose every export then counts as used. | |
 
 ## Findings
 

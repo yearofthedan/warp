@@ -88,7 +88,8 @@ warp model --json
       "overexposed-export": false,
       "overexposed-method": false,
       "unneeded-exposure": false,
-      "duplicate-exposure": false
+      "duplicate-exposure": false,
+      "undeclared-public-surface": false
     }
   },
   "modules": [
@@ -156,7 +157,8 @@ warp model --json
         "overexposed-export": false,
         "overexposed-method": false,
         "unneeded-exposure": false,
-        "duplicate-exposure": false
+        "duplicate-exposure": false,
+        "undeclared-public-surface": false
       }
     },
     {
@@ -223,7 +225,8 @@ warp model --json
         "overexposed-export": false,
         "overexposed-method": false,
         "unneeded-exposure": false,
-        "duplicate-exposure": false
+        "duplicate-exposure": false,
+        "undeclared-public-surface": false
       }
     }
   ],

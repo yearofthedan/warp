@@ -46,7 +46,7 @@ warp.yaml:6 [dead-config] project.styles matches no files: files: 'src/*.css' fi
 | --- | --- | --- |
 | `grant` | An entry in `dependencies`, `requires` or a group. | Remove it. If only test code imports through it, move it to `test.dependencies`. |
 | `surface` | An `exposes` or `entry`, or one name in it. | Remove the one name. For a whole surface, write `exposes: []`, or add `public: true` if it is used from outside the project. Deleting the `exposes` would open the module. |
-| `unimported` | An open module, one without `exposes` or `entry`. | Delete it, or import it where it is needed. Write `public: true` if it is used from outside the project, or `exposes: []` if nothing is meant to import it, such as a lint plugin. |
+| `unimported` | An open module, one without `exposes` or `entry`. | Delete it, or import it where it is needed. If it is used from outside the project, write `public: true`, and on a folder also an `exposes` or `entry` naming the files used. Write `exposes: []` if nothing is meant to import it, such as a lint plugin. |
 | `empty` | A module whose `dir` or `files` matches no files, or a line that adds to an inherited test module, in a module with no files that test module matches. | Fix the pattern, or remove the module. Remove a line that only adds. |
 | `default` | An `exposes: all`, which repeats the default. | Remove it. |
 
