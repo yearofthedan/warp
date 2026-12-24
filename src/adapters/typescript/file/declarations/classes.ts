@@ -13,7 +13,6 @@ import {
   isClassDeclaration,
   isClassLikeDeclaration,
   isConstructorDeclaration,
-  isFunctionDeclaration,
   isFunctionExpression,
   isGetAccessorDeclaration,
   isIdentifier,
@@ -29,11 +28,14 @@ import { getCombinedModifierFlags } from 'typescript/ast/utils';
 import { ModifierFlags, type Symbol, SymbolFlags } from 'typescript/sync';
 import type { ClassFacts, Member, MemberGraph } from '../../../../domain/facts/facts.ts';
 import { publicMethods } from './methods.ts';
+import { walkOwnScope } from './ownScope.ts';
+import { usedByBase } from './usedByBase.ts';
 import { type Resolver, type Source, symbolKey, walk } from '../source/source.ts';
 
 interface Part {
   member: Member;
   key: string | undefined;
+  isStatic: boolean;
   bodies: Node[];
 }
 
@@ -59,7 +61,7 @@ const classOf = (node: ClassLikeDeclaration, source: Source, resolver: Resolver)
     line,
     endLine,
     lines: endLine - line + 1,
-    members: classGraph(node, source),
+    members: classGraph(node, source, resolver),
     methods: publicMethods(node, source, resolver),
   };
 };
@@ -70,7 +72,7 @@ const className = (node: ClassLikeDeclaration, source: Source): string => {
   return isClassDeclaration(node) ? 'default' : '<anonymous class>';
 };
 
-const classGraph = (node: ClassLikeDeclaration, source: Source): MemberGraph => {
+const classGraph = (node: ClassLikeDeclaration, source: Source, resolver: Resolver): MemberGraph => {
   const self = selfKey(node, source);
   const parts = byKey(node.members.flatMap((element) => partsOf(element, source)));
   const members = parts.map((part) => part.member);
@@ -86,8 +88,16 @@ const classGraph = (node: ClassLikeDeclaration, source: Source): MemberGraph => 
       if (other !== undefined && other !== index) links.push([index, other]);
     }
   });
-  return { members, links };
+  return { members, links: [...links, ...baseLinks(node, parts, resolver)] };
 };
+
+const baseLinks = (node: ClassLikeDeclaration, parts: readonly Part[], resolver: Resolver): [number, number][] =>
+  usedByBase(node, resolver).flatMap(({ isStatic, names }) => {
+    const [first, ...rest] = names
+      .map((name) => parts.findIndex((part) => part.isStatic === isStatic && part.member.name === name))
+      .filter((index) => index !== -1);
+    return rest.map((other): [number, number] => [first!, other]);
+  });
 
 const partsOf = (element: ClassElement, source: Source): Part[] => {
   if (isConstructorDeclaration(element)) {
@@ -120,6 +130,7 @@ const part = (
       endLine: source.endLine(node),
     },
     key,
+    isStatic: (getCombinedModifierFlags(node) & ModifierFlags.Static) !== 0,
     bodies,
   };
 };
@@ -139,8 +150,7 @@ const byKey = (parts: Part[]): Part[] => {
 
 const touches = (body: Node, self: string | undefined, source: Source): Touch[] => {
   const found: Touch[] = [];
-  walk(body, (node) => {
-    if (node !== body && rebindsThis(node)) return false;
+  walkOwnScope(body, (node) => {
     if (!isPropertyAccessExpression(node) || !isSelf(node.expression, self, source)) return;
     const symbol = source.symbolOf(node.name);
     const key = symbolKey(symbol);
@@ -148,9 +158,6 @@ const touches = (body: Node, self: string | undefined, source: Source): Touch[] 
   });
   return found;
 };
-
-const rebindsThis = (node: Node): boolean =>
-  isFunctionDeclaration(node) || isFunctionExpression(node) || isClassLikeDeclaration(node);
 
 const isSelf = (expression: Expression, self: string | undefined, source: Source): boolean =>
   isThisExpression(expression) ||

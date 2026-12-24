@@ -229,8 +229,8 @@ describe('file members', () => {
 });
 
 describe('class members', () => {
-  const graph = (name: string) => {
-    const facts = files.get('src/classes.ts')?.classes.find((c) => c.name === name);
+  const graph = (name: string, file = 'src/classes.ts') => {
+    const facts = files.get(file)?.classes.find((c) => c.name === name);
     const members = facts?.members.members ?? [];
     return {
       members: members.map((m) => `${m.kind} ${m.name}`),
@@ -263,6 +263,17 @@ describe('class members', () => {
         'push -> items',
       ],
     });
+  });
+
+  it('links the members a base class uses together, directly or through its other methods', () => {
+    assert.deepEqual(graph('Guards', 'src/creators.ts').links, [
+      'left -> #shared',
+      'globals -> locals',
+      'globals -> rest',
+      'locals -> rest',
+      'first -> second',
+      'left -> right',
+    ]);
   });
 
   it('names a class expression by its variable', () => {
