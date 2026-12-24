@@ -60,8 +60,10 @@ by more than tests.
 
 | Rule | Reports | Options |
 | --- | --- | --- |
-| [`dead-export`](../src/builtins/code/dead-export/README.md) | An export that no other file uses, or that only tests use. | |
-| [`dead-method`](../src/builtins/code/dead-method/README.md) | A public method that nothing outside its class calls, or that only tests call. | `ignore` |
+| [`dead-export`](../src/builtins/code/dead-export/README.md) | An export that nothing uses, or that only tests use. | |
+| [`dead-method`](../src/builtins/code/dead-method/README.md) | A public method that nothing calls, or that only tests call. | `ignore` |
+| [`overexposed-export`](../src/builtins/code/overexposed-export/README.md) | An export that only its own file uses. | |
+| [`overexposed-method`](../src/builtins/code/overexposed-method/README.md) | A public method that only its own class calls. | `ignore` |
 
 ## Findings
 

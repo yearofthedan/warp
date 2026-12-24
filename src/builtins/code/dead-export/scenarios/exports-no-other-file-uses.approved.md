@@ -1,4 +1,4 @@
-Rule: an export is reported when nothing uses it, when only its own file does, and when only tests do.
+Rule: an export is reported when nothing uses it or only tests do, and one that only its own file uses is reported as overexposed.
 
 ```yaml warp.yaml
 project:
@@ -35,12 +35,13 @@ warp check
 ```
 
 ```text stdout
-src/orders/total.ts:1 [dead-export] src/orders/total.ts exports taxRate, but only src/orders/total.ts uses it. Stop exporting it.
 src/orders/total.ts:3 [dead-export] src/orders/total.ts exports discounted, but nothing uses it. Delete it.
 src/orders/total.ts:4 [dead-export] src/orders/total.ts exports rounded, but only tests use it. Delete it with its tests, or move it to test code if it is a test helper.
+src/orders/total.ts:1 [overexposed-export] src/orders/total.ts exports taxRate, but only src/orders/total.ts uses it. Stop exporting it.
 
 By rule and module:
-  dead-export  src/orders  3
+  dead-export         src/orders  2
+  overexposed-export  src/orders  1
 
 3 findings
 ```

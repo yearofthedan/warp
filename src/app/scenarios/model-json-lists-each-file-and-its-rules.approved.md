@@ -88,7 +88,9 @@ warp model --json
       },
       "duplicated-join": {},
       "dead-export": false,
-      "dead-method": false
+      "dead-method": false,
+      "overexposed-export": false,
+      "overexposed-method": false
     }
   },
   "modules": [
@@ -156,7 +158,9 @@ warp model --json
         },
         "duplicated-join": {},
         "dead-export": false,
-        "dead-method": false
+        "dead-method": false,
+        "overexposed-export": false,
+        "overexposed-method": false
       }
     },
     {
@@ -223,7 +227,9 @@ warp model --json
         },
         "duplicated-join": {},
         "dead-export": false,
-        "dead-method": false
+        "dead-method": false,
+        "overexposed-export": false,
+        "overexposed-method": false
       }
     }
   ],
