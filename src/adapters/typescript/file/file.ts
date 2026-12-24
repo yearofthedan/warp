@@ -1,6 +1,5 @@
-import { existsSync } from 'node:fs';
 import type { SourceFile } from 'typescript/ast';
-import { type API, ModuleKind } from 'typescript/sync';
+import { type API, ModuleKind, type Snapshot } from 'typescript/sync';
 import type { FileFacts } from '../../../domain/facts/facts.ts';
 import { fileChains } from './uses/chains.ts';
 import { classFacts } from './declarations/classes.ts';
@@ -20,19 +19,28 @@ interface ReadFile {
 
 type Opened = Pick<Resolver, 'program' | 'checker'>;
 
+export interface Session extends Pick<Resolver, 'exists'> {
+  api: API;
+  snapshot: Snapshot;
+}
+
 export const fileReader = (
-  api: API,
+  session: Session,
   project: Opened,
   files: ReadonlyMap<string, string>,
 ): ((fileName: string) => ReadFile | undefined) => {
-  const resolver = resolverFor(api, project, files);
+  const resolver = resolverFor(session, project, files);
   return (fileName) => {
     const sourceFile = project.program.getSourceFile(fileName);
     return sourceFile && read(sourceFile, files.get(fileName)!, resolver);
   };
 };
 
-const resolverFor = (api: API, { program, checker }: Opened, files: ReadonlyMap<string, string>): Resolver => {
+const resolverFor = (
+  { api, snapshot, exists }: Session,
+  { program, checker }: Opened,
+  files: ReadonlyMap<string, string>,
+): Resolver => {
   const byPath = new Map(
     [...files].flatMap(([fileName, file]) => [
       [fileName, file],
@@ -44,10 +52,10 @@ const resolverFor = (api: API, { program, checker }: Opened, files: ReadonlyMap<
     program,
     checker,
     relative: (path) => byPath.get(path) ?? byPath.get(path.toLowerCase()),
-    exists: existsSync,
+    exists,
     requireTarget: (specifier, directory) => {
       moduleResolver ??= api.createModuleResolver(program.getCompilerOptions());
-      return moduleResolver.resolveModuleName(specifier, directory, ModuleKind.CommonJS).resolvedModule
+      return moduleResolver.resolveModuleName(specifier, directory, ModuleKind.CommonJS, { snapshot }).resolvedModule
         ?.resolvedFileName;
     },
   };

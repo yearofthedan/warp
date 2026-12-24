@@ -1,12 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { posix, relative, sep } from 'node:path';
 import type { ChangedLines, Repository } from '../../app/ports.ts';
+import { overlayOf, trackedFiles } from './overlay.ts';
+import { runGit } from './runGit.ts';
 
 export const gitRepository = (projectRoot: string): Repository => {
-  const git = (...args: string[]) =>
-    execFileSync('git', args, { cwd: projectRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const git = (...args: string[]) => runGit(projectRoot, args).toString().trim();
   const top = realpathSync(git('rev-parse', '--show-toplevel'));
   const project = realpathSync(projectRoot);
   const projectPath = relative(top, project).split(sep).join('/');
@@ -22,33 +21,11 @@ export const gitRepository = (projectRoot: string): Repository => {
         return undefined;
       }
     },
-    checkout(commit, requiredFile) {
-      const scratch = mkdtempSync(join(tmpdir(), 'warp-'));
-      const dir = join(scratch, 'tree');
-      const dispose = () => rmSync(scratch, { recursive: true, force: true });
-      try {
-        exportTree(top, commit, scratch, dir);
-        const root = join(dir, projectPath);
-        if (!existsSync(join(root, requiredFile))) return { dispose };
-        for (const from of new Set([project, top])) {
-          const modules = join(from, 'node_modules');
-          const to = join(dir, relative(top, from), 'node_modules');
-          if (existsSync(modules) && !existsSync(to)) symlinkSync(modules, to, 'dir');
-        }
-        return { projectRoot: root, dispose };
-      } catch (error) {
-        dispose();
-        throw error;
-      }
+    overlay(commit, requiredFile) {
+      const tracked = trackedFiles(top, commit);
+      return tracked.includes(posix.join(projectPath, requiredFile)) ? overlayOf(top, commit, tracked) : undefined;
     },
   };
-};
-
-const exportTree = (cwd: string, commit: string, scratch: string, dir: string) => {
-  const env = { ...process.env, GIT_INDEX_FILE: join(scratch, 'index'), GIT_LFS_SKIP_SMUDGE: '1' };
-  const git = (...args: string[]) => execFileSync('git', args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  git('read-tree', commit);
-  git('checkout-index', '--all', `--prefix=${dir}${sep}`);
 };
 
 export const projectPathOf = (projectRoot: string): string => {

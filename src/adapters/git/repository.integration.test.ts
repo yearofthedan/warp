@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, it } from 'vite-plus/test';
+import { dirname, join } from 'node:path';
+import { beforeAll, describe, it } from 'vite-plus/test';
 import { gitRepository } from './repository.ts';
 
 describe('changedLines', () => {
@@ -56,29 +56,61 @@ describe('fileAt', () => {
   });
 });
 
-describe('checkout', () => {
-  it("writes the commit's files to a temporary folder, without a worktree or git hooks", () => {
-    const repo = mkdtempSync(join(tmpdir(), 'warp-repository-'));
-    const project = join(repo, 'app');
-    const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
-    mkdirSync(project);
-    writeFileSync(join(repo, 'tsconfig.base.json'), '{}\n');
-    writeFileSync(join(project, 'a.ts'), 'committed\n');
+describe('overlay', () => {
+  let repo: string;
+  let project: string;
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+  const write = (file: string, text: string) => {
+    mkdirSync(dirname(join(repo, file)), { recursive: true });
+    writeFileSync(join(repo, file), text);
+  };
+
+  beforeAll(() => {
+    repo = realpathSync(mkdtempSync(join(tmpdir(), 'warp-repository-')));
+    project = join(repo, 'app');
     git('init', '--quiet');
+    write('.gitignore', 'ignored/\n');
+    write('tsconfig.base.json', '{}\n');
+    write('app/tsconfig.json', '{}\n');
+    write('app/same.ts', 'same\n');
+    write('app/edited.ts', 'first é\nsecond\n');
+    write('app/old/deleted.ts', '');
+    write('app/untracked-now.ts', 'tracked\n');
     git('add', '.');
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'base');
-    writeFileSync(join(project, 'a.ts'), 'edited\n');
-    writeFileSync(join(repo, '.git/hooks/post-checkout'), `#!/bin/sh\ntouch "${join(repo, 'hooked')}"\n`, {
-      mode: 0o755,
-    });
+    write('tsconfig.base.json', '{ "files": [] }\n');
+    write('app/edited.ts', 'edited\n');
+    rmSync(join(project, 'old'), { recursive: true });
+    write('app/staged.ts', 'new\n');
+    git('add', 'app/staged.ts');
+    git('rm', '--cached', '--quiet', 'app/untracked-now.ts');
+    write('app/new/untracked.ts', 'new\n');
+    write('app/ignored/built.ts', 'built\n');
+  });
 
-    const checkout = gitRepository(project).checkout(git('rev-parse', 'HEAD').trim(), 'a.ts');
-    const root = checkout.projectRoot!;
-    assert.equal(readFileSync(join(root, 'a.ts'), 'utf8'), 'committed\n');
-    assert.equal(readFileSync(join(root, '../tsconfig.base.json'), 'utf8'), '{}\n');
-    assert.equal(existsSync(join(repo, 'hooked')), false);
-    assert.equal(git('worktree', 'list').trim().split('\n').length, 1);
-    checkout.dispose();
-    assert.equal(existsSync(root), false);
+  it('holds what the commit has where the working tree differs, across the whole repository', () => {
+    const { files, removed, folders } = gitRepository(project).overlay('HEAD', 'tsconfig.json')!;
+    assert.deepEqual(Object.fromEntries(files), {
+      [join(project, 'edited.ts')]: 'first é\nsecond\n',
+      [join(project, 'old/deleted.ts')]: '',
+      [join(project, 'untracked-now.ts')]: 'tracked\n',
+      [join(repo, 'tsconfig.base.json')]: '{}\n',
+    });
+    assert.deepEqual([...removed].sort(), [join(project, 'new/untracked.ts'), join(project, 'staged.ts')]);
+    assert.deepEqual([...folders].sort(), [project, join(project, 'old')]);
+  });
+
+  it('is missing when the commit lacks the required file', () => {
+    assert.equal(gitRepository(project).overlay('HEAD', 'tsconfig.build.json'), undefined);
+  });
+
+  it('holds and lists changes larger than a megabyte', () => {
+    write('app/edited.ts', 'export {};\n'.repeat(200_000));
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'large');
+    write('app/edited.ts', 'export { };\n'.repeat(200_000));
+    const repository = gitRepository(project);
+    assert.equal(repository.overlay('HEAD', 'tsconfig.json')!.files.get(join(project, 'edited.ts'))!.length, 2_200_000);
+    assert.deepEqual(repository.changedLines('HEAD'), [{ file: 'edited.ts', from: 1, to: 200_000 }]);
   });
 });

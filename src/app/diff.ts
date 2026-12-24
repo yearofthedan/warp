@@ -3,7 +3,7 @@ import { anchorAtChange, type Delta, diff } from '../domain/rules/diff.ts';
 import type { Finding, Site } from '../domain/rules/rule.ts';
 import type { ConfigData } from '../domain/config/data.ts';
 import type { ProjectCheck } from './check.ts';
-import type { ChangedLines, FindingsCache, Repository } from './ports.ts';
+import type { ChangedLines, FindingsCache, Overlay, Repository } from './ports.ts';
 
 export interface Range {
   base: string;
@@ -71,16 +71,13 @@ const compareProject = (request: DiffRequest, ports: Ports): Delta => {
   if (range.head !== undefined)
     return { ...diff(atCommit(context, context.base), atCommit(context, range.head)), loosened: loosened(context) };
   if (sinceLastRun) return sinceTheLastRun(context);
-  return { ...diff(atCommit(context, context.base), project.check(request.root)), loosened: loosened(context) };
+  const current = project.check(request.root);
+  return { ...diff(atCommit(context, context.base), current), loosened: loosened(context) };
 };
 
-const inCheckout = <T>({ request, ports }: Context, ref: string, none: T, run: (root: string) => T): T => {
-  const checkout = ports.repository.checkout(ports.repository.commit(ref), request.project.requiredFile);
-  try {
-    return checkout.projectRoot ? run(checkout.projectRoot) : none;
-  } finally {
-    checkout.dispose();
-  }
+const overlaid = ({ request, ports }: Context, ref: string, run: (overlay: Overlay) => Finding[]): Finding[] => {
+  const overlay = ports.repository.overlay(ports.repository.commit(ref), request.project.requiredFile);
+  return overlay ? run(overlay) : [];
 };
 
 const atCommit = (context: Context, ref: string): Finding[] => {
@@ -89,7 +86,7 @@ const atCommit = (context: Context, ref: string): Finding[] => {
   const key = `${request.toolDigest}-${configHash}-${repository.commit(ref)}-${repository.projectPath().replaceAll('/', '_')}`;
   const cached = cache.get(key);
   if (cached) return cached;
-  const findings = inCheckout(context, ref, [], (at) => request.project.check(at));
+  const findings = overlaid(context, ref, (overlay) => request.project.check(request.root, overlay));
   cache.set(key, findings);
   cache.prune((other) => other.startsWith(`${request.toolDigest}-`));
   return findings;
@@ -102,7 +99,7 @@ const loosened = (context: Context): Finding[] => {
   const config = text === undefined ? undefined : baseConfig!.parse(text);
   if (!config) return [];
   if (range.head === undefined) return project.loosened(root, config);
-  return inCheckout(context, range.head, [], (at) => project.loosened(at, config));
+  return overlaid(context, range.head, (overlay) => project.loosened(root, config, overlay));
 };
 
 const sinceTheLastRun = (context: Context): Delta => {

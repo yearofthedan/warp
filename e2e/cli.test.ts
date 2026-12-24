@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { beforeAll, describe, it } from 'vite-plus/test';
 
 const cli = join(import.meta.dirname, '../src/cli.ts');
@@ -113,8 +113,55 @@ describe('warp diff', () => {
     assert.equal(run(['worktree', 'list']).trim().split('\n').length, 1);
   });
 
+  it('compares two commits the same whatever the working tree holds', () => {
+    const run = () => warp('diff', 'HEAD~1..HEAD', '--reporter', 'json').stdout;
+    const clean = run();
+    rmSync(join(repo, '.git/warp-cache'), { recursive: true });
+    rmSync(join(project, 'src/domain/audit.ts'));
+    writeFileSync(join(project, 'src/domain/draft.ts'), "export { handle } from '../app/handle.ts';\n");
+    try {
+      assert.equal(run(), clean);
+    } finally {
+      git('checkout', '--quiet', '.');
+      rmSync(join(project, 'src/domain/draft.ts'));
+    }
+  });
+
   it('leaves no worktrees behind', () => {
     assert.equal(git('worktree', 'list').trim().split('\n').length, 1);
+  });
+});
+
+describe('warp diff in a workspace', () => {
+  it('finds nothing new in an unchanged package that imports a sibling through its own node_modules', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'warp-workspace-'));
+    const write = (file: string, text: string) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), text);
+    };
+    const run = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
+    write('.gitignore', 'node_modules\n');
+    write('warp.yaml', 'project: { ruleset: [warp:boundaries], modules: { packages: { dir: "packages/*" } } }\n');
+    write(
+      'tsconfig.json',
+      '{ "compilerOptions": { "module": "nodenext", "noEmit": true }, "include": ["packages"] }\n',
+    );
+    write('packages/one/package.json', '{ "name": "one", "type": "module", "types": "./index.ts" }\n');
+    write('packages/one/index.ts', 'export const one = 1;\n');
+    write(
+      'packages/two/index.ts',
+      "import { lib } from 'lib';\nimport { one } from 'one';\n\nexport const two = one + lib;\n",
+    );
+    write('packages/two/node_modules/lib/index.d.ts', 'export const lib: number;\n');
+    symlinkSync('../../one', join(dir, 'packages/two/node_modules/one'));
+    run('init', '--quiet');
+    run('add', '.');
+    run('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'base');
+    const diffed = spawnSync(process.execPath, [cli, 'diff', 'HEAD', '--reporter', 'json'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    assert.deepEqual(JSON.parse(diffed.stdout), { added: [], worsened: [], resolved: [], loosened: [] }, diffed.stderr);
   });
 });
 
