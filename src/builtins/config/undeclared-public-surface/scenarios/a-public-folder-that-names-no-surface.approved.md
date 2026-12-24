@@ -1,4 +1,4 @@
-Rule: a public folder without exposes or entry is reported, and once it names its surface, the unused code behind it is.
+Rule: a public folder without exposes or entry is reported, and once it names its surface, the unused code behind it is reported too.
 
 ```yaml warp.yaml
 project:

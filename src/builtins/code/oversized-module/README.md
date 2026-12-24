@@ -49,7 +49,7 @@ refunds: { dir: src/refunds, dependencies: [orders] }
 
 Split the module along its responsibilities, into sibling modules or into children of it.
 
-If you choose to leave a module over the limit, raise `max` on that module alone, to about its current size, so the rule
+To leave a module over the limit, raise `max` on that module alone, to about its current size, so the rule
 still reports it when it grows:
 
 ```yaml fragment
