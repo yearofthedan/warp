@@ -36,7 +36,7 @@ warp check
 ```
 
 ```text stdout
-src/rename/rename.test.ts:1 [import-outside-reach] src/rename/rename.test.ts (test module tests of capability src/rename) imports src/ports/node-filesystem.ts (project.ports src/ports), which is outside tests's reach. Add ports to project.rename.test.dependencies (warp.yaml:7), or move the code.
+src/rename/rename.test.ts:1 [import-outside-reach] src/rename/rename.test.ts (test module tests of capability src/rename) imports src/ports/node-filesystem.ts (project.ports src/ports), which is outside tests's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add ports to project.rename.test.dependencies (warp.yaml:7).
 
 By rule and module:
   import-outside-reach  src/rename:tests  1

@@ -46,7 +46,7 @@ warp check
 ```
 
 ```text stdout
-src/ui/account/account.ts:1 [scattered-use] 3 of src/ui's modules use cancelOrder from src/domain: src/ui/account, src/ui/cart and src/ui/orders. Its limit here is 2. Give the use to the one module that should own it and let the others go through that module, or name it in scattered-use's ignore on src/ui if it is meant to be shared.
+src/ui/account/account.ts:1 [scattered-use] 3 of src/ui's modules use cancelOrder from src/domain: src/ui/account, src/ui/cart and src/ui/orders. Its limit here is 2. Give the use to the one module that should own it and let the others go through that module.
 
 By rule and module:
   scattered-use  src/ui/account  1

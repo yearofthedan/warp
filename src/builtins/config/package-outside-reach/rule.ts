@@ -54,7 +54,8 @@ const refused = (
     value: Math.max(1, names.length),
     message:
       `${from} (${place(model, from, module)}) ${imports} ${specifiers.join(', ')}, a package outside ${owner}'s reach. ` +
-      `Add ${packageText(name)} to ${where}, or move the code.${more}`,
+      'Move the code that needs it into a module that may import it. ' +
+      `If the dependency is intended, add ${packageText(name)} to ${where}.${more}`,
     details: { from: module.id, package: name, edges },
   };
 };

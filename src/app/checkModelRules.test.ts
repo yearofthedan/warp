@@ -215,7 +215,7 @@ describe('checkModel', () => {
     );
     assert.equal(
       card?.message,
-      'src/ui/a/a.dom.ts (render of card src/ui/a) imports types from src/ui/shared.ts (shared of ui src/ui), which is above src/ui/a. Add shared to card.requires, bound in the dependencies of card.sub and ui.cards and add shared to card.render.dependencies, or move the code. (+2 more in reach)',
+      'src/ui/a/a.dom.ts (render of card src/ui/a) imports types from src/ui/shared.ts (shared of ui src/ui), which is above src/ui/a. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add shared to card.requires, bound in the dependencies of card.sub and ui.cards and add shared to card.render.dependencies. (+2 more in reach)',
     );
   });
 
@@ -227,9 +227,9 @@ describe('checkModel', () => {
     ]);
     assert.equal(
       shared!.message,
-      "src/ui/shared.ts (shared of ui src/ui) imports src/runner/driver.ts (rest of runner src/runner), which is outside shared's reach. Add runner to ui.shared.dependencies, or move the code. (+2 more in reach)",
+      "src/ui/shared.ts (shared of ui src/ui) imports src/runner/driver.ts (rest of runner src/runner), which is outside shared's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add runner to ui.shared.dependencies. (+2 more in reach)",
     );
-    assert.match(test!.message, /reach\. Add runner to card\.spec\.dependencies, or move the code\. \(\+4 more/);
+    assert.match(test!.message, / If the dependency is intended, add runner to card\.spec\.dependencies\. \(\+4 more/);
     assert.match(runner!.message, /outside contract's reach\. No declared path allows this/);
   });
 
@@ -315,7 +315,7 @@ describe('package-outside-reach', () => {
         module: 'src/ui/a:spec',
         value: 2,
         message:
-          "src/ui/a/a.test.ts (spec of card src/ui/a) imports react, react/jsx-runtime, a package outside spec's reach. Add npm:react to card.spec.dependencies, or move the code. (+1 more in reach)",
+          "src/ui/a/a.test.ts (spec of card src/ui/a) imports react, react/jsx-runtime, a package outside spec's reach. Move the code that needs it into a module that may import it. If the dependency is intended, add npm:react to card.spec.dependencies. (+1 more in reach)",
         details: { from: 'src/ui/a:spec', package: 'react', edges },
       },
     ]);
@@ -328,12 +328,12 @@ describe('package-outside-reach', () => {
     ]);
     assert.equal(
       logic?.message,
-      "src/ui/a/a.ts (logic of card src/ui/a) imports types from node:fs, a package outside logic's reach. Add node:fs to card.logic.dependencies, or move the code.",
+      "src/ui/a/a.ts (logic of card src/ui/a) imports types from node:fs, a package outside logic's reach. Move the code that needs it into a module that may import it. If the dependency is intended, add node:fs to card.logic.dependencies.",
     );
     assert.equal(logic?.value, 1);
     assert.match(
       domain!.message,
-      /Add npm:lodashxget to project\.domain\.dependencies, or move the code\. \(\+2 more in reach\)$/,
+      /If the dependency is intended, add npm:lodashxget to project\.domain\.dependencies\. \(\+2 more in reach\)$/,
     );
   });
 
@@ -358,7 +358,7 @@ archetypes:
     });
     assert.match(
       finding!.message,
-      /Add npm:vite-plus to leaf\.src\.dependencies, or move the code\. \(\+2 more in reach\)$/,
+      /If the dependency is intended, add npm:vite-plus to leaf\.src\.dependencies\. \(\+2 more in reach\)$/,
     );
   });
 
@@ -392,12 +392,12 @@ project:
         ],
       },
       [packageOutsideReach],
-    ).map((finding) => finding.message.replace(/.*Add /, 'Add '));
+    ).map((finding) => finding.message.replace(/.*, add /, 'add '));
     assert.deepEqual(messages, [
-      'Add npm:pg to project.outer.inner.dependencies and project.outer.inner.leaf.dependencies, or move the code.',
-      'Add npm:kafka to project.outer.dependencies, project.outer.inner.dependencies and project.outer.inner.leaf.dependencies, or move the code.',
-      'Add npm:vitest to project.outer.inner.test.dependencies and project.outer.inner.leaf.tests.dependencies, or move the code.',
-      'Add npm:kafka to project.outer.test.dependencies, project.outer.inner.test.dependencies and project.outer.inner.leaf.tests.dependencies, or move the code.',
+      'add npm:pg to project.outer.inner.dependencies and project.outer.inner.leaf.dependencies.',
+      'add npm:kafka to project.outer.dependencies, project.outer.inner.dependencies and project.outer.inner.leaf.dependencies.',
+      'add npm:vitest to project.outer.inner.test.dependencies and project.outer.inner.leaf.tests.dependencies.',
+      'add npm:kafka to project.outer.test.dependencies, project.outer.inner.test.dependencies and project.outer.inner.leaf.tests.dependencies.',
     ]);
   });
 
@@ -423,7 +423,7 @@ project:
     );
     assert.equal(
       finding?.message,
-      "ui/a/a.ts (logic of card ui/a) imports pg, a package outside logic's reach. Add npm:pg to project.ui.archetypes.card.logic.dependencies, or move the code.",
+      "ui/a/a.ts (logic of card ui/a) imports pg, a package outside logic's reach. Move the code that needs it into a module that may import it. If the dependency is intended, add npm:pg to project.ui.archetypes.card.logic.dependencies.",
     );
   });
 

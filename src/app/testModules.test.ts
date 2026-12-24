@@ -168,7 +168,26 @@ describe('test modules', () => {
     );
     assert.equal(
       finding!.message,
-      'src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of the project), which is above src/a. Add main to project.cards.test.dependencies, or move the code. (+8 more in reach)',
+      'src/a/a.test.ts (test module tests of card src/a) imports src/main.ts (main of the project), which is above src/a. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add main to project.cards.test.dependencies. (+8 more in reach)',
+    );
+  });
+
+  it('tell a test reaching the module it sits in to open it with of', () => {
+    const files = ['src/log/log.ts', 'src/log/log.test.ts'];
+    const config = load(`
+project:
+  modules:
+    log: { dir: src/log, test: { modules: { tests: { files: '*.test.ts' } } } }
+`);
+    const [finding] = checkModel(
+      config,
+      resolveModel(config, folders(files), files),
+      { files: [facts(files[1]!, [edge(files[1]!, files[0]!)])] },
+      importRules,
+    );
+    assert.equal(
+      finding!.message,
+      'src/log/log.test.ts (test module tests of project.log src/log) imports src/log/log.ts (project.log src/log), which is above src/log. To test it from here, add self to project.log.tests.of.',
     );
   });
 });
@@ -233,6 +252,6 @@ archetypes:
       },
       importRules,
     );
-    assert.match(finding!.message, /Add clock to kit\.drivers\.dependencies/);
+    assert.match(finding!.message, /add clock to kit\.drivers\.dependencies/);
   });
 });

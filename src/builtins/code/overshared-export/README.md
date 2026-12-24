@@ -31,7 +31,7 @@ import { cancelOrder } from '../domain/order.ts';
 ```
 
 ```text
-src/domain/order.ts:4 [overshared-export] cancelOrder, exported by src/domain, is used across 3 boundaries: src/app, src/jobs and src/ui. Its limit here is 2. Give its consumers one way in, or move it to a module meant to be shared and turn overshared-export off there.
+src/domain/order.ts:4 [overshared-export] cancelOrder, exported by src/domain, is used across 3 boundaries: src/app, src/jobs and src/ui. Its limit here is 2. Give its consumers one way in, such as a function that does the work they repeat with it.
 ```
 
 Correct code: one use case fronts the domain, and the layers call it.
@@ -44,8 +44,8 @@ export const cancel = (id: string) => cancelOrder(load(id));
 
 ## How to fix
 
-Give the consumers one way in, such as an application use case, and narrow who reaches the exporter. If the module is
-meant to be used everywhere, turn the rule off on it.
+Give the consumers one way in, such as an application use case, and narrow who reaches the exporter. When
+several consumers build the same thing from the value, have its module offer that instead.
 
 ## What counts
 

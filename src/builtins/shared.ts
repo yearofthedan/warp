@@ -18,5 +18,3 @@ export const withOrdinals = <T extends { name: string }>(functions: T[]): [T, st
     return [fn, count === 1 ? fn.name : `${fn.name}#${count}`];
   });
 };
-
-export const title = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);

@@ -70,8 +70,7 @@ const finding = ({ file, name, consumers }: Export, module: ModuleView, line: nu
     limit: max,
     message:
       `${name}, exported by ${module.id}, is used across ${consumers.size} boundaries: ${listed(boundaries)}. ` +
-      `Its limit here is ${max}. Give its consumers one way in, or move it to a module meant to be shared and ` +
-      `turn ${id} off there.`,
+      `Its limit here is ${max}. Give its consumers one way in, such as a function that does the work they repeat with it.`,
     sites: [...consumers.values()].map(([first]) => first!).toSorted((a, b) => a.file.localeCompare(b.file)),
     parts: boundaries,
     details: {

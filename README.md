@@ -47,7 +47,7 @@ pnpm exec warp diff HEAD  # only what changed since the last commit made new or 
 ```
 
 ```text
-new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/utils) imports src/db/client.ts (project.db src/db), which is outside utils's reach. Add db to project.utils.dependencies (warp.yaml:4), or move the code.
+new: src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/utils) imports src/db/client.ts (project.db src/db), which is outside utils's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add db to project.utils.dependencies (warp.yaml:4).
 ```
 
 ## Read next

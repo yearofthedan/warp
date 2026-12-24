@@ -76,8 +76,8 @@ const loopFinding = (members: string[], reported: Loop<FileLink>['edges'], paren
     value: links.length,
     message:
       `${named(members)} import each other in a loop: ${listed(crossings)}. ` +
-      'Break it at one of these imports: move what both sides need into a module they both use, or turn ' +
-      'module-cycle off on the module that holds them if they are meant to use each other.',
+      'Break it at one of these imports: move what both sides need into a module they both use, or have the ' +
+      'inner module own an interface that the outer one implements.',
     sites,
     parts: reported.map(({ from, to }) => `${from}->${to}`),
     details: {

@@ -53,8 +53,8 @@ warp check
 ```
 
 ```text stdout
-src/orders/orders.test.ts:1 [import-outside-reach] src/orders/orders.test.ts (test module tests of project.orders src/orders) imports src/orders/orders.ts (project.orders src/orders), which is above src/orders. Add self to project.orders.tests.of, or move the code.
-src/test-helpers/runner/steps.ts:2 [import-outside-reach] src/test-helpers/runner/steps.ts (project.runner src/test-helpers/runner) imports src/application/place.ts (project.application src/application), which is outside runner's reach. Add application to project.runner.dependencies (warp.yaml:11), or move the code. (+2 more in reach)
+src/orders/orders.test.ts:1 [import-outside-reach] src/orders/orders.test.ts (test module tests of project.orders src/orders) imports src/orders/orders.ts (project.orders src/orders), which is above src/orders. To test it from here, add self to project.orders.tests.of.
+src/test-helpers/runner/steps.ts:2 [import-outside-reach] src/test-helpers/runner/steps.ts (project.runner src/test-helpers/runner) imports src/application/place.ts (project.application src/application), which is outside runner's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add application to project.runner.dependencies (warp.yaml:11). (+2 more in reach)
 
 By rule and module:
   import-outside-reach  src/orders:tests         1

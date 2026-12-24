@@ -72,9 +72,7 @@ const finding = (model: Model, module: ModuleView, boundaries: Map<ModuleView, S
     limit: max,
     message:
       `${module.id} imports across ${boundaries.size} boundaries: ${listed(named)}. Its limit here is ${max}. ` +
-      'Split it along what each part depends on, or reach some of them through one module. ' +
-      `If ${module.id} is where the app is wired together, turn ${id} off here. ` +
-      `If one of these modules is shared on purpose, add it to ${id}'s ignore.`,
+      'Split it along what each part depends on, or reach some of them through one module.',
     sites,
     parts: named,
     details: {

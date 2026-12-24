@@ -34,7 +34,7 @@ warp check
 ```
 
 ```text stdout
-src/area/a/a.ts:1 [import-outside-reach] src/area/a/a.ts (logic of comp src/area/a) imports src/domain/order.ts (project.domain src/domain), which is outside logic's reach. Add domain to comp.requires (warp.yaml:13), bound in the dependencies of project.area.comps and add domain to comp.logic.dependencies (warp.yaml:16), or move the code.
+src/area/a/a.ts:1 [import-outside-reach] src/area/a/a.ts (logic of comp src/area/a) imports src/domain/order.ts (project.domain src/domain), which is outside logic's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add domain to comp.requires (warp.yaml:13), bound in the dependencies of project.area.comps and add domain to comp.logic.dependencies (warp.yaml:16).
 
 By rule and module:
   import-outside-reach  src/area/a:logic  1
