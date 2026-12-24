@@ -36,5 +36,10 @@ By rule and module:
   dead-export        src/ports  1
   unneeded-exposure  src/ports  1
 
+Rule docs:
+- dead-config: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/dead-config/README.md
+- dead-export: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/dead-export/README.md
+- unneeded-exposure: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unneeded-exposure/README.md
+
 6 findings
 ```

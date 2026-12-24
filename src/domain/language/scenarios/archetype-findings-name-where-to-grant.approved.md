@@ -125,6 +125,14 @@ By rule and module:
   requires-too-broad     warp.yaml          1
   unclaimed-file         (project)          1
 
+Rule docs:
+- unclaimed-file: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unclaimed-file/README.md
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+- package-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/package-outside-reach/README.md
+- requires-too-broad: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/requires-too-broad/README.md
+- cross-module-reexport: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/cross-module-reexport/README.md
+- dead-config: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/dead-config/README.md
+
 8 findings
 ```
 

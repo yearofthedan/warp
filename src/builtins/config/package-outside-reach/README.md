@@ -38,6 +38,8 @@ import { Pool } from 'pg';
 Move the code that needs the package into a module that lists it. If the dependency is intended, add `npm:name` to the
 module's `dependencies`.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 There is one finding per file and package, at its first import. [config.md](../../../../docs/config.md#names) says how

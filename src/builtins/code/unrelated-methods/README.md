@@ -70,6 +70,8 @@ export class Transport {
 
 Move each group the message names into a class of its own, or connect the groups if they are one idea.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 The measure is LCOM4. Two methods are linked when they use the same field, or one calls the other through `this` or the

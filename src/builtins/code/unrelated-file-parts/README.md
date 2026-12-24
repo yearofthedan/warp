@@ -44,6 +44,8 @@ export const banner = (s: string) => `** ${shout(s)} **`;
 
 Move each group the message names into a file of its own, or connect the groups if they are one idea.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 The measure is LCOM4 over the file's top-level functions and classes. Two are linked when one references the other, or

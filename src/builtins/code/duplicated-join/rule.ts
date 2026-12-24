@@ -1,7 +1,7 @@
 import type { Declared, FileFacts, Join } from '../../../domain/facts/facts.ts';
 import type { Model, ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding, ProjectRule, Site } from '../../../domain/rules/rule.ts';
-import { listed } from '../../boundaries.ts';
+import { listed, usesOf } from '../../boundaries.ts';
 
 const id = 'duplicated-join';
 
@@ -109,6 +109,7 @@ const finding = (key: string, { join, owners, readers }: Repeated, offerer: Modu
       `${dataOf(owners)} by hand, so each must change when it does, and the copies can drift apart. ` +
       offer(owners, offerer),
     sites,
+    uses: usesOf(readers),
     parts: modules,
     details: {
       owners: [...new Set(owners.map((owner) => owner.id))],

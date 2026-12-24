@@ -28,5 +28,8 @@ src/order.ts:1 [file-cycle] src/order.ts and src/price.ts import each other in a
 By rule and module:
   file-cycle  src  1
 
+Rule docs:
+- file-cycle: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/file-cycle/README.md
+
 1 finding
 ```

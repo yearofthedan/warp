@@ -58,6 +58,52 @@ describe('reporters', () => {
     assert.deepEqual(failing({ mode: 'check', findings: [finding] }), [finding]);
   });
 
+  it('text lists the uses of a finding by module, and counts those past the first few', () => {
+    const at = (module: string, uses: number) => ({
+      module,
+      sites: Array.from({ length: uses }, (_, i) => ({ file: `${module}/a.ts`, line: i + 1 })),
+    });
+    const lines = [
+      'src/a.ts:3 [complex-function] Too complex.',
+      '  app: app/a.ts:1, app/a.ts:2, app/a.ts:3',
+      '  jobs: jobs/a.ts:1',
+      '  ui: ui/a.ts:1, ui/a.ts:2, ui/a.ts:3 and 2 more',
+    ];
+    const used = { ...finding, uses: [at('app', 3), at('jobs', 1), at('ui', 5)] };
+    assert.deepEqual(
+      render('text', { mode: 'check', findings: [used] })
+        .split('\n')
+        .slice(0, 5),
+      [...lines, ''],
+    );
+    assert.equal(
+      render('text', diff([used])),
+      [`new: ${lines[0]}`, ...lines.slice(1), '', '1 new finding, 0 worsened, 0 resolved.'].join('\n'),
+    );
+    const shown = (modules: number) => {
+      const uses = Array.from({ length: modules }, (_, i) => at(`m${i}`, 1));
+      return render('text', diff([{ ...finding, uses }]))
+        .split('\n')
+        .slice(10);
+    };
+    const total = '1 new finding, 0 worsened, 0 resolved.';
+    assert.deepEqual(shown(10), ['  m9: m9/a.ts:1', '', total]);
+    assert.deepEqual(shown(12), ['  m9: m9/a.ts:1', '  and 2 more modules', '', total]);
+  });
+
+  it('text escapes control characters in the uses it lists', () => {
+    const uses = [{ module: 'ui', sites: [{ file: 'ui/a.ts\nnew: b.ts', line: 1 }] }];
+    assert.equal(render('text', diff([{ ...finding, uses }])).split('\n')[1], '  ui: ui/a.ts\\nnew: b.ts:1');
+  });
+
+  it('text links the docs of each rule once, before the total', () => {
+    const docs = ['', 'Rule docs:', `- complex-function: ${documented.docs}`, ''];
+    const findings = [documented, { ...documented, key: 'other' }];
+    const last = (report: Report) => render('text', report).split('\n').slice(-5);
+    assert.deepEqual(last(diff(findings)), [...docs, '2 new findings, 0 worsened, 0 resolved.']);
+    assert.deepEqual(last({ mode: 'check', findings }), [...docs, '2 findings']);
+  });
+
   it('text counts findings by rule and module, most first, then by name', () => {
     const at = (rule: string, module: string): Finding => ({ ...finding, rule, module });
     const findings = [

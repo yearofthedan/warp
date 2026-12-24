@@ -49,6 +49,8 @@ refunds: { dir: src/refunds, dependencies: [orders] }
 
 Split the module along its responsibilities, into sibling modules or into children of it.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 A module's own files are the ones no child module claims. Tests don't count, and neither do files in no module.

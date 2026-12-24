@@ -39,5 +39,8 @@ src/feat/leaf.ts:1 [import-outside-reach] src/feat/leaf.ts (leaf of project.feat
 By rule and module:
   import-outside-reach  src/feat:leaf  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+
 1 finding
 ```

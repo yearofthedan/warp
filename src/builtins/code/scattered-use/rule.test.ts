@@ -106,6 +106,39 @@ describe('scattered-use', () => {
           { file: 'ui/cart/cart.ts', line: 4 },
           { file: 'ui/orders/orders.ts', line: 3 },
         ],
+        uses: [
+          {
+            module: 'ui/account',
+            sites: [
+              {
+                file: 'ui/account/account.ts',
+                line: 2,
+              },
+            ],
+          },
+          {
+            module: 'ui/cart',
+            sites: [
+              {
+                file: 'ui/cart/badge.ts',
+                line: 2,
+              },
+              {
+                file: 'ui/cart/cart.ts',
+                line: 4,
+              },
+            ],
+          },
+          {
+            module: 'ui/orders',
+            sites: [
+              {
+                file: 'ui/orders/orders.ts',
+                line: 3,
+              },
+            ],
+          },
+        ],
         parts: ['ui/account', 'ui/cart', 'ui/orders'],
         details: {
           module: 'ui',

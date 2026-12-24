@@ -99,6 +99,9 @@ src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/
 By rule and module:
   import-outside-reach  src/utils  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+
 1 finding
 ```
 
@@ -143,6 +146,9 @@ pnpm exec warp diff HEAD
 
 ```text
 new: src/lib/format.ts:1 [import-outside-reach] src/lib/format.ts (project.lib src/lib) imports src/db/client.ts (project.db src/db), which is outside lib's reach. Move the code that needs it into a module that may import it, or pass the dependency in. If the dependency is intended, add db to project.lib.dependencies (warp.yaml:5).
+
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
 
 1 new finding, 0 worsened, 0 resolved.
 ```

@@ -40,6 +40,8 @@ Split the module along the groups of names its callers use together, or put a sm
 [`exposes`](../../../../docs/config.md#reach) lets others import every file it owns: give it an `entry`, or an `exposes`
 that lists the files meant for them.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 The rule counts the distinct names, values and types alike, that files outside a module import from the files it owns. A

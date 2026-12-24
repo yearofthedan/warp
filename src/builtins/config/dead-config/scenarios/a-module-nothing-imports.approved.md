@@ -44,5 +44,8 @@ warp.yaml:6 [dead-config] project.features holds src/features/refunds, but nothi
 By rule and module:
   dead-config  warp.yaml  2
 
+Rule docs:
+- dead-config: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/dead-config/README.md
+
 2 findings
 ```

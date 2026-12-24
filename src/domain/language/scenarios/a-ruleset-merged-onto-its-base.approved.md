@@ -136,5 +136,15 @@ By rule and module:
   unrelated-file-parts   src/app       1
   unrelated-file-parts   src/domain    1
 
+Rule docs:
+- unclaimed-file: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unclaimed-file/README.md
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+- cross-module-reexport: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/cross-module-reexport/README.md
+- file-cycle: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/file-cycle/README.md
+- module-cycle: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/module-cycle/README.md
+- dead-config: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/dead-config/README.md
+- complex-function: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/complex-function/README.md
+- unrelated-file-parts: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unrelated-file-parts/README.md
+
 11 findings
 ```

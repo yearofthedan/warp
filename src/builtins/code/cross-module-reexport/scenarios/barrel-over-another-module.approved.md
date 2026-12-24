@@ -33,5 +33,8 @@ src/application/index.ts:1 [cross-module-reexport] src/application/index.ts (pro
 By rule and module:
   cross-module-reexport  src/application  1
 
+Rule docs:
+- cross-module-reexport: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/cross-module-reexport/README.md
+
 1 finding
 ```

@@ -25,6 +25,8 @@ src/stray.ts:1 [unclaimed-file] src/stray.ts is in no module of the project, so 
 
 Add a module that matches the file, or move the file into a module's folder. `warp model` lists every loose file.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 A folder module without modules owns all its files, and a module's entry is its own, so neither is loose.

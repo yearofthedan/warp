@@ -29,5 +29,8 @@ src/mixed.ts:1 [unrelated-file-parts] src/mixed.ts is 6 lines (tripwire 4) and i
 By rule and module:
   unrelated-file-parts  src  1
 
+Rule docs:
+- unrelated-file-parts: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unrelated-file-parts/README.md
+
 1 finding
 ```

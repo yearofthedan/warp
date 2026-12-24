@@ -51,6 +51,8 @@ Replace the slot with the modules the finding lists, or drop it when the group h
 the `dependencies` of the archetype's modules that import it, since a slot can't be a package. The uses stay as they
 are.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 A group fills a slot as a whole when the slot has the group's name. Each such slot is reported once per archetype and

@@ -1,6 +1,15 @@
 import type { Model, ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding, ProjectRule, Site } from '../../../domain/rules/rule.ts';
-import { ignored, limitOptions, type LimitOptions, listed, type Use, valueUses, within } from '../../boundaries.ts';
+import {
+  ignored,
+  limitOptions,
+  type LimitOptions,
+  listed,
+  type Use,
+  usesOf,
+  valueUses,
+  within,
+} from '../../boundaries.ts';
 
 const id = 'scattered-use';
 
@@ -62,6 +71,7 @@ const finding = ({ file, name, children }: Spread, module: ModuleView, exporter:
       `${children.size} of ${module.id}'s modules use ${name} from ${exporter.id}: ${listed(named)}. ` +
       `Its limit here is ${max}. Give the use to the one module that should own it and let the others go through that module.`,
     sites,
+    uses: usesOf(children),
     parts: named,
     details: {
       module: module.id,

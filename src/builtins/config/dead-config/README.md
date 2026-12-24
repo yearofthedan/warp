@@ -50,6 +50,8 @@ warp.yaml:6 [dead-config] project.styles matches no files: files: 'src/*.css' fi
 | `empty` | A module whose `dir` or `files` matches no files, or a line that adds to an inherited test module, in a module with no files that test module matches. | Fix the pattern, or remove the module. Remove a line that only adds. |
 | `default` | An `exposes: all`, which repeats the default. | Remove it. |
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts as used
 
 - **Chains.** A dependency counts as used when a file goes through another module to use it, even if no file imports

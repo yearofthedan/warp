@@ -19,6 +19,11 @@ export const unavailable = (problem: string): string =>
 export const actionable = (report: Report): Finding[] =>
   report.mode === 'check' ? report.findings : [...failing(report), ...report.delta.loosened];
 
+export const docsLines = (report: Report): string[] => {
+  const docs = ruleDocs(actionable(report));
+  return docs.length === 0 ? [] : ['', 'Rule docs:', ...docs.map(([rule, url]) => `- ${rule}: ${url}`)];
+};
+
 export const ruleDocs = (findings: Finding[]): [string, string][] => [
   ...new Map(findings.flatMap((finding): [string, string][] => (finding.docs ? [[finding.rule, finding.docs]] : []))),
 ];

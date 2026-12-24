@@ -35,6 +35,8 @@ import { card } from './card.ts';
 
 Fix the path, or add the file it names.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 - An import is judged when its specifier starts with `.` or `/`.

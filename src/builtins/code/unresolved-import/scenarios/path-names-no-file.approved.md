@@ -27,5 +27,8 @@ src/ui/view.ts:1 [unresolved-import] ./crad.ts from src/ui/view.ts resolves to n
 By rule and module:
   unresolved-import  src/ui  1
 
+Rule docs:
+- unresolved-import: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unresolved-import/README.md
+
 1 finding
 ```

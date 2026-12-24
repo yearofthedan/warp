@@ -38,5 +38,8 @@ warp.yaml:4 [wildcard-package] project.store.dependencies names node:*, which gr
 By rule and module:
   wildcard-package  warp.yaml  1
 
+Rule docs:
+- wildcard-package: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/wildcard-package/README.md
+
 1 finding
 ```

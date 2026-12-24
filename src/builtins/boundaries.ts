@@ -1,7 +1,8 @@
 import type { FileFacts, ImportEdge } from '../domain/facts/facts.ts';
 import { ConfigError } from '../domain/errors/configError.ts';
 import type { Model, ModuleView } from '../domain/model/resolve.ts';
-import { wholeNumberOptions } from '../domain/rules/rule.ts';
+import { type ModuleUses, type Site, wholeNumberOptions } from '../domain/rules/rule.ts';
+import { uniqueSites } from './loops.ts';
 
 const chain = (module: ModuleView): ModuleView[] => (module.parent ? [...chain(module.parent), module] : [module]);
 
@@ -52,6 +53,13 @@ export const limitOptions =
 
 export const ignored = (model: Model, ids: readonly string[]): ModuleView[] =>
   model.modules.filter((module) => ids.includes(module.id));
+
+export const byPlace = (a: Site, b: Site): number => a.file.localeCompare(b.file) || a.line - b.line;
+
+export const usesOf = (byModule: ReadonlyMap<ModuleView, readonly Site[]>): ModuleUses[] =>
+  [...byModule]
+    .map(([module, sites]) => ({ module: module.id, sites: uniqueSites(sites).toSorted(byPlace) }))
+    .toSorted((a, b) => a.module.localeCompare(b.module));
 
 export const listed = (items: readonly string[]): string =>
   items.length === 1 ? items[0]! : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;

@@ -38,5 +38,8 @@ src/orders/order.ts:1 [oversized-module] src/orders holds 8 lines in its own fil
 By rule and module:
   oversized-module  src/orders  1
 
+Rule docs:
+- oversized-module: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/oversized-module/README.md
+
 1 finding
 ```

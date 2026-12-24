@@ -31,5 +31,8 @@ src/handle.ts:1 [unrelated-statements] Function handle in src/handle.ts:1 is 8 l
 By rule and module:
   unrelated-statements  src  1
 
+Rule docs:
+- unrelated-statements: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unrelated-statements/README.md
+
 1 finding
 ```

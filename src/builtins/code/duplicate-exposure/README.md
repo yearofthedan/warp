@@ -34,6 +34,8 @@ Correct config: `domain` exposes `{ files: [index.ts] }`, so the barrel is the o
 
 Expose only the barrel, or expose the files and delete the barrel's re-export.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 - A module without `exposes` exposes every file it owns, so a barrel in one is reported too.

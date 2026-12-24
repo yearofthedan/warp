@@ -64,5 +64,8 @@ src/e2e/journey.test.ts:2 [import-outside-reach] src/e2e/journey.test.ts (projec
 By rule and module:
   import-outside-reach  src/e2e  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+
 1 finding
 ```

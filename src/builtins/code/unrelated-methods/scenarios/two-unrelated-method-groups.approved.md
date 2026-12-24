@@ -49,5 +49,8 @@ src/server.ts:1 [unrelated-methods] Class Server in src/server.ts:1 is 26 lines,
 By rule and module:
   unrelated-methods  src  1
 
+Rule docs:
+- unrelated-methods: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unrelated-methods/README.md
+
 1 finding
 ```

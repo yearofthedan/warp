@@ -46,6 +46,8 @@ keep any check of its own in one place.
 When the file is meant to know both modules, make the config change the message gives. The message leaves it out when
 warp finds none that avoids a loop between modules.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 - A chain is followed through calls, `await`, indexes, variables and destructuring, so `const { disk } = scope` and a

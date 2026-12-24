@@ -4,7 +4,7 @@ import { beforeAll, describe, it } from 'vite-plus/test';
 import { diskFolders } from './adapters/disk/folders.ts';
 import { typescriptAnalyzer } from './adapters/typescript/project.ts';
 import { projectCheck } from './app/check.ts';
-import { warp } from './builtins/index.ts';
+import { documented, warp } from './builtins/index.ts';
 import { yamlConfig } from './adapters/config/loadConfig.ts';
 import { loadConfig } from './app/load.ts';
 import type { Finding } from './domain/rules/rule.ts';
@@ -14,7 +14,7 @@ let findings: Finding[];
 
 beforeAll(async () => {
   const { config, rules } = await loadConfig(yamlConfig(join(root, 'warp.yaml')), {
-    builtins: warp,
+    builtins: documented(warp, '1.2.3'),
   });
   const adapters = { analyzer: typescriptAnalyzer, foldersAt: diskFolders };
   findings = projectCheck(adapters, config, { rules }).check(root);
@@ -45,14 +45,14 @@ describe('check', () => {
   it('links each finding to its rule page', () => {
     assert.equal(
       byKey('cross-module-reexport:src/app/index.ts->src/domain/order.ts')?.docs,
-      'https://github.com/yearofthedan/warp/blob/main/src/builtins/code/cross-module-reexport/README.md',
+      'https://github.com/yearofthedan/warp/blob/warp-v1.2.3/src/builtins/code/cross-module-reexport/README.md',
     );
   });
 
   it('links a loose file to the unclaimed-file page', () => {
     assert.equal(
       byKey('unclaimed-file:src/stray.ts')?.docs,
-      'https://github.com/yearofthedan/warp/blob/main/src/builtins/code/unclaimed-file/README.md',
+      'https://github.com/yearofthedan/warp/blob/warp-v1.2.3/src/builtins/code/unclaimed-file/README.md',
     );
   });
 

@@ -29,6 +29,9 @@ import { cancelOrder } from '../../domain/order.ts';
 
 ```text
 src/ui/account/account.ts:1 [scattered-use] 3 of src/ui's modules use cancelOrder from src/domain: src/ui/account, src/ui/cart and src/ui/orders. Its limit here is 2. Give the use to the one module that should own it and let the others go through that module.
+  src/ui/account: src/ui/account/account.ts:1
+  src/ui/cart: src/ui/cart/cart.ts:1
+  src/ui/orders: src/ui/orders/orders.ts:1
 ```
 
 Correct code: `orders` owns cancelling, and the others call it.
@@ -45,6 +48,8 @@ ui:
 ## How to fix
 
 Grant the exporter to the one child that should own the use, and have the others reach it through that child.
+
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
 
 ## What counts
 

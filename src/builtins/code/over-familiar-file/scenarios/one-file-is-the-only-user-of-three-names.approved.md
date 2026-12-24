@@ -40,5 +40,8 @@ src/graph/cards.ts:1 [over-familiar-file] src/graph/graph.ts is the only file th
 By rule and module:
   over-familiar-file  src/graph  1
 
+Rule docs:
+- over-familiar-file: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/over-familiar-file/README.md
+
 1 finding
 ```

@@ -53,5 +53,8 @@ src/api/orders.ts:8 [import-outside-reach] src/api/orders.ts (project.api src/ap
 By rule and module:
   import-outside-reach  src/api  3
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+
 3 findings
 ```

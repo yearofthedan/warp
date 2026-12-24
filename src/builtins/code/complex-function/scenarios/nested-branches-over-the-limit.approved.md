@@ -35,5 +35,8 @@ src/grade.ts:1 [complex-function] Function grade in src/grade.ts:1 has cognitive
 By rule and module:
   complex-function  src  1
 
+Rule docs:
+- complex-function: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/complex-function/README.md
+
 1 finding
 ```

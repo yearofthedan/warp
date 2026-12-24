@@ -50,6 +50,8 @@ import type { Orders } from '../domain/order.ts';
 Move what both sides need into a module they both use, or have the inner module own an interface the outer one
 implements.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 An import counts toward the two children of the deepest module that holds both files:

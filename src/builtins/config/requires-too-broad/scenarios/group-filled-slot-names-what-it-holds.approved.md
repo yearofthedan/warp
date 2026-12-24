@@ -66,5 +66,8 @@ warp.yaml:17 [requires-too-broad] project.engine.archetypes.capability.test.requ
 By rule and module:
   requires-too-broad  warp.yaml  1
 
+Rule docs:
+- requires-too-broad: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/requires-too-broad/README.md
+
 1 finding
 ```

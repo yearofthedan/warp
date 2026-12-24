@@ -48,9 +48,15 @@ warp check
 
 ```text stdout
 src/ui/page.ts:2 [too-many-dependencies] src/ui imports across 3 boundaries: src/domain, src/icons and src/strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module.
+  src/domain: src/ui/page.ts:2
+  src/icons: src/ui/card/card.ts:1
+  src/strings: src/ui/card/card.ts:2
 
 By rule and module:
   too-many-dependencies  src/ui  1
+
+Rule docs:
+- too-many-dependencies: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/too-many-dependencies/README.md
 
 1 finding
 ```

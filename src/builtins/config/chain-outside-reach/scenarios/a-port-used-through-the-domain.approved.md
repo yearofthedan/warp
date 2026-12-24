@@ -64,5 +64,8 @@ src/moves/parameter.ts:3 [chain-outside-reach] src/moves/parameter.ts (project.m
 By rule and module:
   chain-outside-reach  src/moves  2
 
+Rule docs:
+- chain-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/chain-outside-reach/README.md
+
 2 findings
 ```

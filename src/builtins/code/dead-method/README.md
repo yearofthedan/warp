@@ -55,6 +55,8 @@ When an interface or base class in the project declares the method, take it off 
 method by name without a type that declares it, add the name to `ignore`. If a framework calls it because of a decorator,
 add the decorator to `ignoreDecorators`.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 - A call is matched by name alone: `store.read()` counts for the `read` of every class, so a method called through

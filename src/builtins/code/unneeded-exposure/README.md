@@ -44,6 +44,8 @@ If the surface file itself declares the name, stop exporting it, or move it to a
 If callers outside the project use the module, such as a library's public API below the top level, write `public: true`
 on it.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 The rule judges a module whose surface is a set of files it chose: an `entry`, or `exposes: { files: [...] }`.

@@ -45,5 +45,8 @@ src/domain/orders/order.ts:1 [wide-interface] src/domain/orders offers 3 names t
 By rule and module:
   wide-interface  src/domain/orders  1
 
+Rule docs:
+- wide-interface: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/wide-interface/README.md
+
 1 finding
 ```

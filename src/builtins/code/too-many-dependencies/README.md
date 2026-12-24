@@ -32,6 +32,9 @@ import { cancel } from '../strings/strings.ts';
 
 ```text
 src/ui/card.ts:1 [too-many-dependencies] src/ui imports across 3 boundaries: src/domain, src/icons and src/strings. Its limit here is 2. Split it along what each part depends on, or reach some of them through one module.
+  src/domain: src/ui/card.ts:1
+  src/icons: src/ui/card.ts:2
+  src/strings: src/ui/card.ts:3
 ```
 
 `app` imports four areas, but it is the composition root, so the rule is off there.
@@ -59,6 +62,8 @@ import { cancelButton } from '../widgets/cancelButton.ts';
 ## How to fix
 
 Split the module along what each part depends on, or put one module in front of several areas it reaches.
+
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
 
 ## What counts
 

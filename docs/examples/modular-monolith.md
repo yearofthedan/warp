@@ -127,5 +127,8 @@ src/areas/billing/index.ts:2 [import-outside-reach] src/areas/billing/index.ts (
 By rule and module:
   import-outside-reach  src/areas/billing  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+
 1 finding
 ```

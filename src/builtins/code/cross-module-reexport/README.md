@@ -41,6 +41,8 @@ other module inside the one that presents it.
 
 A package's public entry may re-export its own modules: write `entry: index.ts` on the module that holds them.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 - A re-export is `export { x } from`, `export * from`, `export * as ns from`, or an imported name exported again with

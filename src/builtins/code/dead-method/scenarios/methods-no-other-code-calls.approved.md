@@ -66,5 +66,9 @@ By rule and module:
   dead-method         src/orders  2
   overexposed-method  src/orders  1
 
+Rule docs:
+- dead-method: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/dead-method/README.md
+- overexposed-method: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/overexposed-method/README.md
+
 3 findings
 ```

@@ -150,5 +150,9 @@ By rule and module:
   import-outside-reach  src/application  1
   module-cycle          src/adapters     1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+- module-cycle: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/module-cycle/README.md
+
 2 findings
 ```

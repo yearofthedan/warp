@@ -55,8 +55,6 @@ const on = (rules: readonly Rule[]): RulesetDefinition => ({
   rules: Object.fromEntries(rules.map((rule) => [rule.id, 'on' as const])),
 });
 
-const source = 'https://github.com/yearofthedan/warp/blob/main';
-
 const readConfig: readonly Rule[] = [
   requiresTooBroad,
   deadConfig,
@@ -66,12 +64,15 @@ const readConfig: readonly Rule[] = [
   packageOutsideReach,
 ];
 
-const documented = (rule: Rule): Rule => ({
-  ...rule,
-  docs: `${source}/src/builtins/${readConfig.includes(rule) ? 'config' : 'code'}/${rule.id}/README.md`,
+export const documented = (builtins: Builtins, version: string): Builtins => ({
+  ...builtins,
+  rules: builtins.rules.map((rule) => ({
+    ...rule,
+    docs: `https://github.com/yearofthedan/warp/blob/warp-v${version}/src/builtins/${readConfig.includes(rule) ? 'config' : 'code'}/${rule.id}/README.md`,
+  })),
 });
 
-export const builtinRegistry = registry(builtinRules.map(documented));
+export const builtinRegistry = registry(builtinRules);
 
 const renamed: Renamed = {
   'warp:dead-code': 'warp:exposure',

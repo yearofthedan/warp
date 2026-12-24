@@ -29,18 +29,19 @@ warp --help                # the usage, with every flag
 
 | Reporter | Output |
 | --- | --- |
-| `text` | One line per finding, then for `check` the findings counted by rule and module, and a total. For `diff`, findings are marked `new` or `worse (was N)`. |
+| `text` | Each finding on one line, with its uses listed below it by module, then a link to each rule's page and a total. `check` also counts the findings by rule and module. For `diff`, findings are marked `new` or `worse (was N)`. |
 | `json` | `{ findings }` for `check`; `{ added, worsened, resolved }` for `diff`. Each finding has the fields in [rules.md](rules.md#findings). |
 | `sarif` | SARIF 2.1.0 for GitHub code scanning: the findings to act on, with paths from the repository root. |
 | `claude-hook` | A Claude Code PostToolUse hook response, or nothing when there is nothing to act on. |
 | `omp` | An omp `tool_result` handler result, or nothing when there is nothing to act on. |
 
-The findings to act on are every finding for `check`, and the new and worse ones for `diff`. `claude-hook` and `omp`
-link each rule's page once, after the findings, and `sarif` gives it as the rule's `helpUri`.
+The findings to act on are every finding for `check`, and the new and worse ones for `diff`. `text`, `claude-hook` and
+`omp` link each rule's page once, after the findings, and `sarif` gives it as the rule's `helpUri`.
 
-A finding always takes one line: `text`, `claude-hook` and `omp` print a control character as its JSON escape, such as
-`\n`. `claude-hook` and `omp` show an agent the first 20 findings, each cut at 500 characters, and then say how many
-more there are.
+Text from the project never starts a line of its own: `text`, `claude-hook` and `omp` print a control character as its
+JSON escape, such as `\n`. `text` lists the first 10 modules a finding's uses fall under, with 3 uses for each, and
+says how many more there are. `claude-hook` and `omp` show an agent the first 20 findings, each cut at 500 characters
+and without its uses, and then say how many more there are.
 
 ## Version check
 
