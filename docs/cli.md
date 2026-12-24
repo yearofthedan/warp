@@ -22,6 +22,7 @@ warp --help                # the usage, with every flag
 | `--reporter <name>` | Output format, default `text`. |
 | `--fail` | Exit 1 when there are findings (`check`) or new or worse ones (`diff`). [Loosened](diff.md#loosened-settings) findings don't count. |
 | `--since-last-run` | With `diff` and no head, compare the working tree with its findings at the last run with this flag. See [diff.md](diff.md#since-the-last-run). |
+| `--threads <n>` | How many threads read files, default 1. On a big project, try 2 for `warp check` in CI, where warp reads every file, and go higher if it helps and there is memory to spare. Leave it at 1 in a hook that runs after each edit: most edits need only a few files read, and starting another thread takes longer than that. |
 | `--rules` | With `model`, list the rule settings each module changes. |
 | `--json` | With `model`, print the project and its modules as JSON, each with its resolved rule settings. |
 

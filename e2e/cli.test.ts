@@ -165,6 +165,36 @@ describe('warp diff in a workspace', () => {
   });
 });
 
+describe('warp check --threads', () => {
+  const reportThreads = `--import=data:text/javascript,${encodeURIComponent(
+    "import { isMainThread } from 'node:worker_threads'; import { writeSync } from 'node:fs'; if (!isMainThread) writeSync(2, 'thread;');",
+  )}`;
+  const check = (...flags: string[]) => {
+    const dir = mkdtempSync(join(tmpdir(), 'warp-threads-'));
+    cpSync(join(import.meta.dirname, '../fixtures/hexagonal-app'), dir, { recursive: true });
+    return spawnSync(process.execPath, [cli, 'check', ...flags], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, NODE_OPTIONS: reportThreads },
+    });
+  };
+
+  it('reads files in as many threads as it is given, one by default, and reports the same findings', () => {
+    const [one, three] = [check(), check('--threads', '3')];
+    assert.equal(one.stderr, '');
+    assert.equal(three.stderr, 'thread;thread;');
+    assert.deepEqual([three.status, three.stdout], [one.status, one.stdout]);
+  });
+
+  it('refuses anything but a whole number of 1 or more', () => {
+    for (const threads of ['0', '1.5', 'auto', '']) {
+      const run = check(`--threads=${threads}`);
+      assert.equal(run.status, 2);
+      assert.equal(run.stderr, `--threads takes a whole number of 1 or more, not ${threads || "''"}\n`);
+    }
+  });
+});
+
 describe('warp diff --since-last-run', () => {
   let dir: string;
   const commit = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });

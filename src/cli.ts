@@ -26,9 +26,9 @@ import { modelJson, modelText } from './adapters/reporters/model.ts';
 import { failing, type Report } from './adapters/reporters/report.ts';
 
 const usage = `usage:
-  warp check [--config <file>] [--reporter <name>] [--fail]
-  warp diff <base>[..<head> | ...<head>] [--since-last-run] [--config <file>] [--reporter <name>] [--fail]
-  warp model [--config <file>] [--rules] [--json]
+  warp check [--config <file>] [--threads <n>] [--reporter <name>] [--fail]
+  warp diff <base>[..<head> | ...<head>] [--since-last-run] [--config <file>] [--threads <n>] [--reporter <name>] [--fail]
+  warp model [--config <file>] [--threads <n>] [--rules] [--json]
 
 check   reports every finding in the working tree.
 diff    reports findings that are new or worse at <head> than at <base>, and those a loosened rule setting hides.
@@ -40,11 +40,18 @@ model   prints the modules the config finds, their descriptions, and which modul
 --config          path to the config file (default: warp.yaml)
 --reporter        ${[...reporters.keys()].join(', ')} (default: text)
 --since-last-run  with diff, compare with the last diff run that had this flag
+--threads         how many threads read files (default: 1); more can speed up a full check of a big project, but each uses more memory
 --fail            exit 1 when there are findings (check) or new or worse findings (diff)
 --rules           with model, list each module's rule settings that differ from the defaults
 --json            print the model as JSON, with every module's resolved rule settings`;
 
-type Options = { config?: string; reporter: string; fail: boolean; 'since-last-run': boolean };
+type Options = {
+  config?: string;
+  reporter: string;
+  fail: boolean;
+  'since-last-run': boolean;
+  threads: string;
+};
 type Produce = (root: string, project: ProjectCheck, resolved: Resolved) => Report;
 
 interface Resolved {
@@ -59,8 +66,8 @@ interface Resolved {
 let toolHash: string | undefined;
 const tool = (): string => (toolHash ??= toolDigest());
 
-const adaptersAt = (root: string): Adapters => {
-  const adapters = { analyzer: typescriptAnalyzer, foldersAt: diskFolders };
+const adaptersAt = (root: string, threads: number): Adapters => {
+  const adapters = { analyzer: typescriptAnalyzer(threads), foldersAt: diskFolders };
   try {
     return { ...adapters, facts: factsStore(gitDirCache(root), tool(), gitRepository(root).projectPath()) };
   } catch {
@@ -78,6 +85,7 @@ const main = async (argv: string[]): Promise<number> => {
       reporter: { type: 'string', default: 'text' },
       fail: { type: 'boolean', default: false },
       'since-last-run': { type: 'boolean', default: false },
+      threads: { type: 'string', default: '1' },
       json: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
@@ -123,8 +131,14 @@ const requireAskedVersion = (root: string): void => {
   if (problem) throw new Error(problem);
 };
 
-const checkOf = ({ root, config, rules, lines }: Resolved): ProjectCheck =>
-  projectCheck(adaptersAt(root), config, { rules, lines });
+const threadsOf = ({ threads }: Pick<Options, 'threads'>): number => {
+  if (!/^[1-9]\d*$/.test(threads))
+    throw new Error(`--threads takes a whole number of 1 or more, not ${threads || "''"}`);
+  return Number(threads);
+};
+
+const checkOf = ({ root, config, rules, lines }: Resolved, options: Options): ProjectCheck =>
+  projectCheck(adaptersAt(root, threadsOf(options)), config, { rules, lines });
 
 const run = async (options: Options, produce: Produce): Promise<number> => {
   const reporter = reporters.get(options.reporter);
@@ -133,7 +147,7 @@ const run = async (options: Options, produce: Produce): Promise<number> => {
   try {
     const resolved = await resolveConfig(options);
     if (!anyRuleOn(resolved.config)) console.error(nothingOn(resolved.config.file));
-    const report = placed(resolved, () => produce(resolved.root, checkOf(resolved), resolved));
+    const report = placed(resolved, () => produce(resolved.root, checkOf(resolved, options), resolved));
     const output = reporter.render(report, { toolVersion: version(), projectPath: projectPathOf(resolved.root) });
     if (output) console.log(output);
     if (reporter.renderFailure) lastFailure().forget();
@@ -175,7 +189,7 @@ const printModel = async (options: ModelOptions): Promise<number> => {
   try {
     const resolved = await resolveConfig(options);
     const { root, config, rules } = resolved;
-    const { model } = placed(resolved, () => modelProject(adaptersAt(root), root, config));
+    const { model } = placed(resolved, () => modelProject(adaptersAt(root, threadsOf(options)), root, config));
     const settings = rulesOf(config, model, rules);
     console.log(options.json ? modelJson(model, settings) : modelText(model, options.rules ? settings : undefined));
     return 0;

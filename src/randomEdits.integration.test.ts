@@ -38,7 +38,7 @@ const facts = (texts: ReadonlyMap<string, string>, saved?: CachedFacts) => {
   let written: CachedFacts | undefined;
   const files = new Map([...texts].map(([file, text]) => [join(root, file), text]));
   const overlay = { files, removed: new Set<string>(), folders: new Set<string>() };
-  const found = projectFacts(() => typescriptAnalyzer.open(root, ['tsconfig.json'], overlay), {
+  const found = projectFacts(() => typescriptAnalyzer().open(root, ['tsconfig.json'], overlay), {
     read: () => saved,
     write: (cached) => (written = cached),
   });

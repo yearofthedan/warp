@@ -11,7 +11,7 @@ let root: string;
 let saved: CachedFacts | undefined;
 const store: FactsStore = { read: () => saved, write: (facts) => (saved = structuredClone(facts)) };
 
-const analyze = (facts?: FactsStore) => projectFacts(() => typescriptAnalyzer.open(root, ['tsconfig.json']), facts);
+const analyze = (facts?: FactsStore) => projectFacts(() => typescriptAnalyzer().open(root, ['tsconfig.json']), facts);
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'warp-facts-'));

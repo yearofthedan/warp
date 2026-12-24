@@ -49,7 +49,10 @@ const opened = (current: ReadonlyMap<string, string> = hashes) => {
       seen.asked.push(...files);
       const readable = files.filter((file) => !file.endsWith('.d.ts'));
       return new Map(
-        readable.map((file) => [file, { specifiers: ['new'], syntaxOf: [], declaredIn: [], facts: facts(file, 2) }]),
+        readable.map((file) => [
+          file,
+          { specifiers: ['new'], syntaxOf: [], declaredIn: [], shape: { hash: 'shape' }, facts: facts(file, 2) },
+        ]),
       );
     },
     shapes: (files) => {
