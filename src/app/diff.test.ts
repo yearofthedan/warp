@@ -189,7 +189,7 @@ describe('diffProject anchoring', () => {
 });
 
 describe('diffProject loosened settings', () => {
-  const setup = () => {
+  const setup = (config: unknown = {}) => {
     const entries = new Map<string, Finding[]>();
     const cache: FindingsCache = {
       get: (key) => entries.get(key),
@@ -212,7 +212,7 @@ describe('diffProject loosened settings', () => {
     };
     const hidden: Record<string, Finding[]> = {};
     const project: ProjectCheck = {
-      config: {},
+      config,
       requiredFile: 'tsconfig.json',
       check: () => [],
       loosened: (root, base, overlay) =>
@@ -255,6 +255,14 @@ describe('diffProject loosened settings', () => {
     assert.deepEqual(run('gone'), []);
     assert.deepEqual(run('broken'), []);
     assert.deepEqual(run('HEAD', false, false), []);
+  });
+
+  it('does not check again when the config is the one at the base', () => {
+    const { run, hidden } = setup({ from: 'sha-HEAD' });
+    hidden['/work sha-HEAD'] = [finding('hidden')];
+    hidden['/work sha-other'] = [finding('hidden')];
+    assert.deepEqual(run('HEAD'), []);
+    assert.deepEqual(keys(run('other')), ['hidden']);
   });
 
   it('reports each once since the last run', () => {
