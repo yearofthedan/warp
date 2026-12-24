@@ -1,6 +1,6 @@
 import type { Report } from './report.ts';
-import { actionable, ruleDocs } from './reporter.ts';
-import { diffLines, diffSummary, line } from './lines.ts';
+import { docsLines } from './reporter.ts';
+import { diffSummary, line, marked } from './lines.ts';
 
 export const shownFindings = 20;
 export const shownChars = 500;
@@ -10,16 +10,12 @@ export const agentContext = (report: Report): string => {
     report.mode === 'diff'
       ? [
           'New or worse architecture fitness findings. Address them if this edit caused them:',
-          ...shown(diffLines(report.delta)),
+          ...shown(marked(report.delta).map(([, text]) => text)),
           '',
           diffSummary(report.delta),
         ]
       : ['Architecture fitness findings:', ...shown(report.findings.map(line))];
-  const docs = ruleDocs(actionable(report));
-  return [
-    ...body,
-    ...(docs.length === 0 ? [] : ['', 'Rule docs:', ...docs.map(([rule, url]) => `- ${rule}: ${url}`)]),
-  ].join('\n');
+  return [...body, ...docsLines(report)].join('\n');
 };
 
 const shown = (lines: string[]): string[] => [

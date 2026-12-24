@@ -48,9 +48,15 @@ warp check
 
 ```text stdout
 src/domain/order.ts:4 [overshared-export] cancelOrder, exported by src/domain, is used across 3 boundaries: src/app, src/jobs and src/ui. Its limit here is 2. Give its consumers one way in, such as a function that does the work they repeat with it.
+  src/app: src/app/main.ts:3
+  src/jobs: src/jobs/expire.ts:3
+  src/ui: src/ui/cart.ts:3
 
 By rule and module:
   overshared-export  src/domain  1
+
+Rule docs:
+- overshared-export: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/overshared-export/README.md
 
 1 finding
 ```

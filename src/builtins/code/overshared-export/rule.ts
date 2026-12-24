@@ -1,7 +1,7 @@
 import type { Declared, FileFacts } from '../../../domain/facts/facts.ts';
 import type { Model, ModuleView } from '../../../domain/model/resolve.ts';
 import { type Finding, type ProjectRule, type Site, wholeNumberOptions } from '../../../domain/rules/rule.ts';
-import { crossed, listed } from '../../boundaries.ts';
+import { crossed, listed, usesOf } from '../../boundaries.ts';
 
 const id = 'overshared-export';
 const defaults = { max: 3 };
@@ -72,6 +72,7 @@ const finding = ({ file, name, consumers }: Export, module: ModuleView, line: nu
       `${name}, exported by ${module.id}, is used across ${consumers.size} boundaries: ${listed(boundaries)}. ` +
       `Its limit here is ${max}. Give its consumers one way in, such as a function that does the work they repeat with it.`,
     sites: [...consumers.values()].map(([first]) => first!).toSorted((a, b) => a.file.localeCompare(b.file)),
+    uses: usesOf(consumers),
     parts: boundaries,
     details: {
       module: module.id,

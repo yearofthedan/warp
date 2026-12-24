@@ -39,5 +39,8 @@ src/area/a/a.ts:1 [import-outside-reach] src/area/a/a.ts (logic of comp src/area
 By rule and module:
   import-outside-reach  src/area/a:logic  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+
 1 finding
 ```

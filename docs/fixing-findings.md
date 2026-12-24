@@ -18,7 +18,11 @@ src/utils/slug.ts:1 [import-outside-reach] src/utils/slug.ts (project.utils src/
 | Why | `outside utils's reach` | Why the config refuses the import. |
 | Fixes | `Move the code that needs it … add db to project.utils.dependencies (warp.yaml:4).` | The code fix, then the config change that would let the import through. When no config change would, the message says so. |
 
-`diff` puts `new:` or `worse (was N):` in front of the line.
+A finding about who uses or imports what, from `overshared-export`, `scattered-use`, `too-many-dependencies` or
+`duplicated-join`, lists the uses below it by module, each with its file and line. Before the total, the run links the
+page of each rule that reported something.
+
+`diff` puts `new:` or `worse (was N):` in front of the finding's line.
 
 ## Read it as a question about the design
 
@@ -38,6 +42,10 @@ For example, `overshared-export` flags a member of the `Order` class:
 
 ```text
 src/orders/order.ts:3 [overshared-export] Order#items, exported by src/orders, is used across 4 boundaries: src/billing, src/invoices, src/reports and src/shipping. Its limit here is 3. Give its consumers one way in, such as a function that does the work they repeat with it.
+  src/billing: src/billing/charge.ts:8
+  src/invoices: src/invoices/render.ts:21
+  src/reports: src/reports/orderHistory.ts:5
+  src/shipping: src/shipping/parcel.ts:12
 ```
 
 Its four consumers don't all need the same thing:

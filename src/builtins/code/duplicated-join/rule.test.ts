@@ -99,6 +99,34 @@ describe('duplicated-join', () => {
           { file: 'cart/cart.ts', line: 4 },
           { file: 'orders/orders.ts', line: 6 },
         ],
+        uses: [
+          {
+            module: 'cart',
+            sites: [
+              {
+                file: 'cart/cart.ts',
+                line: 4,
+              },
+              {
+                file: 'cart/cart.ts',
+                line: 8,
+              },
+              {
+                file: 'cart/total.ts',
+                line: 2,
+              },
+            ],
+          },
+          {
+            module: 'orders',
+            sites: [
+              {
+                file: 'orders/orders.ts',
+                line: 6,
+              },
+            ],
+          },
+        ],
         parts: ['cart', 'orders'],
         details: {
           owners: ['domain'],

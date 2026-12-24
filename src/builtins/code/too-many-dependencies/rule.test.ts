@@ -122,6 +122,26 @@ describe('too-many-dependencies', () => {
             line: 8,
           },
         ],
+        uses: [
+          {
+            module: 'domain',
+            sites: [
+              {
+                file: 'shell/main.ts',
+                line: 8,
+              },
+            ],
+          },
+          {
+            module: 'strings',
+            sites: [
+              {
+                file: 'shell/main.ts',
+                line: 7,
+              },
+            ],
+          },
+        ],
         parts: ['domain', 'strings'],
         details: {
           module: 'shell',
@@ -159,6 +179,39 @@ describe('too-many-dependencies', () => {
           {
             file: 'ui/card/card.ts',
             line: 5,
+          },
+        ],
+        uses: [
+          {
+            module: 'domain',
+            sites: [
+              {
+                file: 'ui/card/card.ts',
+                line: 3,
+              },
+              {
+                file: 'ui/page.ts',
+                line: 1,
+              },
+            ],
+          },
+          {
+            module: 'icons',
+            sites: [
+              {
+                file: 'ui/card/card.ts',
+                line: 2,
+              },
+            ],
+          },
+          {
+            module: 'strings',
+            sites: [
+              {
+                file: 'ui/card/card.ts',
+                line: 5,
+              },
+            ],
           },
         ],
         parts: ['domain', 'icons', 'strings'],
@@ -206,6 +259,44 @@ describe('too-many-dependencies', () => {
           {
             file: 'ui/card/card.ts',
             line: 9,
+          },
+        ],
+        uses: [
+          {
+            module: 'domain',
+            sites: [
+              {
+                file: 'ui/card/card.ts',
+                line: 3,
+              },
+            ],
+          },
+          {
+            module: 'icons',
+            sites: [
+              {
+                file: 'ui/card/card.ts',
+                line: 2,
+              },
+            ],
+          },
+          {
+            module: 'strings',
+            sites: [
+              {
+                file: 'ui/card/card.ts',
+                line: 5,
+              },
+            ],
+          },
+          {
+            module: 'ui/theme',
+            sites: [
+              {
+                file: 'ui/card/card.ts',
+                line: 9,
+              },
+            ],
           },
         ],
         parts: ['domain', 'icons', 'strings', 'ui/theme'],

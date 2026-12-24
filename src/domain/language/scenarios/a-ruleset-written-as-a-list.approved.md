@@ -55,5 +55,10 @@ By rule and module:
   import-outside-reach  src/domain    1
   module-cycle          src/adapters  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+- file-cycle: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/file-cycle/README.md
+- module-cycle: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/module-cycle/README.md
+
 3 findings
 ```

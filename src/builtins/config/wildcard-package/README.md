@@ -33,6 +33,8 @@ project:
 
 Replace the glob with the packages the finding lists.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 - A scoped glob such as `'npm:@aws-sdk/*'` names one vendor and passes.

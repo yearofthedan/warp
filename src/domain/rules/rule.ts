@@ -9,6 +9,11 @@ export interface Site {
   line: number;
 }
 
+export interface ModuleUses {
+  module: string;
+  sites: Site[];
+}
+
 export interface Loosening {
   rule: string;
   module: string;
@@ -26,6 +31,7 @@ export interface Finding {
   message: string;
   docs?: string;
   sites?: Site[];
+  uses?: ModuleUses[];
   parts?: string[];
   details?: unknown;
   loosened?: Loosening;

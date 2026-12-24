@@ -1,13 +1,13 @@
 import type { Delta } from '../../domain/rules/diff.ts';
 import type { Finding } from '../../domain/rules/rule.ts';
 
-export const diffLines = (delta: Delta): string[] => [
-  ...delta.added.map((finding) => `new: ${line(finding)}`),
-  ...delta.worsened.map((finding) => `worse (was ${finding.was}): ${line(finding)}`),
-  ...delta.loosened.map(
-    (finding) =>
-      `loosened: ${line(finding)} (${finding.rule} ${finding.loosened!.change} at ${finding.loosened!.module})`,
-  ),
+export const marked = (delta: Delta): [Finding, string][] => [
+  ...delta.added.map((finding): [Finding, string] => [finding, `new: ${line(finding)}`]),
+  ...delta.worsened.map((finding): [Finding, string] => [finding, `worse (was ${finding.was}): ${line(finding)}`]),
+  ...delta.loosened.map((finding): [Finding, string] => [
+    finding,
+    `loosened: ${line(finding)} (${finding.rule} ${finding.loosened!.change} at ${finding.loosened!.module})`,
+  ]),
 ];
 
 export const diffSummary = (delta: Delta): string =>

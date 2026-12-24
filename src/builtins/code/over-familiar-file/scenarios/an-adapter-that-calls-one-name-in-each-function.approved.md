@@ -49,5 +49,8 @@ src/shop/client.ts:1 [over-familiar-file] src/shop/payments.ts is the only file 
 By rule and module:
   over-familiar-file  src  1
 
+Rule docs:
+- over-familiar-file: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/over-familiar-file/README.md
+
 1 finding
 ```

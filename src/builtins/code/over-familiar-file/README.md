@@ -66,6 +66,8 @@ export const moveTo = (graph: Graph, id: string) => {
 If joining them sets off [`unrelated-file-parts`](../unrelated-file-parts/README.md), the groups it names are a better
 place to cut.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 - Functions, classes and constants count. Types and re-exports don't.

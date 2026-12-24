@@ -50,6 +50,8 @@ named for what it decides. Then return early, or replace branches with a lookup.
 
 Moving a block out only to lower the score splits one idea across two places, which is harder to follow.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 The score is SonarSource's cognitive complexity, for each outermost function with its nested functions counted in:

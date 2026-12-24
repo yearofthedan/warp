@@ -71,7 +71,7 @@ file's names have one other file as their only user.
 
 ## Findings
 
-The `text` reporter prints a finding's location, rule and message. The `json` reporter gives every field:
+The `text` reporter prints a finding's location, rule, message and uses. The `json` reporter gives every field:
 
 ```json
 {
@@ -82,7 +82,7 @@ The `text` reporter prints a finding's location, rule and message. The `json` re
   "value": 1,
   "message": "src/utils/slug.ts (project.utils src/utils) imports src/db/client.ts (project.db src/db), which is outside utils's reach. ...",
   "details": { "from": "src/utils", "to": "src/db", "reason": "not-in-dependencies", "edges": ["..."] },
-  "docs": "https://github.com/yearofthedan/warp/blob/main/src/builtins/config/import-outside-reach/README.md",
+  "docs": "https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md",
   "module": "src/utils"
 }
 ```
@@ -96,7 +96,8 @@ The `text` reporter prints a finding's location, rule and message. The `json` re
 | `limit` | For a rule with a threshold, the one the value passed. |
 | `message` | What is wrong and how to fix it, in one line. |
 | `details` | The same facts as data, for an agent or a tool. Its fields differ by rule. |
-| `docs` | The rule's page. |
+| `docs` | The rule's page, as it was in the version that ran. |
 | `module` | The module of the finding's file, a test module for a test file. |
 | `sites` | For a finding with more than one place to fix it, such as a loop: each place. |
+| `uses` | For a finding about who uses or imports what: each `module` it names, with the `sites` of its uses. |
 | `parts` | For a finding that can grow, such as a loop: what it is made of. |

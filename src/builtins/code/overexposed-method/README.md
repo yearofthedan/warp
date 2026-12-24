@@ -59,6 +59,8 @@ When an interface or base class in the project declares the method, take it off 
 method by name without a type that declares it, add the name to `ignore`. If a framework calls it because of a decorator,
 add the decorator to `ignoreDecorators`.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 - A method that nothing calls, or that only tests call, is dead: [`dead-method`](../dead-method/README.md) reports it.

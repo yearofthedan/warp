@@ -47,6 +47,8 @@ export function timed(run: () => void) {
 
 Move each group the message names into a function of its own.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 The measure is LCOM4, as in [`unrelated-file-parts`](../unrelated-file-parts/README.md), over the statements of the

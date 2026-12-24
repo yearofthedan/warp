@@ -65,5 +65,8 @@ src/domain/order.test.ts:2 [import-outside-reach] src/domain/order.test.ts (test
 By rule and module:
   import-outside-reach  src/domain:unit  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+
 1 finding
 ```

@@ -1,7 +1,16 @@
 import type { FileFacts } from '../../../domain/facts/facts.ts';
 import type { Model, ModuleView } from '../../../domain/model/resolve.ts';
 import type { Finding, ProjectRule, Site } from '../../../domain/rules/rule.ts';
-import { crossed, ignored, limitOptions, type LimitOptions, listed, within } from '../../boundaries.ts';
+import {
+  byPlace,
+  crossed,
+  ignored,
+  limitOptions,
+  type LimitOptions,
+  listed,
+  usesOf,
+  within,
+} from '../../boundaries.ts';
 
 const id = 'too-many-dependencies';
 const defaults: LimitOptions = { max: 4, ignore: [] };
@@ -52,8 +61,6 @@ const productionImports = (model: Model, files: readonly FileFacts[]): Import[] 
     );
 };
 
-const byPlace = (a: Site, b: Site): number => a.file.localeCompare(b.file) || a.line - b.line;
-
 const finding = (model: Model, module: ModuleView, boundaries: Map<ModuleView, Site[]>, max: number): Finding => {
   const named = [...boundaries.keys()].map((boundary) => boundary.id).sort();
   const sites = [...boundaries.values()].map(([first]) => first!).toSorted(byPlace);
@@ -74,6 +81,7 @@ const finding = (model: Model, module: ModuleView, boundaries: Map<ModuleView, S
       `${module.id} imports across ${boundaries.size} boundaries: ${listed(named)}. Its limit here is ${max}. ` +
       'Split it along what each part depends on, or reach some of them through one module.',
     sites,
+    uses: usesOf(boundaries),
     parts: named,
     details: {
       module: module.id,

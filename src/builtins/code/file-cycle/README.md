@@ -36,6 +36,8 @@ export const price = (id: string) => (id === '' ? 0 : 1);
 
 Move what both files need into a file they both import, or invert one import.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 A set of files that all reach each other is one finding, whose value is the number of imports among them. `check` shows

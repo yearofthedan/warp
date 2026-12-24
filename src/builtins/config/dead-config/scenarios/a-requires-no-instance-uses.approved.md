@@ -49,5 +49,8 @@ warp.yaml:11 [dead-config] card.requires names log, but nothing in src/cards/a, 
 By rule and module:
   dead-config  warp.yaml  1
 
+Rule docs:
+- dead-config: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/dead-config/README.md
+
 1 finding
 ```

@@ -49,9 +49,14 @@ warp check
 
 ```text stdout
 src/fixes/fixes.ts:4 [duplicated-join] 2 modules each match (DirModuleData | FilesModuleData).name against ModuleRef.module: src/fixes and src/rules. They each do the same coordination of src/config's data by hand, so each must change when it does, and the copies can drift apart. src/config should offer it, as a function or a field that holds the answer, for each to call.
+  src/fixes: src/fixes/fixes.ts:4
+  src/rules: src/rules/unused.ts:4
 
 By rule and module:
   duplicated-join  src/fixes  1
+
+Rule docs:
+- duplicated-join: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/duplicated-join/README.md
 
 1 finding
 ```

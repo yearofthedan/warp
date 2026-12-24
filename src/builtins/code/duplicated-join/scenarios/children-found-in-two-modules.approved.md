@@ -49,9 +49,14 @@ warp check
 
 ```text stdout
 src/outline/outline.ts:3 [duplicated-join] 2 modules each match Piece.id against Piece.parent: src/outline and src/tree. They each do the same coordination of src/domain's data by hand, so each must change when it does, and the copies can drift apart. src/domain should offer it, as a function or a field that holds the answer, for each to call.
+  src/outline: src/outline/outline.ts:3
+  src/tree: src/tree/tree.ts:4
 
 By rule and module:
   duplicated-join  src/outline  1
+
+Rule docs:
+- duplicated-join: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/duplicated-join/README.md
 
 1 finding
 ```

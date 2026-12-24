@@ -32,5 +32,9 @@ By rule and module:
   file-cycle    src/domain  1
   module-cycle  src/domain  1
 
+Rule docs:
+- file-cycle: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/file-cycle/README.md
+- module-cycle: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/module-cycle/README.md
+
 2 findings
 ```

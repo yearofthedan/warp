@@ -67,7 +67,11 @@ export const readScenario = (text: string, path: string): Scenario => {
 const block = (info: string, body: string) => `\n\`\`\`${info}\n${body}\n\`\`\`\n`;
 
 export const printed = (scenario: Scenario, run: Run, root: string): string => {
-  const clean = (text: string) => text.replaceAll(root, '<project>').trimEnd();
+  const clean = (text: string) =>
+    text
+      .replaceAll(root, '<project>')
+      .replaceAll(/warp-v\d+\.\d+\.\d+/g, 'warp-v<version>')
+      .trimEnd();
   const stdout = clean(run.stdout);
   const stderr = clean(run.stderr);
   return [

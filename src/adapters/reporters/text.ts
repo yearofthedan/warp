@@ -1,21 +1,23 @@
 import type { Delta } from '../../domain/rules/diff.ts';
 import type { Finding } from '../../domain/rules/rule.ts';
-import { count, diffLines, diffSummary, escaped, line } from './lines.ts';
-import type { Reporter } from './reporter.ts';
+import { count, diffSummary, escaped, line, marked } from './lines.ts';
+import { docsLines, type Reporter } from './reporter.ts';
 
 export const textReporter: Reporter = {
   id: 'text',
-  render: (report) => (report.mode === 'check' ? checkText(report.findings) : diffText(report.delta)),
+  render: (report) =>
+    report.mode === 'check' ? checkText(report.findings, docsLines(report)) : diffText(report.delta, docsLines(report)),
 };
 
-const checkText = (findings: Finding[]): string =>
+const checkText = (findings: Finding[], docs: string[]): string =>
   findings.length === 0
     ? 'No findings.'
     : [
-        ...findings.map(line),
+        ...findings.flatMap((finding) => [line(finding), ...useLines(finding)]),
         '',
         'By rule and module:',
         ...summary(findings),
+        ...docs,
         '',
         count(findings.length, 'finding'),
       ].join('\n');
@@ -34,7 +36,19 @@ const summary = (findings: Finding[]): string[] => {
   );
 };
 
-const diffText = (delta: Delta): string => {
-  const lines = diffLines(delta);
-  return [...lines, ...(lines.length > 0 ? [''] : []), diffSummary(delta)].join('\n');
+const diffText = (delta: Delta, docs: string[]): string => {
+  const lines = marked(delta).flatMap(([finding, text]) => [text, ...useLines(finding)]);
+  return [...lines, ...docs, ...(lines.length > 0 ? [''] : []), diffSummary(delta)].join('\n');
 };
+
+const shownModules = 10;
+const shownUses = 3;
+
+const useLines = ({ uses = [] }: Finding): string[] => [
+  ...uses.slice(0, shownModules).map(({ module, sites }) => {
+    const places = sites.slice(0, shownUses).map(({ file, line }) => `${file}:${line}`);
+    const more = sites.length > shownUses ? ` and ${sites.length - shownUses} more` : '';
+    return escaped(`  ${module}: ${places.join(', ')}${more}`);
+  }),
+  ...(uses.length > shownModules ? [`  and ${count(uses.length - shownModules, 'more module')}`] : []),
+];

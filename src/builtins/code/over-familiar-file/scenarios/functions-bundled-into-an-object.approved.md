@@ -36,5 +36,8 @@ src/cards/cards.ts:4 [over-familiar-file] src/app.ts is the only file that uses 
 By rule and module:
   over-familiar-file  src/cards  1
 
+Rule docs:
+- over-familiar-file: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/over-familiar-file/README.md
+
 1 finding
 ```

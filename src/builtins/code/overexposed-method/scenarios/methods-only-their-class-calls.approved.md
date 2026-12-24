@@ -48,5 +48,8 @@ src/orders/order.ts:8 [overexposed-method] Order.rate in src/orders/order.ts is 
 By rule and module:
   overexposed-method  src/orders  2
 
+Rule docs:
+- overexposed-method: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/overexposed-method/README.md
+
 2 findings
 ```

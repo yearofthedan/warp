@@ -42,5 +42,8 @@ src/ui/helpers.ts:1 [unclaimed-file] src/ui/helpers.ts is in no module of src/ui
 By rule and module:
   unclaimed-file  src/ui  1
 
+Rule docs:
+- unclaimed-file: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unclaimed-file/README.md
+
 1 finding
 ```

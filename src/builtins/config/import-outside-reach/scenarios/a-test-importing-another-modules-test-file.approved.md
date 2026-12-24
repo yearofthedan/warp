@@ -47,5 +47,9 @@ By rule and module:
   dead-config           warp.yaml     1
   import-outside-reach  src/ui:tests  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+- dead-config: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/dead-config/README.md
+
 2 findings
 ```

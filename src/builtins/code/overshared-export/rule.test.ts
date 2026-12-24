@@ -128,6 +128,39 @@ describe('overshared-export', () => {
           { file: 'jobs/expire.ts', line: 2 },
           { file: 'ui/cart/cart.ts', line: 3 },
         ],
+        uses: [
+          {
+            module: 'app',
+            sites: [
+              {
+                file: 'app/main.ts',
+                line: 5,
+              },
+            ],
+          },
+          {
+            module: 'jobs',
+            sites: [
+              {
+                file: 'jobs/expire.ts',
+                line: 2,
+              },
+            ],
+          },
+          {
+            module: 'ui',
+            sites: [
+              {
+                file: 'ui/cart/cart.ts',
+                line: 3,
+              },
+              {
+                file: 'ui/orders/orders.ts',
+                line: 1,
+              },
+            ],
+          },
+        ],
         parts: ['app', 'jobs', 'ui'],
         details: {
           module: 'domain',
@@ -155,6 +188,39 @@ describe('overshared-export', () => {
           { file: 'jobs/expire.ts', line: 2 },
           { file: 'ui/cart/cart.ts', line: 3 },
         ],
+        uses: [
+          {
+            module: 'app',
+            sites: [
+              {
+                file: 'app/main.ts',
+                line: 5,
+              },
+            ],
+          },
+          {
+            module: 'jobs',
+            sites: [
+              {
+                file: 'jobs/archive.ts',
+                line: 1,
+              },
+              {
+                file: 'jobs/expire.ts',
+                line: 2,
+              },
+            ],
+          },
+          {
+            module: 'ui',
+            sites: [
+              {
+                file: 'ui/cart/cart.ts',
+                line: 3,
+              },
+            ],
+          },
+        ],
         parts: ['app', 'jobs', 'ui'],
         details: {
           module: 'domain',
@@ -181,6 +247,35 @@ describe('overshared-export', () => {
           { file: 'app/main.ts', line: 6 },
           { file: 'jobs/archive.ts', line: 1 },
           { file: 'ui/orders/orders.ts', line: 2 },
+        ],
+        uses: [
+          {
+            module: 'app',
+            sites: [
+              {
+                file: 'app/main.ts',
+                line: 6,
+              },
+            ],
+          },
+          {
+            module: 'jobs',
+            sites: [
+              {
+                file: 'jobs/archive.ts',
+                line: 1,
+              },
+            ],
+          },
+          {
+            module: 'ui',
+            sites: [
+              {
+                file: 'ui/orders/orders.ts',
+                line: 2,
+              },
+            ],
+          },
         ],
         parts: ['app', 'jobs', 'ui'],
         details: {

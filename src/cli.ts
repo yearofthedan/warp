@@ -9,7 +9,7 @@ import { type ConfigLines, placeProblems } from './app/configLines.ts';
 import { factsStore } from './adapters/git/factsStore.ts';
 import { failures } from './app/failures.ts';
 import { diffProject, parseRange } from './app/diff.ts';
-import { warp } from './builtins/index.ts';
+import { documented, warp } from './builtins/index.ts';
 import { findConfig, parseConfig, yamlConfig } from './adapters/config/loadConfig.ts';
 import { askedVersion } from './adapters/package/askedVersion.ts';
 import { toolDigest } from './adapters/git/toolDigest.ts';
@@ -105,7 +105,7 @@ const resolveConfig = async (options: Omit<Options, 'reporter' | 'fail' | 'since
   const root = dirname(configFile);
   requireAskedVersion(root);
   const source = yamlConfig(configFile);
-  const loaded = await loadConfig(source, { builtins: warp });
+  const loaded = await loadConfig(source, { builtins: documented(warp, version()) });
   for (const tsconfig of loaded.config.tsconfig.filter((path) => !existsSync(join(root, path))))
     throw new ConfigError(
       placeProblems(

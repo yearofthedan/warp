@@ -60,5 +60,8 @@ By rule and module:
   import-outside-reach  src/orders:tests         1
   import-outside-reach  src/test-helpers/runner  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+
 2 findings
 ```

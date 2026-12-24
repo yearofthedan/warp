@@ -41,5 +41,8 @@ src/orders/total.ts:4 [dead-export] src/orders/total.ts exports rounded, but onl
 By rule and module:
   dead-export  src/orders  2
 
+Rule docs:
+- dead-export: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/dead-export/README.md
+
 2 findings
 ```

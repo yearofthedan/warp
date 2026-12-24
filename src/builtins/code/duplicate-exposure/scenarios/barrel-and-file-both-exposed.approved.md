@@ -33,5 +33,8 @@ src/domain/index.ts:1 [duplicate-exposure] src/domain/index.ts (project.domain s
 By rule and module:
   duplicate-exposure  src/domain  1
 
+Rule docs:
+- duplicate-exposure: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/duplicate-exposure/README.md
+
 1 finding
 ```

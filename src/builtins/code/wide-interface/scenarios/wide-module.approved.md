@@ -41,5 +41,8 @@ src/orders/order.ts:1 [wide-interface] src/orders offers 3 names that other modu
 By rule and module:
   wide-interface  src/orders  1
 
+Rule docs:
+- wide-interface: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/wide-interface/README.md
+
 1 finding
 ```

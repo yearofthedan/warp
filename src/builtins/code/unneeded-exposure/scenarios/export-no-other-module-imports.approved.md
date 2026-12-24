@@ -41,5 +41,8 @@ src/billing/index.ts:1 [unneeded-exposure] src/billing/index.ts exports reissue 
 By rule and module:
   unneeded-exposure  src/billing  1
 
+Rule docs:
+- unneeded-exposure: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/unneeded-exposure/README.md
+
 1 finding
 ```

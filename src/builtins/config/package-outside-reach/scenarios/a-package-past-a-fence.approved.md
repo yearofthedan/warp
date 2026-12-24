@@ -34,5 +34,8 @@ src/adapters/queue/queue.ts:1 [package-outside-reach] src/adapters/queue/queue.t
 By rule and module:
   package-outside-reach  src/adapters/queue  1
 
+Rule docs:
+- package-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/package-outside-reach/README.md
+
 1 finding
 ```

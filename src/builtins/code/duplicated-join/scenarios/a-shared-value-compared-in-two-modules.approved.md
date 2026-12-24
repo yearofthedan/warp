@@ -44,9 +44,14 @@ warp check
 
 ```text stdout
 src/editor/editor.ts:4 [duplicated-join] 2 modules each match Customer.id against Order.customerId: src/editor and src/sidebar. They each do the same coordination of src/orders's data by hand, so each must change when it does, and the copies can drift apart. src/orders should offer it, as a function or a field that holds the answer, for each to call.
+  src/editor: src/editor/editor.ts:4
+  src/sidebar: src/sidebar/sidebar.ts:4
 
 By rule and module:
   duplicated-join  src/editor  1
+
+Rule docs:
+- duplicated-join: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/code/duplicated-join/README.md
 
 1 finding
 ```

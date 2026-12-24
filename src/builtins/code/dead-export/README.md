@@ -44,6 +44,8 @@ export const total = (net: number) => net * 1.2;
 If something outside the project uses it, such as a tool that loads the file by its path, write `public: true` on its
 module.
 
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
+
 ## What counts
 
 - A production export that both tests and its own file use isn't reported: the code is in use, and the tests need the

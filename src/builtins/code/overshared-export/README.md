@@ -32,6 +32,9 @@ import { cancelOrder } from '../domain/order.ts';
 
 ```text
 src/domain/order.ts:4 [overshared-export] cancelOrder, exported by src/domain, is used across 3 boundaries: src/app, src/jobs and src/ui. Its limit here is 2. Give its consumers one way in, such as a function that does the work they repeat with it.
+  src/app: src/app/main.ts:3
+  src/jobs: src/jobs/expire.ts:3
+  src/ui: src/ui/cart.ts:3
 ```
 
 Correct code: one use case fronts the domain, and the layers call it.
@@ -46,6 +49,8 @@ export const cancel = (id: string) => cancelOrder(load(id));
 
 Give the consumers one way in, such as an application use case, and narrow who reaches the exporter. When
 several consumers build the same thing from the value, have its module offer that instead.
+
+[Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
 
 ## What counts
 

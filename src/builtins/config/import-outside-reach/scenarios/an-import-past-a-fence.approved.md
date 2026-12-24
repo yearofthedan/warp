@@ -39,5 +39,8 @@ src/adapters/db/db.ts:2 [import-outside-reach] src/adapters/db/db.ts (project.ad
 By rule and module:
   import-outside-reach  src/adapters/db  1
 
+Rule docs:
+- import-outside-reach: https://github.com/yearofthedan/warp/blob/warp-v<version>/src/builtins/config/import-outside-reach/README.md
+
 1 finding
 ```
