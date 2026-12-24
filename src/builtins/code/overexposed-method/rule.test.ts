@@ -32,6 +32,7 @@ const facts = (path: string, { classes = [], mentions = [] }: Code): FileFacts =
   classes,
   chains: [],
   joins: [],
+  routes: [],
   exports: [],
   mentions,
 });
