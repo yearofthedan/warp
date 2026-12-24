@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vite-plus/test';
 import type { ImportEdge, FileFacts } from '../domain/facts/facts.ts';
-import type { CachedFacts, CachedFile } from './ports.ts';
+import type { CachedFacts, CachedFile, Shape, ShapesOf } from './ports.ts';
 import { freshFacts } from './freshFacts.ts';
 
 const facts = (file: string, imports: Partial<ImportEdge>[] = []): FileFacts => ({
@@ -22,7 +22,14 @@ const facts = (file: string, imports: Partial<ImportEdge>[] = []): FileFacts => 
 
 const cachedFile = (file: string, specifiers: string[], imports: Partial<ImportEdge>[] = []): [string, CachedFile] => [
   file,
-  { hash: 'v1', specifiers, facts: facts(file, imports) },
+  {
+    hash: 'v1',
+    shape: { hash: 'v1' },
+    specifiers,
+    syntaxOf: file === 'src/leaf.ts' ? ['src/core.ts'] : [],
+    declaredIn: file === 'src/slash.ts' ? ['src/lib/up.ts'] : [],
+    facts: facts(file, imports),
+  },
 ];
 
 const cached: CachedFacts = {
@@ -43,13 +50,15 @@ const cached: CachedFacts = {
 const unchanged = Object.keys(cached.files).map((file) => [file, 'v1'] as const);
 const analyzed = Object.keys(cached.files).filter((file) => cached.files[file]!.facts);
 
-const stale = (changes: Record<string, string | null> = {}, digest = 'config') => {
+const reshaped: ShapesOf = (files) => new Map(files.map((file) => [file, { hash: 'v2' }]));
+
+const stale = (changes: Record<string, string | null> = {}, digest = 'config', shapesOf = reshaped) => {
   const hashes = new Map<string, string>(unchanged);
   for (const [file, hash] of Object.entries(changes)) {
     if (hash === null) hashes.delete(file);
     else hashes.set(file, hash);
   }
-  const fresh = freshFacts(cached, { digest, hashes });
+  const fresh = freshFacts(cached, { digest, hashes }, shapesOf);
   return analyzed.filter((file) => !fresh.has(file)).sort();
 };
 
@@ -61,9 +70,33 @@ describe('freshFacts', () => {
       'src/app.ts',
       'src/core.ts',
       'src/feature.ts',
+      'src/leaf.ts',
       'src/lib/index.ts',
     ]);
     assert.deepEqual(stale({ 'src/feature.ts': 'v2' }), ['src/app.ts', 'src/feature.ts']);
+  });
+
+  it('keeps the importers of a changed file that kept its shape, except those that read its syntax', () => {
+    const sameShape: ShapesOf = (files) => new Map(files.map((file) => [file, { hash: 'v1' }]));
+    assert.deepEqual(stale({ 'src/core.ts': 'v2' }, 'config', sameShape), ['src/core.ts', 'src/leaf.ts']);
+    assert.deepEqual(stale({ 'src/lib/index.ts': 'v2' }, 'config', sameShape), ['src/lib/index.ts']);
+  });
+
+  it('drops the importers of a changed file whose shape is not known', () => {
+    assert.deepEqual(
+      stale({ 'src/feature.ts': 'v2' }, 'config', () => new Map()),
+      ['src/app.ts', 'src/feature.ts'],
+    );
+  });
+
+  it('asks for the shape of each changed or added file, and no other', () => {
+    const asked: string[] = [];
+    const hashes = new Map([...unchanged, ['src/core.ts', 'v2'], ['src/new.ts', 'v1']] as [string, string][]);
+    freshFacts(cached, { digest: 'config', hashes }, (files) => {
+      asked.push(...files);
+      return new Map();
+    });
+    assert.deepEqual(asked, ['src/core.ts', 'src/new.ts']);
   });
 
   it('drops the importers a barrel passes a name through, by the barrel it came via', () => {
@@ -98,7 +131,27 @@ describe('freshFacts', () => {
     assert.deepEqual(stale({}, 'other config'), analyzed.sort());
   });
 
+  it('drops everything when the global types a file declares change', () => {
+    const globals = { hash: 'v1', global: 'v1' };
+    const withGlobals = (file: string): CachedFacts => ({
+      ...cached,
+      files: { ...cached.files, [file]: { ...cached.files[file]!, shape: globals } },
+    });
+    const kept = (from: CachedFacts, changed: string, shape?: Shape) => {
+      const hashes = new Map<string, string>([...unchanged, [changed, 'v2']]);
+      return freshFacts(from, { digest: 'config', hashes }, () => new Map(shape ? [[changed, shape]] : [])).size;
+    };
+    assert.equal(kept(withGlobals('src/slash.ts'), 'src/slash.ts', { hash: 'v2', global: 'v2' }), 0);
+    assert.equal(kept(withGlobals('src/slash.ts'), 'src/slash.ts', { hash: 'v2' }), 0);
+    assert.equal(kept(cached, 'src/slash.ts', globals), 0);
+    assert.equal(kept(withGlobals('src/slash.ts'), 'src/slash.ts', { hash: 'v2', global: 'v1' }), analyzed.length - 1);
+  });
+
+  it('drops the files that name something a changed file declares, without importing it', () => {
+    assert.deepEqual(stale({ 'src/lib/up.ts': 'v2' }), ['src/lib/up.ts', 'src/slash.ts']);
+  });
+
   it('starts empty without a cache', () => {
-    assert.deepEqual([...freshFacts(undefined, { digest: 'config', hashes: new Map(unchanged) })], []);
+    assert.deepEqual([...freshFacts(undefined, { digest: 'config', hashes: new Map(unchanged) }, reshaped)], []);
   });
 });

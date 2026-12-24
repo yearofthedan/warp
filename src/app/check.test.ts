@@ -27,7 +27,9 @@ const analyzed = (paths: readonly string[]) => ({
     open: () => ({
       digest: 'config',
       hashes: new Map(paths.map((path) => [path, 'v1'])),
-      read: () => new Map(paths.map((path) => [path, { specifiers: [], facts: facts(path) }])),
+      read: () =>
+        new Map(paths.map((path) => [path, { specifiers: [], syntaxOf: [], declaredIn: [], facts: facts(path) }])),
+      shapes: () => new Map(),
       dispose: () => {},
     }),
   },

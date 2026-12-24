@@ -81,7 +81,11 @@ that runs it after every edit reports each new or worse finding once, after the 
 warp keeps its cache in `.git/warp-cache/`, and runs without one outside a git repository. Deleting the folder starts
 fresh.
 
-- **Facts.** A run after you edit a source file analyses only that file and those that import it. A change to a `.d.ts`
-  file redoes every file.
+- **Facts.** A run after you edit a source file analyses that file and any that depend on its code, such as a class that
+  inherits a method you edited. When the edit changes something other files can see, such as an export, a type it uses
+  or what a function returns, the run also analyses every file that imports it, directly or through others, or that uses
+  a global type built from it. In a JavaScript file, every edit counts as a change other files can see. A change to a
+  `.d.ts` file, or to a global type (one in a `declare global` or `declare module` block, or in a file with no imports
+  or exports), redoes every file.
 - **Findings.** The base's findings are kept by commit, config and warp version, so later runs against the same base
   analyse only the head. Entries unread for 30 days are deleted.

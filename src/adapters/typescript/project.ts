@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { API } from 'typescript/sync';
-import type { Analyzer, Overlay, ReadFile } from '../../app/ports.ts';
-import { fileReader, type Session } from './file/file.ts';
+import type { Analyzer, Overlay, ReadFile, Shape } from '../../app/ports.ts';
+import { fileReader } from './file/file.ts';
 
 type Snapshot = ReturnType<API['createSnapshot']>;
 type Configured = NonNullable<ReturnType<Snapshot['getConfiguredProject']>>;
@@ -13,6 +13,8 @@ interface Opened {
   files: ReadonlyMap<string, string>;
 }
 
+type Reader = ReturnType<typeof fileReader> & Pick<Opened, 'files'>;
+
 export const typescriptAnalyzer: Analyzer = {
   open(root, tsconfig, overlay) {
     const api = new API({ cwd: root });
@@ -20,10 +22,13 @@ export const typescriptAnalyzer: Analyzer = {
       const snapshot = openSnapshot(api, root, tsconfig, overlay);
       const projects = openProjects(snapshot, root, tsconfig);
       const files = new Set(projects.flatMap((project) => [...project.files.values()]));
+      const session = { api, snapshot, exists: existsIn(overlay) };
+      const readers = projects.map(({ project, files }) => ({ files, ...fileReader(session, project, files) }));
       return {
         digest: digestOf(root, projects, overlay),
         hashes: new Map([...files].map((file) => [file, hashOf(join(root, file), overlay)])),
-        read: (asked) => readFiles({ api, snapshot, exists: existsIn(overlay) }, projects, new Set(asked)),
+        read: (asked) => readFiles(readers, new Set(asked)),
+        shapes: (asked) => shapesOf(readers, new Set(asked)),
         dispose: () => api.close(),
       };
     } catch (error) {
@@ -69,11 +74,10 @@ const projectFiles = (root: string, { program }: Configured): Map<string, string
   return files;
 };
 
-const hashOf = (path: string, overlay?: Overlay): string =>
-  createHash('sha256')
-    .update(overlay?.files.get(path) ?? readFileSync(path))
-    .digest('hex')
-    .slice(0, 16);
+const hashOf = (path: string, overlay?: Overlay): string => contentHash(overlay?.files.get(path) ?? readFileSync(path));
+
+const contentHash = (content: string | Buffer): string =>
+  createHash('sha256').update(content).digest('hex').slice(0, 16);
 
 const digestOf = (root: string, projects: readonly Opened[], overlay?: Overlay) => {
   const digest = createHash('sha256');
@@ -94,20 +98,32 @@ const versionOf = (fileName: string, overlay?: Overlay): string => {
   return `${size}\0${mtimeMs}`;
 };
 
-const readFiles = (
-  session: Session,
-  projects: readonly Opened[],
+const readFiles = (readers: readonly Reader[], asked: ReadonlySet<string>): Map<string, ReadFile> =>
+  eachFile(readers, asked, ({ read }, fileName) => read(fileName));
+
+const shapesOf = (readers: readonly Reader[], asked: ReadonlySet<string>): Map<string, Shape> =>
+  eachFile(readers, asked, ({ shape }, fileName) => {
+    const found = shape(fileName);
+    return (
+      found && {
+        hash: contentHash(found.text),
+        ...(found.global === undefined ? {} : { global: contentHash(found.global) }),
+      }
+    );
+  });
+
+const eachFile = <T>(
+  readers: readonly Reader[],
   asked: ReadonlySet<string>,
-): Map<string, ReadFile> => {
-  const found = new Map<string, ReadFile>();
-  for (const { project, files } of projects) {
-    const read = fileReader(session, project, files);
-    for (const [fileName, file] of files) {
+  visit: (reader: Reader, fileName: string) => T | undefined,
+): Map<string, T> => {
+  const found = new Map<string, T>();
+  for (const reader of readers)
+    for (const [fileName, file] of reader.files) {
       if (!asked.has(file) || found.has(file) || isDeclarationFile(file)) continue;
-      const facts = read(fileName);
-      if (facts) found.set(file, facts);
+      const value = visit(reader, fileName);
+      if (value) found.set(file, value);
     }
-  }
   return found;
 };
 

@@ -23,7 +23,13 @@ const facts = (path: string, lines: number): FileFacts => ({
 const cached: CachedFacts = {
   digest: 'config',
   files: {
-    'src/changed.ts': { hash: 'v1', specifiers: ['old'], facts: facts('src/changed.ts', 1) },
+    'src/changed.ts': {
+      hash: 'v1',
+      specifiers: ['old'],
+      syntaxOf: [],
+      declaredIn: [],
+      facts: facts('src/changed.ts', 1),
+    },
     'src/same.ts': { hash: 'v1', specifiers: ['same'], facts: facts('src/same.ts', 1) },
   },
 };
@@ -35,14 +41,20 @@ const hashes = new Map([
 ]);
 
 const opened = (current: ReadonlyMap<string, string> = hashes) => {
-  const seen = { asked: [] as string[], disposed: 0 };
+  const seen = { asked: [] as string[], shaped: [] as string[], disposed: 0 };
   const project: OpenProject = {
     digest: 'config',
     hashes: current,
     read: (files) => {
       seen.asked.push(...files);
       const readable = files.filter((file) => !file.endsWith('.d.ts'));
-      return new Map(readable.map((file) => [file, { specifiers: ['new'], facts: facts(file, 2) }]));
+      return new Map(
+        readable.map((file) => [file, { specifiers: ['new'], syntaxOf: [], declaredIn: [], facts: facts(file, 2) }]),
+      );
+    },
+    shapes: (files) => {
+      seen.shaped.push(...files);
+      return new Map(files.filter((file) => file === 'src/changed.ts').map((file) => [file, { hash: 'shape' }]));
     },
     dispose: () => {
       seen.disposed += 1;
@@ -71,14 +83,21 @@ describe('projectFacts', () => {
     ]);
   });
 
-  it('stores what it read and what it kept, each with its current hash', () => {
+  it('stores what it read and what it kept, each with its current hash, and the shape of what it read', () => {
     const { store, written } = storeOf(cached);
     projectFacts(() => opened(withoutDeclarations).project, store);
     assert.deepEqual(written, [
       {
         digest: 'config',
         files: {
-          'src/changed.ts': { hash: 'v2', specifiers: ['new'], facts: facts('src/changed.ts', 2) },
+          'src/changed.ts': {
+            hash: 'v2',
+            shape: { hash: 'shape' },
+            specifiers: ['new'],
+            syntaxOf: [],
+            declaredIn: [],
+            facts: facts('src/changed.ts', 2),
+          },
           'src/same.ts': { hash: 'v1', specifiers: ['same'], facts: facts('src/same.ts', 1) },
         },
       },
@@ -99,6 +118,7 @@ describe('projectFacts', () => {
     const { project, seen } = opened();
     projectFacts(() => project);
     assert.deepEqual(seen.asked, [...hashes.keys()]);
+    assert.deepEqual(seen.shaped, []);
   });
 
   it('closes the project once, also when a read fails', () => {
