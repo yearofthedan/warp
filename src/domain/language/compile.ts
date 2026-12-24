@@ -4,7 +4,8 @@ import { defined, type Fail, isName, isRecord } from './shared/shared.ts';
 import { checkReferences } from './checks/references.ts';
 import { checkInheritance, inheritance } from './checks/inheritance.ts';
 import { checkInputs, markTests } from './checks/requirements.ts';
-import { type Check, rulesets as namedRulesets, toRules } from './rulesets/rulesets.ts';
+import { type Check, toRules } from './rulesets/rules.ts';
+import { rulesets as namedRulesets } from './rulesets/rulesets.ts';
 import { parseStructure } from './structure/structure.ts';
 
 interface CompileOptions {
@@ -15,6 +16,7 @@ interface CompileOptions {
   renamed?: Check['renamed'];
   options?: Check['options'];
   moduleOptions?: Check['moduleOptions'];
+  exportOptions?: Check['exportOptions'];
 }
 
 const keys = ['project', 'archetypes', 'rulesets', 'plugins', 'tsconfig'];
@@ -29,6 +31,7 @@ export const compileConfig = (
     renamed,
     options = {},
     moduleOptions = {},
+    exportOptions = {},
   }: CompileOptions = {},
 ): ConfigData => {
   const errors: string[] = [];
@@ -43,7 +46,7 @@ export const compileConfig = (
   const unknownKeys = Object.keys(raw).filter((key) => !keys.includes(key));
   for (const key of unknownKeys) fail(`${key}: unknown key; a config takes ${keys.join(', ')}`);
   checkPlugins(raw.plugins, plugins, fail);
-  const check: Check = { fail, ruleIds, renamed, options, moduleOptions };
+  const check: Check = { fail, ruleIds, renamed, options, moduleOptions, exportOptions };
   const named = namedRulesets(
     raw.rulesets,
     rulesets,

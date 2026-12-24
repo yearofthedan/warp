@@ -4,7 +4,7 @@ import { parse } from 'yaml';
 import { checkModel } from '../../../app/checkModel.ts';
 import { loadConfigData } from '../../../app/load.ts';
 import { type Folders, resolveModel } from '../../../domain/model/resolve.ts';
-import type { ClassFacts, Export, FileFacts, Mention, Method } from '../../../domain/facts/facts.ts';
+import type { ClassFacts, Decorator, Export, FileFacts, Mention, Method } from '../../../domain/facts/facts.ts';
 import { deadMethod } from './rule.ts';
 
 const folders: Folders = {
@@ -52,19 +52,19 @@ const total: Method = { name: 'total', line: 12 };
 const code: Code = { classes: [orderClass(total)] };
 const at = (line: number, name = 'total'): Mention => ({ name, line });
 
-const yaml = (rule: string) => `
+const yaml = (rule: string, orders: string) => `
 project:
   ruleset: { rules: { dead-method: ${rule} } }
   modules:
-    orders: { dir: orders }
-    ui: { dir: ui }
+    orders: { dir: orders, ruleset: { rules: { dead-method: ${orders} } } }
+    ui: { dir: ui, modules: { kit: { dir: kit } } }
     sdk: { dir: sdk, entry: index.ts }
     generated: { dir: generated, ruleset: { rules: { dead-method: off } } }
   test: { modules: { tests: { files: '**/*.test.ts', of: [orders] } } }
 `;
 
-const run = (files: Record<string, Code>, rule = 'on') => {
-  const { config } = loadConfigData(parse(yaml(rule)), { builtins: { rules: [deadMethod] } });
+const run = (files: Record<string, Code>, rule = 'on', orders = 'on') => {
+  const { config } = loadConfigData(parse(yaml(rule, orders)), { builtins: { rules: [deadMethod] } });
   const project = { files: Object.entries(files).map(([path, found]) => facts(path, found)) };
   return checkModel(config, resolveModel(config, folders, Object.keys(files)), project, [deadMethod]);
 };
@@ -163,5 +163,77 @@ describe('dead-method', () => {
       assert.throws(() => run({}, `{ ignore: ${ignore} }`), {
         message: `${at}.ignore: expected a list of method names`,
       });
+  });
+
+  describe('ignoreDecorators', () => {
+    const decorated = (...decorators: Decorator[]): Code => ({ classes: [orderClass({ ...total, decorators })] });
+    const nest = (name: string): Decorator => ({ specifier: '@nest/common/http', name });
+    const own = (file: string): Decorator => ({ file, name: 'Get' });
+    const reported = (found: Decorator[], entries: string) =>
+      run({ [order]: decorated(...found), [page]: {}, 'ui/kit/web.ts': {} }, `{ ignoreDecorators: [${entries}] }`)
+        .length;
+
+    it('passes a method with a listed decorator, by its package or the path imported', () => {
+      assert.equal(reported([nest('Get')], "'npm:@nest/common#Get'"), 0);
+      assert.equal(reported([nest('Get')], "'npm:@nest/common/http#Get'"), 0);
+      assert.equal(reported([nest('UseGuards'), nest('Get')], "'npm:@nest/common#Get'"), 0);
+    });
+
+    it('reports one whose decorators are all others, or from elsewhere', () => {
+      assert.equal(reported([], "'npm:@nest/common#Get'"), 1);
+      assert.equal(reported([nest('UseGuards')], "'npm:@nest/common#Get'"), 1);
+      for (const other of ['other', '@nest/comm']) assert.equal(reported([nest('Get')], `'npm:${other}#Get'`), 1);
+      assert.equal(reported([own(page)], "'npm:@nest/common#Get'"), 1);
+    });
+
+    it('takes a decorator of the project by its module, and the modules inside it', () => {
+      assert.equal(reported([own(page)], 'ui#Get'), 0);
+      assert.equal(reported([own('ui/kit/web.ts')], 'ui#Get'), 0);
+      assert.equal(reported([own(page)], 'orders#Get'), 1);
+      assert.equal(reported([own('elsewhere.ts')], 'ui#Get'), 1);
+    });
+
+    it('is kept where a module sets only ignore, and leaves ignore as it was', () => {
+      const files = { [order]: decorated(nest('Get')), [page]: code };
+      const both = (project: string, orders: string) => run(files, project, orders).map(({ file }) => file);
+      const get = "ignoreDecorators: ['npm:@nest/common#Get']";
+      assert.deepEqual(both(`{ ${get} }`, '{ ignore: [other] }'), [page]);
+      assert.deepEqual(both('{ ignore: [total] }', `{ ${get} }`), []);
+      assert.deepEqual(both(`{ ${get} }`, '{ ignoreDecorators: [] }'), [order, page]);
+    });
+
+    it('accepts a package in a named ruleset, and refuses a module there', () => {
+      const named = (entry: string) => () =>
+        loadConfigData(
+          parse(`
+rulesets: { nest: { rules: { dead-method: { ignoreDecorators: ['${entry}'] } } } }
+project: { ruleset: [nest], modules: { orders: { dir: orders } } }
+`),
+          { builtins: { rules: [deadMethod] } },
+        );
+      assert.doesNotThrow(named('npm:@nest/common#Get'));
+      assert.throws(named('orders#Get'), /names modules, so it goes in a ruleset on the project/);
+    });
+
+    it('refuses an entry that is not one export of a package or a module', () => {
+      const at = 'project.ruleset.rules.dead-method.ignoreDecorators';
+      for (const entry of [
+        'Get',
+        'npm:@nest/common',
+        'npm:@nest/common#*',
+        'npm:@nest/*#Get',
+        'npm:#Get',
+        'ui#',
+        '#Get',
+      ])
+        assert.throws(() => reported([], `'${entry}'`), {
+          message: `${at}: '${entry}': name one export of a module or package, such as web#Get or npm:web#Get`,
+        });
+      assert.throws(() => reported([], 'nowhere#Get'), /no module or input called nowhere/);
+      assert.throws(() => reported([], 'sdk.public#Get'), { message: /sdk\.public/ });
+      assert.throws(() => run({}, '{ ignoreDecorators: Get }'), {
+        message: `${at}: expected a list of decorators, such as web#Get`,
+      });
+    });
   });
 });

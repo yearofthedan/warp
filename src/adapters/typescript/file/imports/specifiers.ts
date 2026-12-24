@@ -2,16 +2,13 @@ import { SyntaxKind } from 'typescript/ast';
 import type { Node, SourceFile, StringLiteralLikeNode } from 'typescript/ast';
 import {
   isCallExpression,
-  isExportDeclaration,
-  isExternalModuleReference,
   isIdentifier,
-  isImportDeclaration,
-  isImportEqualsDeclaration,
   isImportTypeNode,
   isLiteralTypeNode,
   isStringLiteralLikeNode,
 } from 'typescript/ast/is';
 import { walk } from '../source/source.ts';
+import { statementSpecifier } from '../source/specifier.ts';
 
 export interface InlineReference {
   node: Node;
@@ -40,16 +37,6 @@ const inlineReference = (node: Node): InlineReference | undefined => {
   if (node.expression.kind === SyntaxKind.ImportKeyword) return { node, specifier, typeOnly: false, require: false };
   const isRequire = isIdentifier(node.expression) && node.expression.text === 'require' && node.arguments.length === 1;
   return isRequire ? { node, specifier, typeOnly: false, require: true } : undefined;
-};
-
-export const statementSpecifier = (node: Node): StringLiteralLikeNode | undefined => {
-  const specifier =
-    isImportDeclaration(node) || isExportDeclaration(node)
-      ? node.moduleSpecifier
-      : isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)
-        ? node.moduleReference.expression
-        : undefined;
-  return specifier && isStringLiteralLikeNode(specifier) ? specifier : undefined;
 };
 
 export const moduleSpecifiers = (sourceFile: SourceFile): string[] => [

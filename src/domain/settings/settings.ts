@@ -6,6 +6,8 @@ import {
   type RuleSettingsData,
   type RulesetData,
 } from '../config/data.ts';
+import { namingOptions, type Rule } from '../rules/rule.ts';
+import { packageText } from '../config/text.ts';
 import { modulesNamed } from '../model/concrete.ts';
 import { archetypeOf, declarationOf, type Model, type ModuleView } from '../model/resolve.ts';
 
@@ -15,8 +17,8 @@ export interface RuleAt {
 }
 
 export interface Settings {
-  atFile(file: string, id: string, defaults?: object, moduleOptions?: readonly string[]): RuleAt;
-  atModule(module: ModuleView, id: string, defaults?: object, moduleOptions?: readonly string[]): RuleAt;
+  atFile(file: string, id: string, defaults?: object, namingKeys?: readonly string[]): RuleAt;
+  atModule(module: ModuleView, id: string, defaults?: object, namingKeys?: readonly string[]): RuleAt;
 }
 
 interface Layer {
@@ -61,14 +63,18 @@ const layersOf = (config: ConfigData, module: ModuleView): Layer[] => {
 };
 
 const named = (config: ConfigData, { holder }: Settled, refs: unknown): string[] =>
-  (refs as RefData[]).flatMap((ref) => modulesNamed(config, holder, ref).map((module) => module.id));
+  (refs as RefData[]).flatMap((ref) => {
+    const sources =
+      ref.kind === 'package' ? [packageText(ref.pattern)] : modulesNamed(config, holder, ref).map(({ id }) => id);
+    return ref.exported === undefined ? sources : sources.map((source) => `${source}#${ref.exported}`);
+  });
 
 const ruleAt = (
   config: ConfigData,
   layers: readonly Settled[],
   id: string,
   defaults: object = {},
-  moduleOptions: readonly string[] = [],
+  namingKeys: readonly string[] = [],
 ): RuleAt => {
   const at: RuleAt = { on: false, options: { ...defaults } };
   for (const layer of layers) {
@@ -76,7 +82,7 @@ const ruleAt = (
     if (setting === undefined) continue;
     at.on = setting !== false;
     if (typeof setting !== 'object') continue;
-    const modules = moduleOptions.filter((key) => Array.isArray(setting[key]));
+    const modules = namingKeys.filter((key) => Array.isArray(setting[key]));
     Object.assign(
       at.options,
       setting,
@@ -101,9 +107,8 @@ export const settings = (config: ConfigData, model: Model): Settings => {
     return found;
   };
   return {
-    atFile: (file, id, defaults, moduleOptions) =>
-      ruleAt(config, at(model.moduleOf(file)), id, defaults, moduleOptions),
-    atModule: (module, id, defaults, moduleOptions) => ruleAt(config, at(module), id, defaults, moduleOptions),
+    atFile: (file, id, defaults, namingKeys) => ruleAt(config, at(model.moduleOf(file)), id, defaults, namingKeys),
+    atModule: (module, id, defaults, namingKeys) => ruleAt(config, at(module), id, defaults, namingKeys),
   };
 };
 
@@ -117,15 +122,16 @@ export interface RulesOf {
 export const rulesOf = (
   config: ConfigData,
   model: Model,
-  rules: readonly { id: string; defaults?: object; moduleOptions?: readonly string[] }[],
+  rules: readonly Pick<Rule, 'id' | 'defaults' | 'moduleOptions' | 'exportOptions'>[],
 ): RulesOf => {
   const settled = settings(config, model);
   return {
     defaults: Object.fromEntries(rules.map(({ id, defaults }) => [id, { ...defaults }])),
     module: (module) =>
       Object.fromEntries(
-        rules.map(({ id, defaults, moduleOptions }) => {
-          const { on, options } = settled.atModule(module, id, defaults, moduleOptions);
+        rules.map((rule) => {
+          const { id, defaults } = rule;
+          const { on, options } = settled.atModule(module, id, defaults, namingOptions(rule));
           return [id, on ? options : false];
         }),
       ),

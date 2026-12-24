@@ -497,6 +497,31 @@ describe('class methods', () => {
   });
 });
 
+describe('method decorators', () => {
+  it('traces each to the package or project file it comes from, whatever the import calls it', () => {
+    const [pages] = files.get('src/decorated.ts')?.classes ?? [];
+    const server = { specifier: '@web/server' };
+    const ours = { file: 'src/decorators.ts', name: 'Ours' };
+    assert.deepEqual(
+      pages?.methods.map(({ name, decorators }) => [name, decorators]),
+      [
+        ['list', [{ ...server, name: 'Get' }]],
+        ['add', [{ ...server, name: 'Post' }]],
+        ['replace', [{ specifier: '@web/server/routes', name: 'Put' }]],
+        ['reset', [{ ...server, name: 'default' }]],
+        ['both', [ours, { ...server, name: 'Get' }]],
+        ['field', [ours]],
+        ['near', [{ file: 'src/decorated.ts', name: 'Local' }]],
+        ['picked', [{ file: 'src/decorated.ts', name: 'Get' }]],
+        ['deep', undefined],
+        ['inline', undefined],
+        ['unknown', undefined],
+        ['plain', undefined],
+      ],
+    );
+  });
+});
+
 describe('mentions', () => {
   it('records once per line each name read off a value, taken out of one, or written as a string', () => {
     assert.deepEqual(

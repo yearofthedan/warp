@@ -69,6 +69,9 @@ project:
   `ConfigError` are exported for writing `parseOptions`.
 - `moduleOptions: ['ignore']` marks options that list modules by name. warp resolves each name from where its ruleset is
   written, as [`dependencies`](config.md#names) are, and the rule gets the ids of the modules named.
+- `exportOptions: ['ignoreDecorators']` marks options that list exports, each as a module or package and a name:
+  `web#Get` or `npm:web#Get`. warp resolves a module's name as it does for `moduleOptions`, and the rule gets each entry
+  as written, with a module named by its id, such as `ui/card#Get`.
 - A rule's findings get the namespaced `rule`, and keys prefixed with the namespace. They link to the rule's `docs` when
   it has one.
 - `diff` caches findings by the config and every file its plugins import, so editing a rule redoes the base.

@@ -7,6 +7,7 @@ export interface GroupOrigin {
 export interface ModuleRefData {
   kind: 'module';
   group?: GroupOrigin;
+  exported?: string;
   module: string;
   surface?: string;
   up?: number;
@@ -18,6 +19,7 @@ export interface ModuleRefData {
 export interface RequiredRefData {
   kind: 'required';
   group?: GroupOrigin;
+  exported?: string;
   name: string;
   surface?: string;
   up?: number;
@@ -27,6 +29,7 @@ export interface RequiredRefData {
 export interface PackageRefData {
   kind: 'package';
   group?: GroupOrigin;
+  exported?: string;
   pattern: string;
 }
 

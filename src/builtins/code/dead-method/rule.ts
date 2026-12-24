@@ -2,6 +2,7 @@ import type { Finding, ProjectRule } from '../../../domain/rules/rule.ts';
 import {
   type CalledBy,
   methodDefaults,
+  methodExportOptions,
   methodOptions,
   type MethodOptions,
   methodsUnusedOutside,
@@ -14,6 +15,7 @@ export const deadMethod: ProjectRule<MethodOptions> = {
   id,
   scope: 'project',
   defaults: methodDefaults,
+  exportOptions: methodExportOptions,
   parseOptions: methodOptions,
   check: (context) =>
     methodsUnusedOutside(context).flatMap((found) =>

@@ -135,4 +135,11 @@ describe('overexposed-method', () => {
     assert.equal(run({ [order]: calledInside }, '{ ignore: [other] }').length, 1);
     assert.deepEqual(run({ 'generated/api.ts': calledInside }), []);
   });
+
+  it('passes a method with a decorator in ignoreDecorators', () => {
+    const decorators = [{ specifier: 'web', name: 'Get' }];
+    const files = { [order]: { ...calledInside, classes: [orderClass({ ...total, decorators })] } };
+    assert.deepEqual(run(files, "{ ignoreDecorators: ['npm:web#Get'] }"), []);
+    assert.equal(run(files, "{ ignoreDecorators: ['npm:web#Post'] }").length, 1);
+  });
 });

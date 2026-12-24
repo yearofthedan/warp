@@ -1,6 +1,7 @@
 import type { Finding, ProjectRule } from '../../../domain/rules/rule.ts';
 import {
   methodDefaults,
+  methodExportOptions,
   methodOptions,
   type MethodOptions,
   methodsUnusedOutside,
@@ -13,6 +14,7 @@ export const overexposedMethod: ProjectRule<MethodOptions> = {
   id,
   scope: 'project',
   defaults: methodDefaults,
+  exportOptions: methodExportOptions,
   parseOptions: methodOptions,
   check: (context) =>
     methodsUnusedOutside(context)

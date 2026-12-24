@@ -87,7 +87,10 @@ export interface Method {
   line: number;
   declaredBy?: 'project' | 'library';
   overrides?: Declared;
+  decorators?: Decorator[];
 }
+
+export type Decorator = Pick<Declared, 'file' | 'name'> | { specifier: string; name: string };
 
 export interface Mention {
   name: string;

@@ -17,6 +17,7 @@ const rules = [
   { id: 'file-cycle' },
   { id: 'module-cycle' },
   { id: 'too-many-dependencies', defaults: { max: 4, ignore: [] }, moduleOptions: ['ignore'] },
+  { id: 'dead-method', defaults: { ignoreDecorators: [] }, exportOptions: ['ignoreDecorators'] },
 ];
 
 const side = (rules: string, ui = '') => {
@@ -31,7 +32,10 @@ project:
       dependencies: [domain]${ui}
       modules: { card: { dir: card } }
 `),
-    { moduleOptions: { 'too-many-dependencies': ['ignore'] } },
+    {
+      moduleOptions: { 'too-many-dependencies': ['ignore'] },
+      exportOptions: { 'dead-method': ['ignoreDecorators'] },
+    },
   );
   return { config, model: resolveModel(config, folders, paths) };
 };
@@ -48,6 +52,20 @@ describe('loosenings', () => {
       { rule: 'oversized-module', module: 'ui', change: 'max 100 → 300' },
       { rule: 'oversized-module', module: 'ui/card', change: 'max 100 → 300' },
     ]);
+  });
+
+  it('finds a decorator added to a list, by the module or package it comes from', () => {
+    const withList = (entries: string) =>
+      side('file-cycle: on', `\n      ruleset: { rules: { dead-method: { ignoreDecorators: [${entries}] } } }`);
+    assert.deepEqual(
+      loosenings(withList("'npm:web#Get', 'domain#Get'"), withList("'npm:web#Get'"), rules).found.map(
+        ({ module, change }) => [module, change],
+      ),
+      [
+        ['ui', 'ignoreDecorators + domain#Get'],
+        ['ui/card', 'ignoreDecorators + domain#Get'],
+      ],
+    );
   });
 
   it('finds a rule turned off, and an entry added to a list, where they apply', () => {
