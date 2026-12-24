@@ -97,7 +97,7 @@ const loosened = (context: Context): Finding[] => {
   const { baseConfig, project, root, range } = request;
   const text = baseConfig && ports.repository.fileAt(ports.repository.commit(base), baseConfig.file);
   const config = text === undefined ? undefined : baseConfig!.parse(text);
-  if (!config) return [];
+  if (!config || JSON.stringify(config) === JSON.stringify(project.config)) return [];
   if (range.head === undefined) return project.loosened(root, config);
   return overlaid(context, range.head, (overlay) => project.loosened(root, config, overlay));
 };
