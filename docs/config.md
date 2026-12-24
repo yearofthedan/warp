@@ -278,7 +278,9 @@ inside it expose. To offer less:
   [`unneeded-exposure`](../src/builtins/code/unneeded-exposure/README.md),
   [`dead-export`](../src/builtins/code/dead-export/README.md) and
   [`dead-method`](../src/builtins/code/dead-method/README.md) that its surface has users they can't see. The `entry` of a
-  module directly under `project` is public without the mark.
+  module directly under `project` is public without the mark. On a public `dir` module, also write
+  `exposes` or `entry` to name the files used from outside:
+  [`undeclared-public-surface`](../src/builtins/config/undeclared-public-surface/README.md) reports one that has neither.
 
 ```yaml
 project:

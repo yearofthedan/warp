@@ -37,7 +37,7 @@ export const total = (net: number) => net * (1 + taxRate);
 ## How to fix
 
 Remove `export`. If something outside the project uses it, such as a tool that loads the file by its path, write
-`public: true` on its module.
+`public: true` on its module. On a folder, name the file in its `exposes` or `entry` too.
 
 [Fixing findings](../../../../docs/fixing-findings.md) helps you choose between a code fix, a config change and an exception.
 
