@@ -60,11 +60,19 @@ piece.parent === parentId; // not a join: parentId is a plain value
 - Comparisons of the same two fields match, whichever side each is on. A key lookup and a comparison of the same fields
   are different joins.
 - Each module counts once, however many of its files make the join, and only where the rule is on.
+- A comparison or lookup that uses a field of a module where the rule is off doesn't count, wherever it is written.
 - A join in a test file, or on a field a test file declares, doesn't count.
 
 The finding's value is the number of modules.
 
 ## When not to use it
 
-For a module whose data is plain records with no owner to ask, such as generated API types. Turn the rule off on the
-modules that read them.
+For a module whose data any module may compare with, or whose data has no owner to ask. Turn the rule off on that module,
+and no join on its data is reported:
+
+- **Shared values**, such as design tokens. `state.theme === THEME.DARK` checks a setting, and any module may do it.
+  [`warp:toolkit`](../../../../docs/config.md#rulesets) turns the rule off for such a module.
+- **Plain records**, such as generated API types. Write `ruleset: { rules: { duplicated-join: off } }` on the module
+  that declares the types.
+
+Turning the rule off on a module also hides any join on its data that should have an owner.

@@ -498,7 +498,7 @@ The other three turn off the rules that misfire on one kind of code:
 
 | Ruleset | Goes on | Turns off |
 | --- | --- | --- |
-| `warp:toolkit` | A module of independent helpers meant to be used everywhere, such as `strings`. | `overshared-export`, `wide-interface`, `unrelated-file-parts`, `over-familiar-file` |
+| `warp:toolkit` | A module of independent helpers or values meant to be used everywhere, such as `strings` or design tokens. | `overshared-export`, `wide-interface`, `unrelated-file-parts`, `over-familiar-file`, `duplicated-join` |
 | `warp:wiring` | A composition root, which imports from every area to put them together. | `too-many-dependencies`, `scattered-use` |
 | `warp:test` | A `test:` block. | `unrelated-statements`, `complex-function` |
 

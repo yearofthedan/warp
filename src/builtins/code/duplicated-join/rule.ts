@@ -24,7 +24,7 @@ export const duplicatedJoin: ProjectRule = {
     for (const { file, join } of productionJoins(model, project.files)) {
       const reader = model.moduleOf(file)!;
       const owners = ownersOf(model, reader, ordered(join));
-      if (!owners || !atModule(reader).on) continue;
+      if (!owners || ![reader, ...owners].every((module) => atModule(module).on)) continue;
       const key = keyOf(join);
       const repeated = found.get(key) ?? { join: ordered(join), owners, readers: new Map() };
       found.set(key, repeated);

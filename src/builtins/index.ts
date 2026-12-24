@@ -105,6 +105,7 @@ export const warp: Builtins = {
         'overshared-export': 'off',
         'wide-interface': 'off',
         'over-familiar-file': 'off',
+        'duplicated-join': 'off',
         'unrelated-file-parts': 'off',
       },
     },
