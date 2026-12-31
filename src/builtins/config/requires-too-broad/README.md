@@ -55,9 +55,16 @@ are.
 
 ## What counts
 
-A group fills a slot as a whole when the slot has the group's name. Each such slot is reported once per archetype and
-group, at the line that declares it. A group whose entries fill slots of their own names passes: `base` filling
-`requires: [domain, project]`. So does a module that names a group in its own `dependencies`.
+A group fills a slot as a whole when the slot has the group's name, or when a map gives the slot the group:
+`dependencies: { above: kit }`. Each such slot is reported once per archetype and group, at the line that declares it. A
+group whose entries fill slots of their own names passes: `base` filling `requires: [domain, project]`. So does a module
+that names a group in its own `dependencies`.
+
+When an archetype uses itself, the slot passes if the group filling it includes that same slot. With
+`provides: { sharedAbove: [shared, above] }`, a nested use with `dependencies: { above: sharedAbove }` gets the outer
+instance's `shared` and everything the outer instance got as `above`. The modules `above` holds grow with each level, so
+`requires` can't list them. A use inside a different archetype is reported, even when its group includes a slot of the
+same name.
 
 ## When not to use it
 
