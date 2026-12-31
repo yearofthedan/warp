@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.2](https://github.com/yearofthedan/warp/compare/warp-v0.14.1...warp-v0.14.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **rules:** stop requires-too-broad reporting a slot an archetype passes to itself ([82581b5](https://github.com/yearofthedan/warp/commit/82581b527a5e1596708f2c953e8e7335d5b13582)), closes [#192](https://github.com/yearofthedan/warp/issues/192)
+
 ## [0.14.1](https://github.com/yearofthedan/warp/compare/warp-v0.14.0...warp-v0.14.1) (2026-12-24)
 
 
