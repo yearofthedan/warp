@@ -7,7 +7,18 @@ import { type Folders, resolveModel } from '../../../domain/model/resolve.ts';
 import type { FileFacts } from '../../../domain/facts/facts.ts';
 import { requiresTooBroad } from './rule.ts';
 
-const paths = ['domain/a.ts', 'project/a.ts', 'shared/a.ts', 'caps/one/one.ts', 'caps/two/two.ts', 'app/a.ts'];
+const paths = [
+  'domain/a.ts',
+  'project/a.ts',
+  'shared/a.ts',
+  'caps/one/one.ts',
+  'caps/two/two.ts',
+  'app/a.ts',
+  'ui/cart/cart.ts',
+  'ui/cart/shared/a.ts',
+  'ui/cart/badge/badge.ts',
+  'ui/cart/items/row/row.ts',
+];
 
 const folders: Folders = {
   folders: (folder) => {
@@ -68,7 +79,115 @@ archetypes:
       modules: { tests: { files: '*.test.ts', of: [self], dependencies: [${testRequires}] } }
 `;
 
+const nesting = (provides: string, nested: string) => `
+project:
+  ruleset: { rules: { requires-too-broad: on } }
+  provides: { kit: [domain, project] }
+  modules:
+    domain: { dir: domain }
+    project: { dir: project }
+    ui:
+      dir: ui
+      modules:
+        cart: { dir: cart, archetype: component, dependencies: { above: kit } }
+archetypes:
+  component:
+    requires: above
+    provides: ${provides}
+    entry: '{name}.ts'
+    modules:
+      shared: { dir: shared, dependencies: [above] }
+      ${nested}
+`;
+
+const forwards = '{ sharedAbove: [shared, above] }';
+const subcomponent = "{ dir: '*', archetype: component, dependencies: { above: sharedAbove } }";
+const child = `badge: { dir: badge, archetype: component, dependencies: { above: sharedAbove } }`;
+const inFolder = `items: { dir: items, modules: { row: ${subcomponent} } }`;
+
+const reported = (yaml: string) => run(yaml).map(({ details }) => (details as { group: string }).group);
+
 describe('requires-too-broad', () => {
+  it('passes an archetype that fills its own slot on itself with a group holding that slot', () => {
+    assert.deepEqual(reported(nesting(forwards, child)), ['project.provides.kit']);
+  });
+
+  it('passes an archetype used inside its own folder module, with a group holding the slot it fills', () => {
+    assert.deepEqual(reported(nesting(forwards, inFolder)), ['project.provides.kit']);
+  });
+
+  it('reports an archetype that fills its own slot on itself with a group leaving that slot out', () => {
+    assert.deepEqual(reported(nesting('{ sharedAbove: [shared] }', child)), [
+      'component.provides.sharedAbove',
+      'project.provides.kit',
+    ]);
+  });
+
+  const fenced = (dependencies: string, group: string) =>
+    nesting(
+      forwards,
+      `items: { dir: items, dependencies: ${dependencies}, provides: { wider: ${group} },
+        modules: { more: { dir: more }, row: { dir: row, archetype: component, dependencies: { above: wider } } } }`,
+    );
+
+  it('passes a fenced folder that takes the slot under another name and fills it with a group holding it', () => {
+    assert.deepEqual(reported(fenced('{ outer: above }', '[more, outer]')), ['project.provides.kit']);
+  });
+
+  it('reports a fenced folder that binds the slot name to something else', () => {
+    assert.deepEqual(reported(fenced('{ above: shared }', '[more, above]')), [
+      'component.items.provides.wider',
+      'project.provides.kit',
+    ]);
+  });
+
+  const testNesting = (group: string) =>
+    nesting(
+      forwards,
+      `badge: { dir: badge, archetype: component, dependencies: { above: sharedAbove }, test: { dependencies: { tools: more } } }
+    test:
+      requires: tools
+      provides: { more: ${group} }
+      modules:
+        helper: { dir: helper }
+        tests: { files: '*.test.ts', of: [self], dependencies: [tools] }`,
+    ).replace(
+      'dependencies: { above: kit } }',
+      'dependencies: { above: kit }, test: { dependencies: { tools: domain } } }',
+    );
+
+  it('passes a test slot passed down with a group holding it', () => {
+    assert.deepEqual(reported(testNesting('[helper, tools]')), ['project.provides.kit']);
+  });
+
+  it('reports a test slot filled on itself with a group leaving it out', () => {
+    assert.deepEqual(reported(testNesting('[helper]')), ['project.provides.kit', 'component.test.provides.more']);
+  });
+
+  it('reports another archetype that fills the slot with a group holding its own slot of that name', () => {
+    const wrapped = nesting(forwards, 'section: { dir: items, archetype: section, dependencies: [above] }').concat(`
+  section:
+    requires: above
+    provides: { wider: [rows, above] }
+    modules:
+      rows: { dir: rows, dependencies: [above] }
+      row: { dir: row, archetype: component, dependencies: { above: wider } }
+`);
+    assert.deepEqual(reported(wrapped), ['section.provides.wider', 'project.provides.kit']);
+  });
+
+  it('reports a self use with a group holding another of the slots, not the one it fills', () => {
+    const yaml = nesting('{ sharedAbove: [shared, other] }', child)
+      .replace('requires: above', 'requires: [above, other]')
+      .replace('dependencies: { above: kit }', 'dependencies: { above: kit, other: domain }')
+      .replace('dependencies: { above: sharedAbove }', 'dependencies: { above: sharedAbove, other: other }')
+      .replace(
+        'shared: { dir: shared, dependencies: [above] }',
+        'shared: { dir: shared, dependencies: [above, other] }',
+      );
+    assert.deepEqual(reported(yaml), ['component.provides.sharedAbove', 'project.provides.kit']);
+  });
+
   it('reports a slot its uses fill with a group as a whole, once for all the uses, with its modules and packages', () => {
     assert.deepEqual(
       run(config('[base]')).map(({ key, value, message, details }) => ({ key, value, message, details })),
