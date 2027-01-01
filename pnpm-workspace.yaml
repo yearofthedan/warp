@@ -4,7 +4,7 @@ overrides:
   qs@*: 6.17.1
   # workaround: @stryker-mutator/core 10.1.1 asks for minimatch ~10.2.4, and every 10.x carries GHSA-g3hv-75wg-m249; remove when it depends on minimatch@11
   '@stryker-mutator/core>minimatch': 11.0.9
-  # workaround: c8 reaches glob 10 and minimatch 10 through test-exclude 7, with GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249; remove when test-exclude depends on glob@13 or later and minimatch@11
+  # workaround: c8 10.1.3 reaches glob 10 and minimatch 10 through test-exclude 7.0.2, with GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249; remove when test-exclude depends on glob@13 or later and minimatch@11
   'test-exclude>glob': 14.0.6
   'test-exclude>minimatch': 11.0.9
 catalog:

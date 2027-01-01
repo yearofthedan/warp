@@ -29,13 +29,13 @@ runtime dependency needs a decision record ([Dependencies](CONTRIBUTING.md#depen
 
 ## Comments
 
-A comment takes one of two forms, apart from text a tool reads, such as a task's `# help:` line. `./do comments` checks
-every file:
+A comment takes one of two forms, apart from text a tool reads, such as a task's `# help:` line:
 
 - `simplified: <the limit>; upgrade when <check>`, where warp's code has to change for the comment to go;
 - `workaround: <the tool and version, and what it gets wrong>; remove when <check>`, where someone else's has to.
 
-`<check>` names something a reader can look at and answer yes or no.
+`<check>` is a condition a reader can look up and answer yes or no. `./do check` enforces the forms in JavaScript and
+TypeScript only, so check comments in YAML and shell yourself.
 
 ## How work lands
 
