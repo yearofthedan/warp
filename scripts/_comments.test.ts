@@ -29,16 +29,16 @@ describe('syntaxOf', () => {
 
 describe('commentsIn', () => {
   it('joins line comments on consecutive lines into one comment', () => {
-    const comments = commentsIn('const a = 1;\n// why: x\n// until: #1\nconst b = 2; // why: y\n', 'script');
+    const comments = commentsIn('const a = 1;\n// one\n// two\nconst b = 2; // three\n', 'script');
     assert.deepEqual(comments, [
-      { line: 2, lines: ['why: x', 'until: #1'] },
-      { line: 4, lines: ['why: y'] },
+      { line: 2, lines: ['one', 'two'] },
+      { line: 4, lines: ['three'] },
     ]);
   });
 
   it('reads block comments line by line', () => {
-    assert.deepEqual(commentsIn('/**\n * why: x\n * until: #1\n */\n', 'script'), [
-      { line: 1, lines: ['', 'why: x', 'until: #1', ''] },
+    assert.deepEqual(commentsIn('/**\n * one\n * two\n */\n', 'script'), [
+      { line: 1, lines: ['', 'one', 'two', ''], block: true },
     ]);
   });
 
@@ -48,62 +48,79 @@ describe('commentsIn', () => {
   });
 
   it('reads hash comments outside quotes, past a shebang', () => {
-    const text = '#!/bin/sh\necho \'# no\' "# no" ${#x}\n# why: x\n# until: #1\nrun: ls # why: y\n';
+    const text = '#!/bin/sh\necho \'# no\' "# no" ${#x}\n# one\n# two\nrun: ls # three\n';
     assert.deepEqual(commentsIn(text, 'hash'), [
-      { line: 3, lines: ['why: x', 'until: #1'] },
-      { line: 5, lines: ['why: y'] },
+      { line: 3, lines: ['one', 'two'] },
+      { line: 5, lines: ['three'] },
     ]);
   });
 
   it('reads HTML comments in markdown outside its code fences', () => {
-    const text = '<!-- why: x -->\n```html\n<!-- example -->\n```\n';
-    assert.deepEqual(commentsIn(text, 'markdown'), [{ line: 1, lines: ['why: x'] }]);
+    const text = '<!-- one -->\n```html\n<!-- example -->\n```\n';
+    assert.deepEqual(commentsIn(text, 'markdown'), [{ line: 1, lines: ['one'], block: true }]);
   });
 });
 
 describe('judge', () => {
-  it('passes a why: and an until: that names something checkable', () => {
-    for (const until of ['#12', 'yearofthedan/warp#3', 'https://x.dev/y', 'vite-plus@1.7.0', '2027-01-01']) {
-      assert.deepEqual(verdictOn('a.ts', `// why: x\n// until: ${until}\n`), [undefined]);
+  const simplified = (ending: string) => `// simplified: x; upgrade when ${ending}\n`;
+
+  it('passes either kind with an ending that names something checkable', () => {
+    for (const ending of ['#12 closes', 'yearofthedan/warp#3 merges', 'https://x.dev/y ships', 'a@1.7.0 is out']) {
+      assert.deepEqual(verdictOn('a.ts', simplified(ending)), [undefined]);
     }
+    assert.deepEqual(verdictOn('a.ts', '// workaround: x; remove when 2027-01-01 passes\n'), [undefined]);
   });
 
-  it('passes directives under the same template', () => {
-    assert.deepEqual(verdictOn('a.ts', '// why: x\n// until: #1\n// @ts-expect-error\n'), [undefined]);
+  it('passes a directive beside the comment that explains it', () => {
+    assert.deepEqual(verdictOn('a.ts', `${simplified('#1 closes')}// @ts-expect-error\n`), [undefined]);
   });
 
-  it('refuses a comment without both lines, including a lone directive', () => {
+  it('refuses a comment of neither kind, including a lone directive', () => {
     const [bare, directive] = verdictOn('a.ts', '// a note\nconst a = 1;\n// oxlint-disable-next-line no-x\n');
-    assert.deepEqual(bare?.problems.slice(0, 2), ['needs one why: line, has 0', 'needs one until: line, has 0']);
-    assert.equal(directive?.problems.length, 2);
+    assert.deepEqual(bare?.problems, ['must start with simplified: or workaround:, not "a note"']);
+    assert.deepEqual(directive?.problems, [
+      'must start with simplified: or workaround:, not "oxlint-disable-next-line no-x"',
+    ]);
   });
 
-  it('refuses prose riding under the template, anywhere in the comment', () => {
-    const [verdict] = verdictOn('a.ts', '/* why: x\n   until: #1\n   and more besides */\n');
-    assert.deepEqual(verdict?.problems, ['holds lines other than why:, until: and directives: "and more besides"']);
-  });
-
-  it('refuses a second why: or until:', () => {
-    const [verdict] = verdictOn('a.ts', '// why: x\n// why: y\n// until: #1\n');
-    assert.deepEqual(verdict?.problems, ['needs one why: line, has 2']);
-  });
-
-  it('refuses an until: that names no end', () => {
-    for (const until of ['never', 'n/a', 'TBD', 'forever', 'if one is ever used', 'when needed', 'later', '-']) {
-      const [verdict] = verdictOn('a.ts', `// why: x\n// until: ${until}\n`);
-      assert.deepEqual(verdict?.problems, [`until: names no point it ends: "${until}"`], until);
+  it("refuses a comment with no ending, or with the other kind's", () => {
+    for (const text of [
+      '// simplified: x\n',
+      '// simplified: x; remove when #1 closes\n',
+      '// simplified: ; upgrade when #1\n',
+    ]) {
+      const [verdict] = verdictOn('a.ts', text);
+      assert.deepEqual(verdict?.problems, ['must read "simplified: <what>; upgrade when <check>"'], text);
     }
   });
 
-  it('flags a free-text until: for review without failing', () => {
-    assert.deepEqual(verdictOn('a.ts', '// why: x\n// until: Vite+ bundles TypeScript 7.1\n'), [
+  it('refuses a second line on a line comment', () => {
+    const [verdict] = verdictOn('a.ts', `${simplified('#1 closes')}// and more besides\n`);
+    assert.deepEqual(verdict?.problems, [
+      'runs onto a second line; use one line or a block comment: "and more besides"',
+    ]);
+  });
+
+  it('reads a block comment across its lines', () => {
+    assert.deepEqual(verdictOn('a.ts', '/* simplified: x;\n   upgrade when #1 closes */\n'), [undefined]);
+  });
+
+  it('refuses an ending that names no end', () => {
+    for (const ending of ['never', 'n/a', 'TBD', 'forever', 'if one is ever used', 'needed', 'later', '-']) {
+      const [verdict] = verdictOn('a.ts', simplified(ending));
+      assert.deepEqual(verdict?.problems, [`the ending names no point it ends: "${ending}"`], ending);
+    }
+  });
+
+  it('flags a free-text ending for review without failing', () => {
+    assert.deepEqual(verdictOn('a.ts', simplified('Vite+ bundles TypeScript 7.1')), [
       { line: 1, problems: [], review: 'Vite+ bundles TypeScript 7.1' },
     ]);
   });
 
-  it('refuses a line past the length cap', () => {
-    const [verdict] = verdictOn('a.ts', `// why: ${'x'.repeat(120)}\n// until: #1\n`);
-    assert.deepEqual(verdict?.problems, ['why: runs past 120 characters']);
+  it('refuses a limit past the length cap', () => {
+    const [verdict] = verdictOn('a.ts', `// simplified: ${'x'.repeat(121)}; upgrade when #1 closes\n`);
+    assert.deepEqual(verdict?.problems, ['simplified: runs past 120 characters']);
   });
 
   it("passes the markers tools read: ./do's help line and a pinned action's version", () => {

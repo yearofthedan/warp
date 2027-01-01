@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { SyntaxKind } from 'typescript/ast';
 import { createScanner } from 'typescript/ast/scanner';
 
-export type Comment = { line: number; lines: string[] };
+export type Comment = { line: number; lines: string[]; block?: true };
 export type Syntax = 'script' | 'hash' | 'css' | 'markup' | 'markdown' | 'none';
 export type Verdict = { line: number; problems: string[]; review?: string };
 
@@ -123,7 +123,7 @@ const scriptComments = (text: string): Comment[] => {
       if (previous?.single && previous.own && own && previous.line === line - 1) comments.at(-1)?.lines.push(body);
       else comments.push({ line, lines: [body] });
     } else {
-      comments.push({ line, lines: blockLines(raw.slice(2, -2)) });
+      comments.push({ line, lines: blockLines(raw.slice(2, -2)), block: true });
     }
     previous = { single: range.single, own, line: lineOf(text, range.end) };
   }
@@ -165,7 +165,7 @@ const delimited = (text: string, open: string, close: string): Comment[] => {
   for (let start = text.indexOf(open); start >= 0; start = text.indexOf(open, start + open.length)) {
     const end = text.indexOf(close, start + open.length);
     const body = text.slice(start + open.length, end < 0 ? undefined : end);
-    comments.push({ line: lineOf(text, start), lines: blockLines(body) });
+    comments.push({ line: lineOf(text, start), lines: blockLines(body), block: true });
     if (end < 0) break;
     start = end;
   }
@@ -222,33 +222,45 @@ const maxLength = 120;
 const isMarker = (path: string, lines: string[]) =>
   lines.length === 1 && markers.some(([file, marker]) => file.test(path) && marker.test(lines[0]));
 
-const shapeProblems = (lines: string[], whys: string[], untils: string[]) => {
-  const prose = lines.filter((line) => !line.startsWith('why:') && !line.startsWith('until:') && !directive.test(line));
-  return [
-    whys.length === 1 ? '' : `needs one why: line, has ${whys.length}`,
-    untils.length === 1 ? '' : `needs one until: line, has ${untils.length}`,
-    prose.length === 0 ? '' : `holds lines other than why:, until: and directives: "${prose[0]}"`,
-    ...[...whys, ...untils].map((line) =>
-      line.length > maxLength ? `${line.slice(0, line.indexOf(':'))}: runs past ${maxLength} characters` : '',
-    ),
-    ...whys.map((line) => (line.slice(4).trim() === '' ? 'why: is empty' : '')),
-  ].filter((problem) => problem !== '');
+const endings = { simplified: 'upgrade when', workaround: 'remove when' };
+const kinds = ['simplified', 'workaround'] as const;
+
+const partsOf = (text: string) => {
+  const kind = kinds.find((k) => text.startsWith(`${k}:`));
+  if (kind === undefined) return { problem: `must start with simplified: or workaround:, not "${text}"` };
+  const marker = `; ${endings[kind]} `;
+  const at = text.lastIndexOf(marker);
+  const limit = text.slice(kind.length + 1, at).trim();
+  if (at < 0 || limit === '') return { problem: `must read "${kind}: <what>${marker}<check>"` };
+  return { kind, limit, ending: text.slice(at + marker.length).trim() };
 };
 
-const untilVerdict = (until: string): { problem?: string; review?: string } => {
-  if (until === '') return { problem: 'until: is empty' };
-  if (softNever.test(until)) return { problem: `until: names no point it ends: "${until}"` };
-  return checkable.some((pattern) => pattern.test(until)) ? {} : { review: until };
+const endingVerdict = (ending: string): { problem?: string; review?: string } => {
+  if (softNever.test(ending)) return { problem: `the ending names no point it ends: "${ending}"` };
+  return checkable.some((pattern) => pattern.test(ending)) ? {} : { review: ending };
+};
+
+const verdictOf = (text: string): { problems: string[]; review?: string } => {
+  const { kind, limit = '', ending = '', problem } = partsOf(text);
+  if (problem !== undefined) return { problems: [problem] };
+  const verdict = endingVerdict(ending);
+  const long = Object.entries({ [`${kind}:`]: limit, 'the ending': ending })
+    .filter(([, part]) => part.length > maxLength)
+    .map(([name]) => `${name} runs past ${maxLength} characters`);
+  return { problems: [...long, ...(verdict.problem ? [verdict.problem] : [])], review: verdict.review };
 };
 
 export const judge = (path: string, comment: Comment): Verdict | undefined => {
   const lines = comment.lines.filter((line) => line !== '');
   if (isMarker(path, lines)) return undefined;
-  const whys = lines.filter((line) => line.startsWith('why:'));
-  const untils = lines.filter((line) => line.startsWith('until:'));
-  const verdicts = untils.map((line) => untilVerdict(line.slice(6).trim()));
-  const problems = [...shapeProblems(lines, whys, untils), ...verdicts.flatMap((v) => (v.problem ? [v.problem] : []))];
-  const review = verdicts.find((v) => v.review !== undefined)?.review;
+  const prose = lines.filter((line) => !directive.test(line));
+  if (prose.length > 1 && !comment.block) {
+    return {
+      line: comment.line,
+      problems: [`runs onto a second line; use one line or a block comment: "${prose[1]}"`],
+    };
+  }
+  const { problems, review } = verdictOf((prose.length > 0 ? prose : lines).join(' '));
   if (problems.length === 0 && review === undefined) return undefined;
   return { line: comment.line, problems, review };
 };
@@ -266,7 +278,7 @@ export const report = (file: string, text: string | undefined) => {
   const verdicts = comments.flatMap((comment) => judge(file, comment) ?? []);
   return {
     count: comments.length,
-    reviews: verdicts.flatMap((v) => (v.review === undefined ? [] : [`${file}:${v.line}: until: "${v.review}"`])),
+    reviews: verdicts.flatMap((v) => (v.review === undefined ? [] : [`${file}:${v.line}: ends when "${v.review}"`])),
     failures: verdicts.flatMap((v) => v.problems.map((problem) => `${file}:${v.line}: ${problem}`)),
   };
 };
@@ -283,7 +295,7 @@ const main = () => {
   const count = reports.reduce((sum, r) => sum + r.count, 0);
   for (const review of reviews) console.log(`review ${review}`);
   for (const failure of failures) console.error(failure);
-  console.log(`${count} comments, ${reviews.length} with an until: to check by hand, ${failures.length} problems.`);
+  console.log(`${count} comments, ${reviews.length} with an ending to check by hand, ${failures.length} problems.`);
   process.exitCode = failures.length > 0 ? 1 : 0;
 };
 
