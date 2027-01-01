@@ -13,6 +13,8 @@ export default defineConfig({
   },
   lint: {
     ignorePatterns: ['fixtures/**'],
+    jsPlugins: ['./scripts/_lint-comments.ts'],
+    rules: { 'comments/form': 'error' },
     // workaround: Vite+ 1.6.0 lints with the TypeScript it bundles, older than the 7.1 warp builds with; remove when vite-plus bundles typescript@7.1
     options: {
       typeAware: false,

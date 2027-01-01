@@ -1,5 +1,5 @@
 #!/bin/sh
-# help: Run every local check: secrets, comments, docs, format and lint, types, the audit, the tests, warp on itself, then the mutants on the changed lines.
+# help: Run every local check: secrets, docs, format and lint, types, the audit, the tests, warp on itself, then the mutants on the changed lines.
 
 set -eu
 
@@ -9,7 +9,6 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 do="$root/do"
 
 "$do" secrets
-"$do" comments
 "$do" docs
 vp check
 tsc -p "$root/tsconfig.json"

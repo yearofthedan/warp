@@ -1,7 +1,0 @@
-#!/bin/sh
-# help: Hold every comment to the simplified: and workaround: forms, in every file warp keeps, and count them.
-
-set -eu
-
-cd "$(dirname "$0")/.."
-exec node scripts/_comments.ts "$@"
