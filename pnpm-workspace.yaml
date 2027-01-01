@@ -1,13 +1,10 @@
 overrides:
   vite@*: 'catalog:'
-  # why: Stryker's core pins qs 6.15.1 through typed-rest-client ~2.3.0, with GHSA-4mjr-xmp4-gh2g.
-  # until: @stryker-mutator/core resolves qs@6.16.1 or later
+  # workaround: @stryker-mutator/core 10.1.1 pins qs 6.15.1 through typed-rest-client ~2.3.0, with GHSA-4mjr-xmp4-gh2g; remove when it resolves qs@6.16.1 or later
   qs@*: 6.17.1
-  # why: Stryker's core asks for minimatch ~10.2.4, and every 10.x carries GHSA-g3hv-75wg-m249.
-  # until: @stryker-mutator/core depends on minimatch@11
+  # workaround: @stryker-mutator/core 10.1.1 asks for minimatch ~10.2.4, and every 10.x carries GHSA-g3hv-75wg-m249; remove when it depends on minimatch@11
   '@stryker-mutator/core>minimatch': 11.0.9
-  # why: c8 reaches glob 10 and minimatch 10 through test-exclude 7, with GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249.
-  # until: test-exclude depends on glob@13 or later and minimatch@11
+  # workaround: c8 reaches glob 10 and minimatch 10 through test-exclude 7, with GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249; remove when test-exclude depends on glob@13 or later and minimatch@11
   'test-exclude>glob': 14.0.6
   'test-exclude>minimatch': 11.0.9
 catalog:
