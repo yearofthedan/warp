@@ -8,7 +8,6 @@ export default {
   mutate,
   incremental: true,
   incrementalFile: 'reports/stryker-incremental.json',
-  // simplified: the rules came over with integration tests only, so break sits below the high mark; upgrade when break reaches 90, the high mark
   thresholds: { high: 90, low: 80, break: 89 },
   reporters: ['clear-text', 'html', 'json'],
   htmlReporter: { fileName: 'reports/mutation/mutation.html' },
